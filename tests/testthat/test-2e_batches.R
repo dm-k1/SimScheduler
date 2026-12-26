@@ -7,7 +7,7 @@ test_that("a saved batch is never overwritten", {
 
 test_that("what a function returns is checked, and a mistake is saved as the error", {
   error <- function(returned) {
-    run_batch(function() returned, list(), 1, 1)$datasets$error
+    run_batch(list(whole = function() returned), list(), 1, 1)$datasets$error
   }
   one <- data.frame(value = 1)
   expect_identical(error(list(measured = one)), NA_character_)
@@ -22,8 +22,8 @@ test_that("what a function returns is checked, and a mistake is saved as the err
 test_that("a dataset does not depend on its batch, and gets its number if it asks", {
   fn <- function(n, dataset) list(measured = data.frame(value = rnorm(1), number = dataset))
   seeds <- seeds_of(0, "study", "task", 1:4)
-  whole <- run_batch(fn, list(n = 1), 1:4, seeds)
-  part <- run_batch(fn, list(n = 1), 3:4, seeds[3:4])
+  whole <- run_batch(list(whole = fn), list(n = 1), 1:4, seeds)
+  part <- run_batch(list(whole = fn), list(n = 1), 3:4, seeds[3:4])
   expect_equal(whole$results$number, 1:4)
   expect_equal(part$results$value, whole$results$value[3:4])
   expect_identical(whole$measured, c("value", "number"))

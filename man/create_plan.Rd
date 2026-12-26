@@ -6,8 +6,10 @@
 \title{Make a plan in R}
 \usage{
 create_plan(
-  function_name,
+  function_name = NULL,
   ...,
+  generate = NULL,
+  analyse = NULL,
   methods = NA,
   target_type = "count",
   target,
@@ -24,6 +26,9 @@ write_plan(plan, file)
 
 \item{...}{The columns \code{arg_...} and \code{label_...}, each with one or more
 values, such as \code{arg_n = c(50, 200)} for two rows.}
+
+\item{generate, analyse}{Instead of \code{function_name}: the function that makes the
+data, and the one that analyses them.}
 
 \item{methods, target_type, target, first, batch, sample_size_rule, measured_together}{How much to run, the same for all these rows; see \link{plans}.}
 

@@ -7,7 +7,7 @@
 check_code <- function(run, extra) {
   changed <- lapply(run$tasks, function(task) {
     tryCatch(
-      check_task(task$fn, task$arguments, task$folder, extra),
+      check_task(task$fns, task$arguments, task$folder, extra),
       cached_stop = function(e) e$changed %||% "task.rds cannot be read"
     )
   })
@@ -24,13 +24,17 @@ check_code <- function(run, extra) {
   )
 }
 
-## cached() reads what the function calls; this block itself computes nothing
-check_task <- function(fn, arguments, folder, extra) {
+## cached() reads what the functions call; this block itself computes nothing
+check_task <- function(fns, arguments, folder, extra) {
+  whole <- fns$whole
+  generate <- fns$generate
+  analyse <- fns$analyse
+  method <- fns$method
   withr::with_preserve_seed(suppressMessages(cached::cached(
     "task",
     {
       set.seed(1) # so the random state does not count
-      fn
+      list(whole, generate, analyse, method)
       arguments
     },
     extra = extra,

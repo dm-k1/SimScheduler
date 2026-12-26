@@ -161,3 +161,97 @@ test_that("a measure that needs all methods waits for them", {
   progress <- quiet_run(compare(code, sub("mcse,0.1", "difference,0.05", compare_plan)))
   expect_identical(progress$status, c("done", "done"))
 })
+
+## The same with the data, the analysis and every method apart
+apart_code <- "
+compared <- list(
+  mean = function(x) mean(x),
+  `the median` = function(x) median(x) + rnorm(1, sd = 0.01)
+)
+sample_of <- function(n) rnorm(n)
+centre <- function(data, method, times) {
+  value <- times * method(data)
+  list(measured = data.frame(value), other = data.frame(first = data[1]))
+}
+summarise_study <- function(results) aggregate(value ~ method, results, mean)
+"
+apart_plan <- "generate,analyse,arg_n,arg_times,methods,target_type,target,first,batch
+sample_of,centre,5,1,compared,mcse,0.1,10,5"
+change <- function(from, to) sub(from, to, apart_code, fixed = TRUE)
+
+test_that("data and analysis can be two functions, with a function per method", {
+  plan <- fake_project(apart_plan, apart_code, complete = FALSE)
+  progress <- quiet_run(plan)
+  expect_identical(progress$status, c("done", "done"))
+  expect_identical(progress$task[1], "sample_of_n5_times1")
+  results <- read_results(plan)
+  first <- split(results$first, results$method)
+  expect_identical(first[[1]], first[[2]])
+  one <- run_one(plan, progress$task[1], 3)
+  expect_length(one$data, 5)
+  expect_equal(one$results$value, results$value[results$dataset == 3])
+  expect_equal(one$results$value[1], mean(one$data))
+  other <- fake_project(apart_plan, apart_code, complete = FALSE)
+  quiet_run(other, workers = 2)
+  expect_equal(read_results(other), results)
+  expect_message(dry_run(plan, replace = list(sample_of = function(n) rexp(n))), "fine")
+})
+
+test_that("a new or changed method says nothing about the others; other changes do", {
+  plan <- fake_project(apart_plan, apart_code, complete = FALSE)
+  quiet_run(plan)
+  before <- snapshot(plan)
+  old <- grep("asked_for", names(before), invert = TRUE, value = TRUE)
+  write_code(
+    project_of(plan),
+    change(
+      "mean = function(x) mean(x),",
+      "mean = function(x) mean(x), largest = function(x) max(x),"
+    )
+  )
+  expect_identical(quiet_run(plan)$method, c("mean", "largest", "the median"))
+  expect_identical(snapshot(plan)[old], before[old])
+
+  stops <- function(from, to) {
+    write_code(project_of(plan), change(from, to))
+    expect_error(quiet_run(plan))
+    strsplit(conditionMessage(tryCatch(quiet_run(plan), error = identity)), "\n")[[1]]
+  }
+  changed <- function(lines) sum(grepl("^  fake/", lines))
+  expect_equal(changed(stops("sd = 0.01", "sd = 0.02")), 1) # only that method
+  expect_equal(changed(stops("times * method", "2 * times * method")), 2)
+  expect_equal(changed(stops("rnorm(n)", "rexp(n)")), 2)
+})
+
+test_that("a data and an analysis function that do not fit the plan are refused", {
+  refused <- function(code, plan = apart_plan) {
+    conditionMessage(tryCatch(
+      read_study(fake_project(plan, code, complete = FALSE)),
+      error = identity
+    ))
+  }
+  expect_match(
+    refused(change("sample_of <- function(n)", "sample_of <- function(n, method)")),
+    "must not depend on `method`"
+  )
+  expect_match(
+    refused(change("function(data, method, times)", "function(x, method, times)")),
+    "needs an argument data"
+  )
+  expect_match(refused(change(", times)", ")")), "neither function has an argument times")
+  expect_match(refused(change("compared <- list(", "compared <- c(1, ")), "a list of functions")
+  expect_match(
+    refused(apart_code, sub("analyse", "label_analysis", apart_plan)),
+    "or both generate and analyse"
+  )
+  made <- create_plan(
+    generate = "sample_of",
+    analyse = "centre",
+    arg_n = 5,
+    target = 2
+  )
+  expect_named(
+    made,
+    c("generate", "analyse", "arg_n", "target_type", "target", "batch")
+  )
+})

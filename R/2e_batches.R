@@ -4,15 +4,15 @@
 
 ## ---- Running datasets --------------------------------------------------------------------
 
-## Several datasets of one task, one after the other: the function once for each. A failing
+## Several datasets of one task, one after the other: its functions once for each. A failing
 ## one does not stop the others. This is all a worker does. It gets only what it is given.
-run_batch <- function(fn, arguments, datasets, seeds) {
+run_batch <- function(fns, arguments, datasets, seeds) {
   finished <- Map(
     function(dataset, seed) {
       started <- proc.time()[["elapsed"]]
       one <- tryCatch(
         {
-          one <- run_dataset(fn, arguments, dataset, seed)
+          one <- run_dataset(fns, arguments, dataset, seed)
           results <- results_in(one)
           results$dataset <- rep(dataset, nrow(results))
           list(results = results, measured = names(one$measured), error = NA_character_)
@@ -35,15 +35,29 @@ run_batch <- function(fn, arguments, datasets, seeds) {
   )
 }
 
-## One dataset of one task, once: the study's function, from start to finish. The seed is
-## all that differs from calling it yourself.
-run_dataset <- function(fn, arguments, dataset, seed) {
-  if ("dataset" %in% names(formals(fn))) {
-    arguments$dataset <- dataset
+## One dataset of one task, once, from start to finish. The seed is all that differs from
+## calling the study's functions yourself. The analysis has a seed of its own, made from the
+## dataset's and the method's name.
+run_dataset <- function(fns, arguments, dataset, seed) {
+  arguments$dataset <- dataset
+  if (!is.null(fns$whole)) {
+    return(from_seed(seed, do.call(fns$whole, arguments_for(fns$whole, arguments))))
   }
+  data <- from_seed(seed, do.call(fns$generate, arguments_for(fns$generate, arguments)))
+  analysis_seed <- seeds_of(seed, "analysis", arguments$method %||% "", dataset)
+  arguments <- arguments_for(fns$analyse, arguments)
+  arguments$data <- data
+  if (!is.null(fns$method)) {
+    arguments$method <- fns$method
+  }
+  one <- from_seed(analysis_seed, do.call(fns$analyse, arguments))
+  if (is.list(one) && !is.data.frame(one)) c(one, list(data = data)) else one
+}
+
+from_seed <- function(seed, code) {
   withr::with_seed(
     seed,
-    do.call(fn, arguments),
+    code,
     .rng_kind = "Mersenne-Twister",
     .rng_normal_kind = "Inversion",
     .rng_sample_kind = "Rejection"

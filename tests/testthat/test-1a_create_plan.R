@@ -58,7 +58,7 @@ test_that("a plan with a mistake is not saved", {
     write_plan(create_plan("a", n = 1, target = 1), file),
     "begin with arg_ or label_: n"
   )
-  expect_error(write_plan(data.frame(arg_n = 1), file), "has no column function_name")
+  expect_error(write_plan(data.frame(arg_n = 1), file), "needs a column function_name")
   expect_error(create_plan("a", 1, target = 1), "needs a name")
   expect_false(file.exists(file))
 })

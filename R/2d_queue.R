@@ -273,7 +273,7 @@ batches_of <- function(run, id, datasets) {
         file = file,
         lost = 0,
         work = list(
-          fn = task$fn,
+          fns = task$fns,
           arguments = task$arguments,
           datasets = datasets,
           seeds = seeds_of(run$seed, task$study, task$name, datasets)

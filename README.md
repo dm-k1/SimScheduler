@@ -101,6 +101,11 @@ to look at:
       )
     }
 
+To compare methods, split the function in two: `generate` makes the data
+and `analyse` does one method. Every method then gets the same data, on
+its own worker, and you can add one later without running the others
+again. See `?plans`.
+
 You can write the plan by hand, or make it in R:
 
 ``` r

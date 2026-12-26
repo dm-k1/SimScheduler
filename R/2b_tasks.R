@@ -59,7 +59,7 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
       folder = file.path(folder, row$id),
       same_datasets = paste0(name, "/", plan$id[plan$task == row$task]),
       row = row,
-      fn = functions[[row$function_name]],
+      fns = functions_of(row, functions),
       arguments = arguments_of(plan, i),
       group = paste0(name, "/", group),
       batch = row$batch,

@@ -62,6 +62,9 @@ read_columns <- function(file) {
   plan
 }
 
+## The function that does a whole dataset, or one that makes the data and one that analyses them
+what_runs <- c("function_name", "generate", "analyse")
+
 ## The columns on how much to run. All others are the function, its arguments and labels
 how_much <- c(
   "methods",
@@ -75,11 +78,15 @@ how_much <- c(
 
 check_plan <- function(plan, file) {
   wrong <- function(...) stop(file, ": ", ..., call. = FALSE)
-  lacking <- setdiff(c("function_name", "target_type", "target", "batch"), names(plan))
+  whole <- identical(intersect(what_runs, names(plan)), "function_name")
+  if (!whole && !setequal(intersect(what_runs, names(plan)), what_runs[-1])) {
+    wrong("needs a column function_name, or both generate and analyse")
+  }
+  lacking <- setdiff(c("target_type", "target", "batch"), names(plan))
   if (length(lacking) > 0) {
     wrong("has no column ", toString(lacking))
   }
-  known <- names(plan) %in% c("function_name", how_much) | grepl("^(arg|label)_.", names(plan))
+  known <- names(plan) %in% c(what_runs, how_much) | grepl("^(arg|label)_.", names(plan))
   if (!all(known)) {
     wrong(
       "the names of other columns must begin with arg_ or label_: ",
@@ -97,8 +104,9 @@ check_plan <- function(plan, file) {
   if (nrow(plan) == 0) {
     wrong("has no rows")
   }
-  if (anyNA(plan[c("function_name", "target_type", "target")])) {
-    wrong("`function_name`, `target_type` or `target` is blank in some rows")
+  needed <- c(intersect(what_runs, names(plan)), "target_type", "target")
+  if (anyNA(plan[needed])) {
+    wrong("one of ", toString(needed), " is blank in some rows")
   }
   if (!is.numeric(plan$target) || any(plan$target <= 0)) {
     wrong("`target` must be a number above 0")
@@ -143,7 +151,8 @@ task_name <- function(plan, i) {
     names(arguments),
     arguments
   )
-  as_file_name(paste(c(plan$function_name[i], parts), collapse = "_"))
+  function_name <- plan[[intersect(what_runs, names(plan))[1]]][i]
+  as_file_name(paste(c(function_name, parts), collapse = "_"))
 }
 
 as_file_name <- function(name) gsub("[^A-Za-z0-9._-]+", "-", name)
@@ -151,13 +160,36 @@ as_file_name <- function(name) gsub("[^A-Za-z0-9._-]+", "-", name)
 ## A row as it is in the results: the function, its arguments and the labels, without the
 ## beginnings of their names
 for_results <- function(row) {
-  row <- row[setdiff(names(row), c(how_much, "task", "id"))]
+  row <- row[setdiff(names(row), c(what_runs[-1], how_much, "task", "id"))]
   names(row) <- sub("^(arg|label)_", "", names(row))
   row
 }
 
 
 ## ---- The study's functions ---------------------------------------------------------------
+
+## What one task runs: list(whole), or list(generate, analyse, method). `method` is only there
+## with `methods`. A method in the list is a function of its own, so a change in one of
+## them says nothing about the others.
+functions_of <- function(row, functions) {
+  if (is.null(row$generate)) {
+    return(list(whole = functions[[row$function_name]]))
+  }
+  list(
+    generate = functions[[row$generate]],
+    analyse = functions[[row$analyse]],
+    method = if (!is.na(row$methods)) functions[[row$methods]][[row$arg_method]]
+  )
+}
+
+## The arguments a function has, of those that are there
+arguments_for <- function(fn, arguments) {
+  takes <- names(formals(fn))
+  if ("..." %in% takes) {
+    takes <- c(takes, setdiff(names(arguments), "dataset"))
+  }
+  arguments[names(arguments) %in% takes]
+}
 
 ## The plan with a row per method: `methods` names a list in the study, and each of them
 ## becomes the argument `method`. `task` stays that of the plan's row; `id` is unique
@@ -169,8 +201,16 @@ with_methods <- function(plan, functions) {
       return(row)
     }
     methods <- get0(as.character(row$methods), functions, inherits = FALSE)
-    if (!is.character(methods) || length(methods) == 0 || anyNA(methods)) {
-      stop("The study needs `", row$methods, "`, with the names of the methods", call. = FALSE)
+    if (is.null(row$generate)) {
+      if (!is.character(methods) || length(methods) == 0 || anyNA(methods)) {
+        stop("The study needs `", row$methods, "`, with the names of the methods", call. = FALSE)
+      }
+    } else {
+      are_functions <- is.list(methods) && all(vapply(methods, is.function, NA))
+      if (!are_functions || length(methods) == 0 || !all(nzchar(names(methods) %||% ""))) {
+        stop("The study needs `", row$methods, "`, a list of functions with names", call. = FALSE)
+      }
+      methods <- names(methods)
     }
     row <- row[rep(1, length(methods)), ]
     row$arg_method <- methods
@@ -183,7 +223,27 @@ with_methods <- function(plan, functions) {
   dplyr::bind_rows(rows)
 }
 
-## Before anything runs: does the function take what the plan gives it?
+## Before anything runs: do the functions take what the plan gives them?
+check_task_arguments <- function(fns, given, task) {
+  if (!is.null(fns$whole)) {
+    return(check_arguments(fns$whole, given, task))
+  }
+  takes <- list(generate = names(formals(fns$generate)), analyse = names(formals(fns$analyse)))
+  if ("method" %in% takes$generate && !is.null(fns$method)) {
+    stop(task, ": the function in `generate` must not depend on `method`", call. = FALSE)
+  }
+  if (!"data" %in% takes$analyse) {
+    stop(task, ": the function in `analyse` needs an argument data", call. = FALSE)
+  }
+  both <- unlist(takes)
+  extra <- if (!"..." %in% both) setdiff(given, both)
+  if (length(extra) > 0) {
+    stop(task, ": neither function has an argument ", toString(extra), call. = FALSE)
+  }
+  check_arguments(fns$generate, intersect(given, takes$generate), task)
+  check_arguments(fns$analyse, c("data", intersect(given, takes$analyse)), task)
+}
+
 check_arguments <- function(fn, given, task) {
   takes <- names(formals(fn))
   extra <- if (!"..." %in% takes) setdiff(given, takes)
@@ -205,7 +265,10 @@ load_study <- function(plan_file, seed = 0) {
   functions$master_seed <- as.integer(seed)
   sys.source(file, functions, keep.source = FALSE)
   plan <- read_plan(plan_file)
-  own <- unique(c(plan$function_name, setdiff(plan$target_type, c("count", "mcse"))))
+  own <- unique(c(
+    unlist(plan[intersect(what_runs, names(plan))]),
+    setdiff(plan$target_type, c("count", "mcse"))
+  ))
   for (name in own) {
     if (!is.function(functions[[name]])) {
       stop(file, " needs a function ", name, "(), for ", plan_file, call. = FALSE)
@@ -213,7 +276,8 @@ load_study <- function(plan_file, seed = 0) {
   }
   each <- with_methods(plan, functions)
   for (i in seq_len(nrow(each))) {
-    check_arguments(functions[[each$function_name[i]]], names(arguments_of(each, i)), each$task[i])
+    fns <- functions_of(each[i, ], functions)
+    check_task_arguments(fns, names(arguments_of(each, i)), each$task[i])
   }
   for (name in unique(stats::na.omit(plan$sample_size_rule))) {
     if (!is.function(sample_size_rule(functions, name))) {

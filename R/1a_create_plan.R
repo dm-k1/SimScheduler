@@ -37,6 +37,35 @@
 #' Only the function and its arguments decide what a dataset is. All other
 #' columns can change without making saved results invalid.
 #'
+#' @section Data and analysis apart:
+#' Instead of `function_name`, a plan can have two columns, each with the name of a function
+#' of the study: `generate` makes the data. `analyse` gets what that returned as `data`, and
+#' returns the list with `measured` and `other`. Each gets the `arg_...` columns it has an
+#' argument for.
+#'
+#' With `methods`, the study's list then has a function per method, and `analyse` gets one of
+#' them as `method`:
+#'
+#' ```
+#' compared <- list(mean = function(x) mean(x), median = function(x) median(x))
+#' ```
+#'
+#' A batch is a few datasets for one method, and this is what a worker does with it:
+#'
+#' ```
+#' for each dataset:
+#'   set the dataset's seed
+#'   data   <- generate(n)
+#'   result <- analyse(data, method)
+#' ```
+#'
+#' `generate` never sees the method, so every method gets the same data. They are made again
+#' for each, not sent around. The precision is measured over all batches of a method that are
+#' back. If one method needs more, all methods get more.
+#'
+#' When you add or change a method, only that one has to run: the code of the others is still
+#' the same. When `generate` or `analyse` changes, everything has to.
+#'
 #' @section Methods next to each other:
 #' With `compared` in the column `methods`, the study's file has
 #' `compared <- c("mean", "median")`, and the function an argument `method`. Every worker
@@ -116,6 +145,8 @@ NULL
 #' columns will do.
 #'
 #' @param function_name The study's function that does one dataset.
+#' @param generate,analyse Instead of `function_name`: the function that makes the
+#'   data, and the one that analyses them.
 #' @param ... The columns `arg_...` and `label_...`, each with one or more
 #'   values, such as `arg_n = c(50, 200)` for two rows.
 #' @param methods,target_type,target,first,batch,sample_size_rule,measured_together
@@ -138,8 +169,10 @@ NULL
 #'
 #' write_plan(plan, file.path(tempdir(), "t_interval.csv"))
 create_plan <- function(
-  function_name,
+  function_name = NULL,
   ...,
+  generate = NULL,
+  analyse = NULL,
   methods = NA,
   target_type = "count",
   target,
@@ -148,7 +181,13 @@ create_plan <- function(
   sample_size_rule = NA,
   measured_together = NA
 ) {
-  columns <- list(function_name = function_name, ...)
+  columns <- list(
+    function_name = function_name,
+    generate = generate,
+    analyse = analyse,
+    ...
+  )
+  columns <- Filter(Negate(is.null), columns)
   if (is.null(names(columns)) || !all(nzchar(names(columns)))) {
     stop("Everything in `...` needs a name that begins with arg_ or label_", call. = FALSE)
   }
@@ -197,7 +236,7 @@ write_plan <- function(plan, file) {
 in_order <- function(plan) {
   names <- names(plan)
   labels <- startsWith(names, "label_")
-  first <- names == "function_name"
+  first <- names %in% what_runs
   target <- how_much[how_much %in% names]
   sometimes <- c("methods", "first", "sample_size_rule", "measured_together")
   blank <- Filter(function(name) all(is.na(plan[[name]])), intersect(sometimes, names))

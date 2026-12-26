@@ -43,6 +43,35 @@ Only the function and its arguments decide what a dataset is. All other
 columns can change without making saved results invalid.
 }
 
+\section{Data and analysis apart}{
+
+Instead of \code{function_name}, a plan can have two columns, each with the name of a function
+of the study: \code{generate} makes the data. \code{analyse} gets what that returned as \code{data}, and
+returns the list with \code{measured} and \code{other}. Each gets the \code{arg_...} columns it has an
+argument for.
+
+With \code{methods}, the study's list then has a function per method, and \code{analyse} gets one of
+them as \code{method}:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{compared <- list(mean = function(x) mean(x), median = function(x) median(x))
+}\if{html}{\out{</div>}}
+
+A batch is a few datasets for one method, and this is what a worker does with it:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{for each dataset:
+  set the dataset's seed
+  data   <- generate(n)
+  result <- analyse(data, method)
+}\if{html}{\out{</div>}}
+
+\code{generate} never sees the method, so every method gets the same data. They are made again
+for each, not sent around. The precision is measured over all batches of a method that are
+back. If one method needs more, all methods get more.
+
+When you add or change a method, only that one has to run: the code of the others is still
+the same. When \code{generate} or \code{analyse} changes, everything has to.
+}
+
 \section{Methods next to each other}{
 
 With \code{compared} in the column \code{methods}, the study's file has
