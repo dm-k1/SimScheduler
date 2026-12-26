@@ -57,6 +57,7 @@ write_plan(plan, file.path(tempdir(), "t_interval.csv"))
 }
 \seealso{
 Other running:
+\code{\link[=dry_run]{dry_run()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link{plans}},

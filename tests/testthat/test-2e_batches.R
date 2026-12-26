@@ -31,6 +31,6 @@ test_that("a dataset does not depend on its batch, and gets its number if it ask
 
 test_that("a study without any result can still be read", {
   plan <- fake_project(code = failing("TRUE"))
-  expect_match(quiet_run(plan)$status, "too many datasets failed")
+  expect_match(quiet_run(plan)$status, "too many datasets failed: no fit")
   expect_equal(nrow(suppressWarnings(read_results(plan))), 0)
 })
