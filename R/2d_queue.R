@@ -58,7 +58,7 @@ next_step <- function(run, group) {
   tasks <- run$tasks[ids]
   failed <- vapply(tasks, function(task) length(failed_datasets(task)), 1L)
   if (any(failed > run$settings$max_failed)) {
-    return(set_aside(run, group, "too many datasets failed"))
+    return(set_aside(run, group, too_many_failed(tasks)))
   }
   batches <- unlist(lapply(ids, function(id) batches_missing(run, id)), recursive = FALSE)
   if (length(batches) > 0) {
@@ -169,6 +169,12 @@ finish <- function(run, group) {
   message(group, ": done, ", datasets, " datasets")
 }
 
+## With the first line of the first error, so it is clear at once what to look at
+too_many_failed <- function(tasks) {
+  errors <- unlist(lapply(tasks, function(task) stats::na.omit(task$datasets$error)))
+  paste0("too many datasets failed: ", sub("\n.*", "", errors[[1]]))
+}
+
 ## The other groups go on; this one's waiting batches do not
 set_aside <- function(run, group, reason) {
   run$status[[group]]$state <- paste("set aside:", reason)
@@ -228,7 +234,7 @@ take_back <- function(run, back) {
   run$tasks[[batch$task]]$datasets <- rbind(run$tasks[[batch$task]]$datasets, back$result$datasets)
   failed <- length(failed_datasets(run$tasks[[batch$task]]))
   if (failed > run$settings$max_failed && !aside()) {
-    set_aside(run, batch$group, "too many datasets failed")
+    set_aside(run, batch$group, too_many_failed(run$tasks[batch$task]))
   }
   groups_out <- vapply(c(run$queue, run$running), `[[`, "", "group")
   if (!aside() && !batch$group %in% groups_out) {
