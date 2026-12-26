@@ -112,7 +112,11 @@ measure <- function(run, tasks) {
   now <- if (is.function(own)) {
     withr::with_seed(seeds_of(run$seed, study$name, tasks[[1]]$group, 0), own(results))
   } else {
-    mcse_of_means(results, unique(unlist(lapply(tasks, measured_columns))))
+    measured <- unique(unlist(lapply(tasks, measured_columns)))
+    # without the columns of `other`: a bootstrap copies these a thousand times
+    from_plan <- c("task", "dataset", "measured_together", names(for_results(tasks[[1]]$row)))
+    results <- results[union(measured, from_plan)]
+    mcse_of(results, measured, study$functions$estimates, relative = name == "relative_mcse")
   }
   if (!is.data.frame(now)) {
     targets <- vapply(tasks, function(task) as.numeric(task$row$target), 1)
@@ -132,9 +136,27 @@ measure <- function(run, tasks) {
   now[which.max(now$precision / now$target), ]
 }
 
-## `target_type` mcse: of the mean of every numeric column in `measured`, apart for each task
-## and each combination of the other columns, such as a method
-mcse_of_means <- function(results, measured) {
+## `target_type` mcse and relative_mcse: how precise the study's estimates() are, by a
+## bootstrap. Without that function: every mean, by its formula. Relative: as a share of the
+## estimate itself.
+mcse_of <- function(results, measured, estimates = NULL, relative = FALSE) {
+  if (is.function(estimates)) {
+    now <- data.frame(
+      estimate = estimates(results),
+      mcse = bootstrap_mcse(results, estimates)
+    )
+  } else {
+    now <- means_of(results, measured)
+  }
+  if (relative) {
+    now$mcse <- ifelse(now$mcse == 0, 0, now$mcse / abs(now$estimate))
+  }
+  stats::setNames(now$mcse, rownames(now))
+}
+
+## The mean of every numeric column in `measured`, apart for each task and each combination
+## of the other columns, such as a method
+means_of <- function(results, measured) {
   number <- vapply(results[measured], function(x) is.numeric(x) || is.logical(x), NA)
   if (!any(number)) {
     stop("`measured` has no column with numbers", call. = FALSE)
@@ -143,14 +165,20 @@ mcse_of_means <- function(results, measured) {
   if (anyDuplicated(data.frame(quantity, results$dataset))) {
     stop(
       "A dataset has several numbers for one mean: add a column to `measured` that says ",
-      "what each belongs to",
+      "what each belongs to, or a function estimates() to the study",
       call. = FALSE
     )
   }
-  unlist(lapply(results[measured[number]], function(column) {
-    tapply(column, quantity, function(x) {
-      if (is.logical(x)) mcse_proportion(x) else stats::sd(x) / sqrt(length(x))
-    })
+  dplyr::bind_rows(lapply(results[measured[number]], function(column) {
+    values <- split(column, quantity)
+    data.frame(
+      estimate = vapply(values, mean, 1),
+      mcse = vapply(
+        values,
+        function(x) if (is.logical(x)) mcse_proportion(x) else stats::sd(x) / sqrt(length(x)),
+        1
+      )
+    )
   }))
 }
 

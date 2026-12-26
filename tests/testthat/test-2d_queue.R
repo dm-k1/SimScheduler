@@ -105,9 +105,45 @@ test_that("the package measures the MCSE of every mean itself", {
 
   results <- data.frame(task = "t", dataset = 1:20, covered = TRUE, value = 1:20)
   expect_equal(
-    unname(mcse_of_means(results, c("covered", "value"))),
+    unname(mcse_of(results, c("covered", "value"))),
     c(mcse_proportion(rep(TRUE, 20)), sd(1:20) / sqrt(20))
   )
-  expect_error(mcse_of_means(results, "task"), "no column with numbers")
-  expect_error(mcse_of_means(rbind(results, results), "value"), "several numbers for one mean")
+  expect_error(mcse_of(results, "task"), "no column with numbers")
+  expect_error(mcse_of(rbind(results, results), "value"), "several numbers for one mean")
+})
+
+test_that("a study's estimates() are measured, by a bootstrap, also as a share of themselves", {
+  code <- "
+    number <- function(n) {
+      list(
+        measured = data.frame(method = c('a', 'b'), value = rnorm(2, sd = c(1, 5))),
+        other = data.frame(noise = 1:2)
+      )
+    }
+    estimates <- function(results) {
+      stopifnot(is.null(results$noise), !is.null(results$n))
+      tapply(results$value, results$method, sd)
+    }"
+  plan <- fake_project("arg_n,target_type,target,first,batch\n1,relative_mcse,0.1,20,10", code)
+  progress <- quiet_run(plan)
+  expect_equal(progress$status, "done")
+  expect_lte(progress$precision, 0.1)
+  # the MCSE of an SD is SD / sqrt(2 n), so about 50 datasets, whatever the SD is
+  expect_gte(progress$asked_for, 30)
+  expect_lte(progress$asked_for, 110)
+
+  plan <- fake_project("arg_n,target_type,target,first,batch\n1,mcse,0.9,20,10", code)
+  quiet_run(plan)
+  results <- read_results(plan)
+  sds <- tapply(results$value, results$method, sd)
+  mcse <- bootstrap_mcse(results, function(x) tapply(x$value, x$method, sd))
+  expect_lte(max(mcse), 0.9)
+  expect_named(mcse, names(sds))
+})
+
+test_that("a share of an estimate of 0 is never precise, unless nothing varies", {
+  results <- data.frame(task = "t", dataset = 1:4, value = c(-1, 1, -1, 1))
+  expect_identical(unname(mcse_of(results, "value", relative = TRUE)), Inf)
+  results$value <- 0
+  expect_identical(unname(mcse_of(results, "value", relative = TRUE)), 0)
 })

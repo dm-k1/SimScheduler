@@ -15,7 +15,7 @@ One number.
 }
 \description{
 For a proportion, such as coverage, power or a type I error rate. A plan with
-\code{target_type} \code{mcse} uses it for every column of \code{TRUE} and \code{FALSE}; see \link{plans}.
+\code{target_type} \code{mcse} uses it for the mean of a column of \code{TRUE} and \code{FALSE}; see \link{plans}.
 }
 \details{
 The usual formula, \code{sqrt(p * (1 - p) / n)}, is 0 when all datasets agree. A
@@ -24,7 +24,7 @@ coverage of 95\%, 10 of 10 intervals cover in 6 of 10 runs. So this adds two
 successes and two failures first (Agresti & Coull, 1998). With many datasets
 that makes no difference.
 
-For a mean, use \code{sd(x) / sqrt(length(x))}.
+For a mean, use \code{sd(x) / sqrt(length(x))}, and for anything else \code{\link[=bootstrap_mcse]{bootstrap_mcse()}}.
 }
 \examples{
 mcse_proportion(rep(c(TRUE, FALSE), c(950, 50)))
@@ -37,6 +37,7 @@ Statistician, 52}(2), 119-126. \doi{10.1080/00031305.1998.10480550}
 }
 \seealso{
 Other running:
+\code{\link[=bootstrap_mcse]{bootstrap_mcse()}},
 \code{\link[=create_plan]{create_plan()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link{plans}},
