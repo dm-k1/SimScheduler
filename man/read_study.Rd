@@ -28,6 +28,7 @@ study$functions$sample_of(study$conditions$sample_of_normal_n10, 1)
 }
 \seealso{
 Other running:
+\code{\link[=create_plan]{create_plan()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link{plans}},

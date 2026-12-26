@@ -6,10 +6,13 @@
 #' one to look at and change.
 #'
 #' @section The plan:
-#' One row per task. Every plan has these columns in this order, blank where
+#' Make it with [create_plan()], or write the CSV yourself. A row is one
+#' condition: a new row for every kind of dataset. Methods that are compared on
+#' the same datasets do not need rows of their own: `analyse()` runs them all.
+#'
+#' Every plan has these columns in this order, blank where
 #' not used. The columns of the condition, such as the sample size, go between
-#' `generate` and `precision_measure`, and are free. Columns of the study's own may
-#' follow after `measured_together`.
+#' `generate` and `precision_measure`, and are free.
 #'
 #' | Column | Meaning |
 #' | --- | --- |
@@ -42,9 +45,9 @@
 #'
 #' The names follow the package SimDesign, where a study also is a table of
 #' conditions and the steps generate, analyse and summarise. Two things differ:
-#' `summarise_study()` gets the results of the whole study, not of one
-#' condition, and each method is a row of its own, so it can stop at its own
-#' number of datasets.
+#' `generate` is a column of the plan, so one study can make its data in
+#' several ways, and `summarise_study()` gets the results of the whole study,
+#' not of one condition.
 #'
 #' @section When is it enough?:
 #' When the batches of a group are back, two functions named in the plan are
@@ -67,11 +70,14 @@
 #' estimate of the SD.
 #'
 #' @section Seeds:
-#' Every seed is made from the master seed of [run_plans()], the study, the
-#' task and the dataset's number. So the batch size, the order and the number
+#' Every dataset has one seed, made from the master seed of [run_plans()], the
+#' study, the task and the dataset's number. R's generator starts there before
+#' `generate`, so everything random in the dataset follows from it, in
+#' `analyse()` too. So the batch size, the order and the number
 #' of workers do not change the results, and any dataset can be made again with
-#' [run_one()]. A study that sets seeds itself, for example for a program
-#' outside R, can make them from `master_seed`, which its functions can use.
+#' [run_one()]. A program outside R, such as Stan, needs a seed of its own: draw it
+#' in `analyse()`, as in `seed <- sample.int(1e9, 1)`. The functions can also use
+#' `master_seed`.
 #'
 #' @name plans
 #' @family running
@@ -80,6 +86,17 @@ NULL
 ## A plan as a table. Text stays text (a column of only "true" too) and numbers
 ## are doubles, because a study may make its seeds from these values.
 read_plan <- function(file) {
+  plan <- read_columns(file)
+  check_plan(plan, file)
+  plan$task <- vapply(seq_len(nrow(plan)), function(i) task_name(condition_of(plan, i)), "")
+  same <- duplicated(tolower(plan$task))
+  if (any(same)) {
+    stop(file, ": two rows have the same condition: ", toString(plan$task[same]))
+  }
+  plan
+}
+
+read_columns <- function(file) {
   plan <- utils::read.csv(
     file,
     colClasses = "character",
@@ -95,17 +112,10 @@ read_plan <- function(file) {
     number <- suppressWarnings(as.numeric(column))
     if (any(is.na(number) & !is.na(column))) column else number
   })
-  check_plan(plan, file)
-  plan$task <- vapply(seq_len(nrow(plan)), function(i) task_name(condition_of(plan, i)), "")
-  same <- duplicated(tolower(plan$task))
-  if (any(same)) {
-    stop(file, ": two rows have the same condition: ", toString(plan$task[same]))
-  }
   plan
 }
 
-## The columns on how much to run: the same in every plan, blank where not used. After
-## them a study may have its own, which only its own functions use.
+## The columns on how much to run: the last ones of every plan, blank where not used
 how_much <- c(
   "precision_measure",
   "precision_target",
@@ -121,8 +131,8 @@ check_plan <- function(plan, file) {
   if (names(plan)[1] != "generate") {
     wrong("the first column must be `generate`")
   }
-  if (!identical(names(plan)[start + seq_along(how_much) - 1], how_much)) {
-    wrong("after the condition, the columns must be ", toString(how_much), ", in this order")
+  if (is.na(start) || !identical(names(plan)[start:length(plan)], how_much)) {
+    wrong("the last columns must be ", toString(how_much), ", in this order")
   }
   if (nrow(plan) == 0) {
     wrong("has no rows")
@@ -199,8 +209,8 @@ read_study <- function(study, seed = 0) {
   list(plan = plan, conditions = conditions, functions = load_study(file, seed))
 }
 
-## A study's functions, in an environment of their own. They find the
-## master seed there as `master_seed`, to make the seeds they set themselves.
+## A study's functions, in an environment of their own. They find the master seed
+## there as `master_seed`.
 load_study <- function(plan_file, seed = 0) {
   file <- file.path(dirname(dirname(plan_file)), "studies", sub("csv$", "R", basename(plan_file)))
   functions <- new.env(parent = globalenv())

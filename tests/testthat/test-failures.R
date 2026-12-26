@@ -133,7 +133,7 @@ test_that("changed code or condition stops the run before anything runs or is ov
   stops("fake/number_n2: draw", extra = "1.0")
   # the measuring function, a comment and the target do not change saved batches
   write_code(project_of(plan), paste(fake_code, "# comment\nmcse <- function(results) 0"))
-  write_plan(project_of(plan), sub("0.4", "0.3", fake_plan))
+  write_fake_plan(project_of(plan), sub("0.4", "0.3", fake_plan))
   expect_identical(quiet_run(plan, extra = "1.0")$status, c("done", "done"))
   expect_identical(snapshot(plan), before)
 })

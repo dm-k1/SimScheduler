@@ -70,6 +70,23 @@ The functions it names are in `studies/t_interval.R`:
 cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")), sep = "\n")
 ```
 
+You can write the plan by hand, or make it in R:
+
+```{r create}
+create_plan(
+  generate = "sample_of",
+  shape = c("normal", "skewed"),
+  n = c(10, 50),
+  precision_measure = "mcse",
+  precision_target = 0.015,
+  first = 100,
+  batch = 50
+)
+```
+
+`write_plan()` saves it as the CSV, and `run_plans()` also takes the data frame
+itself, with the study's R file.
+
 Run it, and look at how many datasets each task needed:
 
 ```{r run}

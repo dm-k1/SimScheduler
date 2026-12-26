@@ -6,6 +6,7 @@
 \usage{
 run_plans(
   ...,
+  study = NULL,
   seed = 0,
   workers,
   budget,
@@ -19,7 +20,12 @@ run_plans(
 )
 }
 \arguments{
-\item{...}{Plan files (CSV); see \link{plans}.}
+\item{...}{Plan files (CSV); see \link{plans}. Or one plan as a data frame, with
+\code{study}.}
+
+\item{study}{For a plan that is a data frame: the study's R file,
+\verb{studies/<study>.R}. The plan is saved as \verb{plan/<study>.csv} next to it,
+over the one that is there, and that file is what runs.}
 
 \item{seed}{The master seed, one whole number: every other seed is made from
 it. Another one repeats the whole simulation with fresh random numbers.}
@@ -82,6 +88,7 @@ summarise_plan(plan)
 }
 \seealso{
 Other running:
+\code{\link[=create_plan]{create_plan()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link{plans}},

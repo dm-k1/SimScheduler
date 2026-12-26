@@ -18,7 +18,11 @@
 #' alone. What is compared, and what is not, is in the help of
 #' [cached::cached()].
 #'
-#' @param ... Plan files (CSV); see [plans].
+#' @param ... Plan files (CSV); see [plans]. Or one plan as a data frame, with
+#'   `study`.
+#' @param study For a plan that is a data frame: the study's R file,
+#'   `studies/<study>.R`. The plan is saved as `plan/<study>.csv` next to it,
+#'   over the one that is there, and that file is what runs.
 #' @param seed The master seed, one whole number: every other seed is made from
 #'   it. Another one repeats the whole simulation with fresh random numbers.
 #' @param workers How many batches run at the same time, each in an R process of
@@ -47,6 +51,7 @@
 #' summarise_plan(plan)
 run_plans <- function(
   ...,
+  study = NULL,
   seed = 0,
   workers,
   budget,
@@ -61,9 +66,10 @@ run_plans <- function(
   if (!is.numeric(seed) || length(seed) != 1 || !(seed %% 1 == 0) %in% TRUE) {
     stop("`seed` must be one whole number", call. = FALSE)
   }
+  plan_files <- plan_files_of(list(...), study)
   run <- new.env()
   run$seed <- seed
-  run$studies <- lapply(c(...), open_study, seed = seed, retry_failed = retry_failed)
+  run$studies <- lapply(plan_files, open_study, seed = seed, retry_failed = retry_failed)
   names(run$studies) <- vapply(run$studies, `[[`, "", "folder")
   run$tasks <- do.call(c, unname(lapply(run$studies, `[[`, "tasks")))
   run$groups <- split(
@@ -106,6 +112,18 @@ run_plans <- function(
     }
   }
   invisible(progress)
+}
+
+## The files to run; a plan that is a data frame becomes one first
+plan_files_of <- function(plans, study) {
+  if (!any(vapply(plans, is.data.frame, NA))) {
+    return(unlist(plans))
+  }
+  if (length(plans) > 1 || is.null(study) || !file.exists(study)) {
+    stop("A plan that is a data frame runs alone, with its R file in `study`", call. = FALSE)
+  }
+  name <- sub("[.]R$", ".csv", basename(study))
+  write_plan(plans[[1]], file.path(dirname(dirname(study)), "plan", name))
 }
 
 work <- function(run, workers, budget) {

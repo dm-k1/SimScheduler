@@ -11,10 +11,13 @@ one to look at and change.
 }
 \section{The plan}{
 
-One row per task. Every plan has these columns in this order, blank where
+Make it with \code{\link[=create_plan]{create_plan()}}, or write the CSV yourself. A row is one
+condition: a new row for every kind of dataset. Methods that are compared on
+the same datasets do not need rows of their own: \code{analyse()} runs them all.
+
+Every plan has these columns in this order, blank where
 not used. The columns of the condition, such as the sample size, go between
-\code{generate} and \code{precision_measure}, and are free. Columns of the study's own may
-follow after \code{measured_together}.\tabular{ll}{
+\code{generate} and \code{precision_measure}, and are free.\tabular{ll}{
    Column \tab Meaning \cr
    \code{generate} \tab The study's function that makes one dataset \cr
    \code{precision_measure} \tab The study's function that measures how precise the results are now, such as \code{mcse}. \code{none}: exactly \code{first} datasets, nothing is measured \cr
@@ -50,9 +53,9 @@ the columns of the plan.
 
 The names follow the package SimDesign, where a study also is a table of
 conditions and the steps generate, analyse and summarise. Two things differ:
-\code{summarise_study()} gets the results of the whole study, not of one
-condition, and each method is a row of its own, so it can stop at its own
-number of datasets.
+\code{generate} is a column of the plan, so one study can make its data in
+several ways, and \code{summarise_study()} gets the results of the whole study,
+not of one condition.
 }
 
 \section{When is it enough?}{
@@ -80,15 +83,19 @@ estimate of the SD.
 
 \section{Seeds}{
 
-Every seed is made from the master seed of \code{\link[=run_plans]{run_plans()}}, the study, the
-task and the dataset's number. So the batch size, the order and the number
+Every dataset has one seed, made from the master seed of \code{\link[=run_plans]{run_plans()}}, the
+study, the task and the dataset's number. R's generator starts there before
+\code{generate}, so everything random in the dataset follows from it, in
+\code{analyse()} too. So the batch size, the order and the number
 of workers do not change the results, and any dataset can be made again with
-\code{\link[=run_one]{run_one()}}. A study that sets seeds itself, for example for a program
-outside R, can make them from \code{master_seed}, which its functions can use.
+\code{\link[=run_one]{run_one()}}. A program outside R, such as Stan, needs a seed of its own: draw it
+in \code{analyse()}, as in \code{seed <- sample.int(1e9, 1)}. The functions can also use
+\code{master_seed}.
 }
 
 \seealso{
 Other running:
+\code{\link[=create_plan]{create_plan()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=read_study]{read_study()}},
