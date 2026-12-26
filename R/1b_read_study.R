@@ -14,7 +14,7 @@
 #' @examples
 #' study <- read_study(example_study())
 #' names(study$arguments)
-#' study$functions$t_interval(shape = "normal", n = 10)
+#' study$functions$sample_of(shape = "normal", n = 10)
 read_study <- function(study, seed = 0) {
   file <- plan_file_of(study)
   plan <- read_plan(file)

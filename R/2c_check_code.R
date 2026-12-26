@@ -26,7 +26,6 @@ check_code <- function(run, extra) {
 
 ## cached() reads what the functions call; this block itself computes nothing
 check_task <- function(fns, arguments, folder, extra) {
-  whole <- fns$whole
   generate <- fns$generate
   analyse <- fns$analyse
   method <- fns$method
@@ -34,7 +33,7 @@ check_task <- function(fns, arguments, folder, extra) {
     "task",
     {
       set.seed(1) # so the random state does not count
-      list(whole, generate, analyse, method)
+      list(generate, analyse, method)
       arguments
     },
     extra = extra,

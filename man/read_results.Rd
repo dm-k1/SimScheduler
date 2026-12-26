@@ -30,9 +30,9 @@ that itself when a study is done. \code{summarise_plan()} gives them to the
 study's own \code{summarise_study()}, which makes the results tables.
 }
 \details{
-The file has a row per row that the study's function gave, with the master seed,
-\code{task} and \code{dataset} (what \code{\link[=run_one]{run_one()}} needs), the arguments and the labels. Columns that hold
-tables themselves are only in \code{read_results()}.
+The file has a row per row that the analysis gave, with the master seed, \code{task} and
+\code{dataset} (what \code{\link[=run_one]{run_one()}} needs), the arguments and the labels. Columns that hold tables
+themselves are only in \code{read_results()}.
 }
 \examples{
 plan <- example_study()

@@ -6,31 +6,26 @@
 \title{Make a plan in R}
 \usage{
 create_plan(
-  function_name = NULL,
+  generate,
+  analyse,
   ...,
-  generate = NULL,
-  analyse = NULL,
   methods = NA,
   target_type = "count",
   target,
   first = NA,
   batch = if (target_type == "count") target else first,
-  sample_size_rule = NA,
   measured_together = NA
 )
 
 write_plan(plan, file)
 }
 \arguments{
-\item{function_name}{The study's function that does one dataset.}
+\item{generate, analyse}{The study's functions that make one dataset and analyse it.}
 
 \item{...}{The columns \code{arg_...} and \code{label_...}, each with one or more
 values, such as \code{arg_n = c(50, 200)} for two rows.}
 
-\item{generate, analyse}{Instead of \code{function_name}: the function that makes the
-data, and the one that analyses them.}
-
-\item{methods, target_type, target, first, batch, sample_size_rule, measured_together}{How much to run, the same for all these rows; see \link{plans}.}
+\item{methods, target_type, target, first, batch, measured_together}{How much to run, the same for all these rows; see \link{plans}.}
 
 \item{plan}{A data frame.}
 
@@ -49,7 +44,8 @@ columns will do.
 }
 \examples{
 plan <- create_plan(
-  function_name = "t_interval",
+  generate = "sample_of",
+  analyse = "t_interval",
   arg_shape = c("normal", "skewed"),
   arg_n = c(10, 50),
   target_type = "mcse",
@@ -63,6 +59,7 @@ write_plan(plan, file.path(tempdir(), "t_interval.csv"))
 }
 \seealso{
 Other running:
+\code{\link[=datasets_needed]{datasets_needed()}},
 \code{\link[=dry_run]{dry_run()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},

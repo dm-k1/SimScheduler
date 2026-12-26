@@ -31,22 +31,29 @@ test_that("a plan with a mistake is refused", {
   refused(paste0(start, "1,mcse,0.1,1"), "whole numbers") # no `first`
   refused("arg_n,target_type,target,first,batch\n1,count,5,5,1", "`first` must be blank")
   refused("arg_n,target_type,target,first,batch\n1,mcsse,1,1,1", "needs a function mcsse")
-  refused(paste0("function_name,", start, "numbr,1,count,1,1"), "needs a function numbr")
-  refused(paste0("function_name,", start, ",1,count,1,1"), "blank")
+  refused(paste0("generate,", start, "numbr,1,count,1,1"), "needs a function numbr")
+  refused(paste0("generate,", start, ",1,count,1,1"), "blank")
   refused(paste0("label_task,", start, "1,1,count,1,1"), "called `task`")
   refused(paste0("label_n,", start, "1,1,count,1,1"), "called `n`")
   refused(paste0("size,", start, "1,1,count,1,1"), "begin with arg_ or label_: size")
+  refused(paste0("label_data,", start, "1,1,count,1,1"), "called `data`")
   refused("arg_n,target_type,target\n1,count,1", "has no column batch")
-  together <- "arg_n,target_type,target,sample_size_rule,first,batch,measured_together\n"
-  refused(paste0(together, "1,count,4,,,2,a\n2,mcse,1,,6,3,a"), "measured together need")
-  refused(paste0(together, "1,mcse,1,,4,2,a\n2,mcse,1,other,6,3,a"), "together need")
+  together <- "arg_n,target_type,target,first,batch,measured_together\n"
+  refused(paste0(together, "1,count,4,,2,a\n2,mcse,1,6,3,a"), "measured together need")
+  refused(paste0(together, "1,mcse,1,4,2,a\n2,mcse,2,6,3,a"), "together need")
 })
 
 test_that("the function must take the arguments of the plan", {
   opened <- function(plan) open_study(fake_project(plan))
-  expect_error(opened("arg_m,target_type,target,batch\n1,count,1,1"), "no argument m")
+  expect_error(opened("arg_m,target_type,target,batch\n1,count,1,1"), "has an argument m")
   expect_error(opened("target_type,target,batch\ncount,1,1"), "no value for the argument n")
   f <- function(a, b = 1, dataset) NULL
   expect_null(check_arguments(f, "a", "task"))
   expect_null(check_arguments(function(...) NULL, "a", "task"))
+})
+
+test_that("a target function must take the results and the target", {
+  code <- paste(fake_code, "\nown <- function(results) 0")
+  plan <- "arg_n,target_type,target,first,batch\n1,own,1,2,1"
+  expect_error(open_study(fake_project(plan, code)), "own\\(\\) must take \\(results, target\\)")
 })

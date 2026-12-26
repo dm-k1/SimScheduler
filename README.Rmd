@@ -21,8 +21,8 @@ knitr::opts_chunk$set(
 <!-- badges: end -->
 
 SimScheduler runs simulation studies until each part is precise enough. You write
-a table with what to run and how precise you want it, and a plain R function
-that does one dataset from start to finish. SimScheduler does the rest: the
+a table with what to run and how precise you want it, and two plain R functions:
+one makes a dataset, the other analyses it. SimScheduler does the rest: the
 workers, the seeds, saving, and working out how many datasets it takes.
 
 It is made for studies where one dataset takes seconds or minutes, such as
@@ -61,30 +61,30 @@ plan <- example_study()
 ```
 
 A study is two files. The plan, `plan/t_interval.csv`, has one row per kind of
-dataset. Its columns say who uses them: `arg_` goes to your function, and the
+dataset. Its columns say who uses them: `arg_` goes to your functions, and the
 others say when there is enough.
 
 ```{r, echo = FALSE, comment = ""}
 cat(readLines(plan), sep = "\n")
 ```
 
-The function it names is in `studies/t_interval.R`. `measured` is what must
-become precise enough, `other` is only saved, and `data` is there to look at:
+The functions it names are in `studies/t_interval.R`. `measured` is what must
+become precise enough, and `other` is only saved:
 
 ```{r, echo = FALSE, comment = ""}
 cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")), sep = "\n")
 ```
 
-To compare methods, split the function in two: `generate` makes the data
-and `analyse` does one method. Every method then gets the same data, on
-its own worker, and you can add one later without running the others
-again. See `?plans`.
+To compare methods, make a list with a function for each, and name it in the plan's
+column `methods`. Every method then gets the same data, on its own worker, and you can
+add one later without running the others again. See `?plans`.
 
 You can write the plan by hand, or make it in R:
 
 ```{r create}
 create_plan(
-  function_name = "t_interval",
+  generate = "sample_of",
+  analyse = "t_interval",
   arg_shape = c("normal", "skewed"),
   arg_n = c(10, 50),
   target_type = "mcse",
@@ -109,7 +109,7 @@ Coverage near 95% is known sooner than lower coverage, so those tasks stop
 earlier. One dataset again, with its results:
 
 ```{r one}
-run_one(plan, "t_interval_skewed_n10", 7)
+run_one(plan, "sample_of_skewed_n10", 7)
 ```
 
 Before a long run, try the whole study in seconds. `dry_run()` gives every task four
@@ -122,7 +122,7 @@ tables <- dry_run(plan, replace = list(
 ))
 ```
 
-`?plans` explains the columns of a plan, what a function returns, and how the
+`?plans` explains the columns of a plan, what the functions return, and how the
 number of datasets is worked out.
 
 ## What it does not do

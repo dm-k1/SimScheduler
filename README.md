@@ -15,8 +15,8 @@ experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](h
 <!-- badges: end -->
 
 SimScheduler runs simulation studies until each part is precise enough.
-You write a table with what to run and how precise you want it, and a
-plain R function that does one dataset from start to finish.
+You write a table with what to run and how precise you want it, and two
+plain R functions: one makes a dataset, the other analyses it.
 SimScheduler does the rest: the workers, the seeds, saving, and working
 out how many datasets it takes.
 
@@ -59,28 +59,30 @@ plan <- example_study()
 
 A study is two files. The plan, `plan/t_interval.csv`, has one row per
 kind of dataset. Its columns say who uses them: `arg_` goes to your
-function, and the others say when there is enough.
+functions, and the others say when there is enough.
 
-    function_name,arg_shape,arg_n,target_type,target,first,batch
-    t_interval,normal,10,mcse,0.015,100,50
-    t_interval,normal,50,mcse,0.015,100,50
-    t_interval,skewed,10,mcse,0.015,100,50
-    t_interval,skewed,50,mcse,0.015,100,50
+    generate,analyse,arg_shape,arg_n,target_type,target,first,batch
+    sample_of,t_interval,normal,10,mcse,0.015,100,50
+    sample_of,t_interval,normal,50,mcse,0.015,100,50
+    sample_of,t_interval,skewed,10,mcse,0.015,100,50
+    sample_of,t_interval,skewed,50,mcse,0.015,100,50
 
-The function it names is in `studies/t_interval.R`. `measured` is what
-must become precise enough, `other` is only saved, and `data` is there
-to look at:
+The functions it names are in `studies/t_interval.R`. `measured` is what
+must become precise enough, and `other` is only saved:
 
     ## How often does the 95% t interval of a mean contain the true mean?
 
-    ## One dataset, from start to finish. Both shapes have mean 1
-    t_interval <- function(shape, n) {
-      data <- switch(shape, normal = rnorm(n, mean = 1), skewed = rexp(n))
+    ## One dataset. Both shapes have mean 1
+    sample_of <- function(shape, n) {
+      switch(shape, normal = rnorm(n, mean = 1), skewed = rexp(n))
+    }
+
+    ## Its analysis
+    t_interval <- function(data) {
       interval <- t.test(data)$conf.int
       list(
         measured = data.frame(covered = interval[1] <= 1 && 1 <= interval[2]),
-        other = data.frame(lower = interval[1], upper = interval[2]),
-        data = data
+        other = data.frame(lower = interval[1], upper = interval[2])
       )
     }
 
@@ -101,8 +103,8 @@ to look at:
       )
     }
 
-To compare methods, split the function in two: `generate` makes the data
-and `analyse` does one method. Every method then gets the same data, on
+To compare methods, make a list with a function for each, and name it in
+the plan’s column `methods`. Every method then gets the same data, on
 its own worker, and you can add one later without running the others
 again. See `?plans`.
 
@@ -110,7 +112,8 @@ You can write the plan by hand, or make it in R:
 
 ``` r
 create_plan(
-  function_name = "t_interval",
+  generate = "sample_of",
+  analyse = "t_interval",
   arg_shape = c("normal", "skewed"),
   arg_n = c(10, 50),
   target_type = "mcse",
@@ -118,11 +121,11 @@ create_plan(
   first = 100,
   batch = 50
 )
-#>   function_name arg_shape arg_n target_type target first batch
-#> 1    t_interval    normal    10        mcse  0.015   100    50
-#> 2    t_interval    normal    50        mcse  0.015   100    50
-#> 3    t_interval    skewed    10        mcse  0.015   100    50
-#> 4    t_interval    skewed    50        mcse  0.015   100    50
+#>    generate    analyse arg_shape arg_n target_type target first batch
+#> 1 sample_of t_interval    normal    10        mcse  0.015   100    50
+#> 2 sample_of t_interval    normal    50        mcse  0.015   100    50
+#> 3 sample_of t_interval    skewed    10        mcse  0.015   100    50
+#> 4 sample_of t_interval    skewed    50        mcse  0.015   100    50
 ```
 
 `write_plan()` saves it as the CSV, and `run_plans()` also takes the
@@ -132,38 +135,38 @@ Run it, and look at how many datasets each task needed:
 
 ``` r
 progress <- run_plans(plan, workers = 2, budget = 1)
-#> t_interval/t_interval_normal_n10: done, 350 datasets
-#> t_interval/t_interval_normal_n50: done, 300 datasets
-#> t_interval/t_interval_skewed_n10: done, 650 datasets
-#> t_interval/t_interval_skewed_n50: done, 350 datasets
+#> t_interval/sample_of_normal_n10: done, 250 datasets
+#> t_interval/sample_of_normal_n50: done, 350 datasets
+#> t_interval/sample_of_skewed_n50: done, 400 datasets
+#> t_interval/sample_of_skewed_n10: done, 450 datasets
 #> 4 of 4 groups done, 0 set aside. Core hours: 0.0 spent, about 0.0 more expected.
-#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpiFyllK/example-1365f5400eaf6/results/per_dataset/t_interval.csv
+#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//Rtmpi4uANQ/example-134015c6f0f/results/per_dataset/t_interval.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
-#>                    task status asked_for  precision target
-#> 1 t_interval_normal_n10   done       350 0.01336158  0.015
-#> 2 t_interval_normal_n50   done       300 0.01317817  0.015
-#> 3 t_interval_skewed_n10   done       650 0.01216457  0.015
-#> 4 t_interval_skewed_n50   done       350 0.01255529  0.015
+#>                   task status asked_for  precision target
+#> 1 sample_of_normal_n10   done       250 0.01277171  0.015
+#> 2 sample_of_normal_n50   done       350 0.01336158  0.015
+#> 3 sample_of_skewed_n10   done       450 0.01456270  0.015
+#> 4 sample_of_skewed_n50   done       400 0.01324229  0.015
 summarise_plan(plan)
 #>    shape  n datasets  coverage       mcse
-#> 1 normal 10      350 0.9371429 0.01336158
-#> 2 normal 50      300 0.9500000 0.01317817
-#> 3 skewed 10      650 0.8938462 0.01216457
-#> 4 skewed 50      350 0.9457143 0.01255529
+#> 1 normal 10      250 0.9640000 0.01277171
+#> 2 normal 50      350 0.9371429 0.01336158
+#> 3 skewed 10      450 0.8955556 0.01456270
+#> 4 skewed 50      400 0.9275000 0.01324229
 ```
 
 Coverage near 95% is known sooner than lower coverage, so those tasks
 stop earlier. One dataset again, with its results:
 
 ``` r
-run_one(plan, "t_interval_skewed_n10", 7)
+run_one(plan, "sample_of_skewed_n10", 7)
 #> $data
-#>  [1] 0.1563576 1.1834852 1.5110298 1.4515690 1.8188256 1.2843503 0.4083673
-#>  [8] 0.9814803 0.1604641 0.3446080
+#>  [1] 0.9295297 1.0636623 0.8536976 1.0412764 0.3211099 1.5747546 1.2363254
+#>  [8] 0.3757332 0.3551556 0.6914473
 #> 
 #> $results
 #>   covered     lower    upper
-#> 1    TRUE 0.4905245 1.369583
+#> 1    TRUE 0.5486048 1.139934
 ```
 
 Before a long run, try the whole study in seconds. `dry_run()` gives
@@ -177,7 +180,7 @@ tables <- dry_run(plan, replace = list(
 #> t_interval: fine
 ```
 
-`?plans` explains the columns of a plan, what a function returns, and
+`?plans` explains the columns of a plan, what the functions return, and
 how the number of datasets is worked out.
 
 ## What it does not do

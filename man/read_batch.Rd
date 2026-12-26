@@ -32,8 +32,8 @@ datasets again with the present code, to compare. It saves nothing.
 \examples{
 plan <- example_study()
 run_plans(plan, workers = 0, budget = 1)
-batch <- read_batch(plan, "t_interval_skewed_n10", 1)
-identical(batch$results, rerun_batch(plan, "t_interval_skewed_n10", 1)$results)
+batch <- read_batch(plan, "sample_of_skewed_n10", 1)
+identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10", 1)$results)
 }
 \seealso{
 Other results:

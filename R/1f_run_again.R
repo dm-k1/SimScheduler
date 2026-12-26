@@ -7,13 +7,13 @@
 #'   folder around it, or else its plan file.
 #' @param task,dataset Which one, as in the columns of the results.
 #' @param method For a plan with `methods`: one of them. `NULL`: all.
-#' @returns A list with `data`, what the study's function gave as `data`, and
+#' @returns A list with `data`, what the function in `generate` made, and
 #'   `results`, its `measured` and `other` in one table.
 #' @family results
 #' @export
 #' @examples
 #' plan <- example_study()
-#' one <- run_one(plan, "t_interval_skewed_n10", 7)
+#' one <- run_one(plan, "sample_of_skewed_n10", 7)
 #' one$data
 #' one$results
 run_one <- function(study, task, dataset, method = NULL) {
@@ -21,7 +21,7 @@ run_one <- function(study, task, dataset, method = NULL) {
   seed <- seeds_of(opened$seed, opened$name, task, dataset)
   each <- lapply(find_tasks(opened, task, method), function(task) {
     one <- run_dataset(task$fns, task$arguments, dataset, seed)
-    results <- results_in(one)
+    results <- results_in(one$returned)
     if (!is.na(task$row$methods)) {
       results <- cbind(method = rep(task$arguments$method, nrow(results)), results)
     }
@@ -49,8 +49,8 @@ run_one <- function(study, task, dataset, method = NULL) {
 #' @examples
 #' plan <- example_study()
 #' run_plans(plan, workers = 0, budget = 1)
-#' batch <- read_batch(plan, "t_interval_skewed_n10", 1)
-#' identical(batch$results, rerun_batch(plan, "t_interval_skewed_n10", 1)$results)
+#' batch <- read_batch(plan, "sample_of_skewed_n10", 1)
+#' identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10", 1)$results)
 read_batch <- function(study, task, number, method = NULL) {
   opened <- open_study(plan_file_of(study))
   readRDS(batch_file(find_task(opened, task, method)$folder, number))

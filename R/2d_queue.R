@@ -84,10 +84,7 @@ next_step <- function(run, group) {
     if (now$precision <= now$target) {
       return(finish(run, group))
     }
-    asked <- tryCatch(ask_more(run, group, tasks, now), error = identity)
-    if (inherits(asked, "error")) {
-      return(set_aside(run, group, rlang::cnd_message(asked)))
-    }
+    ask_more(run, group, tasks, now)
     for (id in ids) {
       run$tasks[[id]]$round <- run$tasks[[id]]$wanted
     }
@@ -137,52 +134,54 @@ in_this_round <- function(task) {
   task
 }
 
-## Every task of the group gets what its sample size rule says, and never less than before
+## Every task of the group gets as many datasets as are needed, and never less than before
 ask_more <- function(run, group, tasks, now) {
-  rule <- sample_size_rule(
-    run$studies[[tasks[[1]]$study_folder]]$functions,
-    tasks[[1]]$row$sample_size_rule
-  )
-  wanted <- vapply(tasks, function(task) more_datasets(task, now, rule), 1)
   for (id in run$groups[[group]]) {
-    run$tasks[[id]]$wanted <- max(run$tasks[[id]]$wanted, wanted[[id]])
+    run$tasks[[id]]$wanted <- max(run$tasks[[id]]$wanted, in_batches(tasks[[id]], now$needed))
   }
 }
 
-## How precise a group is now: a number per quantity, smaller when more precise (such as an
-## MCSE), to compare with the plan's `target`; or a data frame with columns `precision` and
-## `target`. The quantity furthest from its target counts.
+## `needed` datasets in whole batches, and at least one batch more than there are
+in_batches <- function(task, needed) {
+  lacking <- needed - task$wanted
+  task$wanted + task$batch * max(1, ceiling(lacking / task$batch))
+}
+
+## How precise a group is now: the function in `target_type` gives a row per quantity with its
+## precision (such as an MCSE), its target and the datasets it needs. Of these the one that is
+## furthest from its target, with the largest number that is needed by one that is not there.
 measure <- function(run, tasks) {
   study <- run$studies[[tasks[[1]]$study_folder]]
   name <- tasks[[1]]$row$target_type
+  target <- as.numeric(tasks[[1]]$row$target)
   results <- dplyr::bind_rows(lapply(tasks, results_of_task, run$tasks))
   own <- study$functions[[name]]
   now <- if (is.function(own)) {
-    withr::with_seed(seeds_of(run$seed, study$name, tasks[[1]]$group, 0), own(results))
+    withr::with_seed(seeds_of(run$seed, study$name, tasks[[1]]$group, 0), own(results, target))
   } else {
-    mcse_of_means(results, unique(unlist(lapply(tasks, measured_columns))))
+    mcse_of_means(results, target, unique(unlist(lapply(tasks, measured_columns))))
   }
-  if (!is.data.frame(now)) {
-    targets <- vapply(tasks, function(task) as.numeric(task$row$target), 1)
-    now <- list(precision = now, target = min(targets))
+  numbers <- c("precision", "target", "needed")
+  usable <- is.data.frame(now) &&
+    nrow(now) > 0 &&
+    all(numbers %in% names(now)) &&
+    all(vapply(now[numbers], function(x) is.numeric(x) && all(is.finite(x)), NA)) &&
+    all(now$target > 0)
+  if (!usable) {
+    stop(name, "() gave no usable precision, target and needed", call. = FALSE)
   }
-  numbers <- c(now$precision, now$target)
-  if (
-    length(now$precision) == 0 ||
-      length(now$target) == 0 ||
-      !is.numeric(numbers) ||
-      !all(is.finite(numbers)) ||
-      any(now$target <= 0)
-  ) {
-    stop(name, "() gave no usable precision", call. = FALSE)
-  }
-  now <- data.frame(precision = now$precision, target = now$target)
-  now[which.max(now$precision / now$target), ]
+  short <- now$precision > now$target
+  worst <- which.max(now$precision / now$target)
+  list(
+    precision = now$precision[worst],
+    target = now$target[worst],
+    needed = if (any(short)) max(now$needed[short]) else 0
+  )
 }
 
 ## `target_type` mcse: of the mean of every numeric column in `measured`, apart for each task
 ## and each combination of the other columns, such as a method
-mcse_of_means <- function(results, measured) {
+mcse_of_means <- function(results, target, measured) {
   number <- vapply(results[measured], function(x) is.numeric(x) || is.logical(x), NA)
   if (!any(number)) {
     stop("`measured` has no column with numbers", call. = FALSE)
@@ -196,20 +195,20 @@ mcse_of_means <- function(results, measured) {
       call. = FALSE
     )
   }
-  unlist(lapply(results[measured[number]], function(column) {
-    tapply(column, quantity, function(x) {
-      if (is.logical(x)) mcse_proportion(x) else stats::sd(x) / sqrt(length(x))
-    })
+  dplyr::bind_rows(lapply(results[measured[number]], function(column) {
+    each <- split(column, quantity)
+    precision <- vapply(
+      each,
+      function(x) if (is.logical(x)) mcse_proportion(x) else stats::sd(x) / sqrt(length(x)),
+      1
+    )
+    data.frame(
+      precision,
+      target,
+      needed = datasets_needed(precision, target, lengths(each)),
+      row.names = NULL
+    )
   }))
-}
-
-## What a task is asked for next: in whole batches, and at least one more
-more_datasets <- function(task, now, rule) {
-  lacking <- rule(now$precision, now$target, task$wanted) - task$wanted
-  if (!is.numeric(lacking) || length(lacking) != 1 || !is.finite(lacking)) {
-    stop("The sample size rule did not give one number", call. = FALSE)
-  }
-  task$wanted + task$batch * max(1, ceiling(lacking / task$batch))
 }
 
 finish <- function(run, group) {

@@ -1,5 +1,5 @@
-function_name,arg_shape,arg_n,target_type,target,first,batch
-t_interval,normal,10,mcse,0.015,100,50
-t_interval,normal,50,mcse,0.015,100,50
-t_interval,skewed,10,mcse,0.015,100,50
-t_interval,skewed,50,mcse,0.015,100,50
+generate,analyse,arg_shape,arg_n,target_type,target,first,batch
+sample_of,t_interval,normal,10,mcse,0.015,100,50
+sample_of,t_interval,normal,50,mcse,0.015,100,50
+sample_of,t_interval,skewed,10,mcse,0.015,100,50
+sample_of,t_interval,skewed,50,mcse,0.015,100,50

@@ -172,7 +172,7 @@ results_of_task <- function(task, tasks) {
   }
   results <- results[results$dataset %in% datasets_used(task, tasks), ]
   results <- results[order(results$dataset), ]
-  from_plan <- cbind(for_results(task$row), task$row[c("target", "measured_together", "task")])
+  from_plan <- cbind(for_results(task$row), task$row[c("measured_together", "task")])
   from_plan <- from_plan[setdiff(names(from_plan), names(results))]
   cbind(results, from_plan[rep(1, nrow(results)), , drop = FALSE], row.names = NULL)
 }

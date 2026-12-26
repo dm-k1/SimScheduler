@@ -15,7 +15,7 @@ folder around it, or else its plan file.}
 \item{method}{For a plan with \code{methods}: one of them. \code{NULL}: all.}
 }
 \value{
-A list with \code{data}, what the study's function gave as \code{data}, and
+A list with \code{data}, what the function in \code{generate} made, and
 \code{results}, its \code{measured} and \code{other} in one table.
 }
 \description{
@@ -24,7 +24,7 @@ present code. Works for any dataset, also one that never ran. Saves nothing.
 }
 \examples{
 plan <- example_study()
-one <- run_one(plan, "t_interval_skewed_n10", 7)
+one <- run_one(plan, "sample_of_skewed_n10", 7)
 one$data
 one$results
 }

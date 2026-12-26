@@ -15,7 +15,12 @@ test_that("a task runs until its MCSE is at most the target, and not further", {
 })
 
 test_that("a count gets exactly its datasets and is not measured", {
-  code <- sub("mcse <- .*?\n", "mcse <- function(results) stop('measured')\n", fake_code)
+  code <- sub(
+    "mcse <- function(results, target) {",
+    "mcse <- function(results, target) {\nstop('measured')",
+    fake_code,
+    fixed = TRUE
+  )
   plan <- fake_project("arg_n,target_type,target,batch\n1,count,7,3", code)
   progress <- quiet_run(plan)
   expect_identical(progress$status, "done")
@@ -27,9 +32,10 @@ test_that("tasks measured together are measured on all their rows and extended t
   code <- paste(
     fake_code,
     "
-    together <- function(results) {
+    together <- function(results, target) {
       stopifnot(setequal(results$n, c(1, 2)), setequal(results$task, c('number_n1', 'number_n2')))
-      data.frame(precision = c(0, 10 / nrow(results)), target = c(0.1, 0.5))
+      # the first is precise enough already, so what it needs does not count
+      data.frame(precision = c(0, 10 / nrow(results)), target = target / 2, needed = c(99, 14))
     }"
   )
   plan <- fake_project(
@@ -38,8 +44,7 @@ test_that("tasks measured together are measured on all their rows and extended t
   )
   progress <- quiet_run(plan)
   expect_identical(progress$status, c("done", "done"))
-  # precision 1 of 0.5: each needs 4 times its datasets
-  expect_equal(progress$asked_for, c(16, 24))
+  expect_equal(progress$asked_for, c(14, 15)) # each 14, in whole batches
 })
 
 test_that("rows have the arguments and labels, which are not saved with the batches", {
@@ -49,37 +54,26 @@ test_that("rows have the arguments and labels, which are not saved with the batc
   expect_named(read_batch(plan, "number_n1", 1)$results, c("value", "dataset"))
 })
 
-test_that("the sample size rule is a function that can be swapped in the plan", {
-  expect_equal(sample_size_rules$square_root(0.2, 0.1, 50), 200)
+test_that("a target function decides how many more, and at least one batch is added", {
   withr::local_options(asked = NULL)
-  code <- paste(
-    fake_code,
-    "
-    one_batch <- function(precision, target, datasets) {
-      options(asked = c(getOption('asked'), datasets))
-      datasets + 1
-    }
-    no_number <- function(precision, target, datasets) NA"
-  )
-  with_rule <- function(rule) {
-    fake_project(
-      paste0(
-        "arg_n,target_type,target,sample_size_rule,first,batch\n",
-        "1,mcse,0.2,",
-        rule,
-        ",10,5"
-      ),
-      code
+  own_target <- function(needed) {
+    code <- paste0(
+      fake_code,
+      "
+      own <- function(results, target) {
+        options(asked = c(getOption('asked'), nrow(results)))
+        data.frame(precision = 1 / nrow(results), target, needed = ",
+      needed,
+      ")
+      }"
     )
+    quiet_run(fake_project("arg_n,target_type,target,first,batch\n1,own,0.041,10,5", code))
   }
-  progress <- quiet_run(with_rule("one_batch"))
-  expect_identical(progress$status, "done")
-  # one batch at a time
-  expect_equal(getOption("asked"), seq(10, progress$asked_for - 5, by = 5))
-  expect_match(quiet_run(with_rule("no_number"))$status, "rule did not give one number")
-  # not in the study and not SimScheduler's, although R has a function max()
-  expect_error(quiet_run(with_rule("max")), "sample size rule max")
-  expect_identical(quiet_run(with_rule(""))$status, "done") # blank: square_root
+  expect_equal(own_target("1 / target")$asked_for, 25)
+  expect_equal(getOption("asked"), c(10, 25)) # at once: 24.4, in whole batches
+  options(asked = NULL)
+  expect_equal(own_target("0")$asked_for, 25)
+  expect_equal(getOption("asked"), c(10, 15, 20, 25)) # one batch at a time
 })
 
 test_that("the results do not depend on the batch size or on the other rows", {
@@ -215,8 +209,8 @@ test_that("two plans share a run, and must have different names", {
 
 test_that("another master seed gives other numbers, in the study's own seeds too", {
   code <- sub(
-    "value <- draw(n)",
-    "value <- digest::digest2int('a name', seed = master_seed) + draw(n)",
+    "{\n  draw(n)",
+    "{\n  digest::digest2int('a name', seed = master_seed) + draw(n)",
     fake_code,
     fixed = TRUE
   )

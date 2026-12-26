@@ -3,10 +3,13 @@
 fake_code <- "
 draw <- function(n) rnorm(1, sd = n)
 number <- function(n) {
-  value <- draw(n)
-  list(measured = data.frame(value), data = value)
+  draw(n)
 }
-mcse <- function(results) sd(results$value) / sqrt(nrow(results))
+as_it_is <- function(data) list(measured = data.frame(value = data))
+mcse <- function(results, target) {
+  precision <- sd(results$value) / sqrt(nrow(results))
+  data.frame(precision, target, needed = nrow(results) * (precision / target)^2)
+}
 summarise_study <- function(results) aggregate(value ~ n, results, mean)
 "
 
@@ -25,14 +28,15 @@ write_code <- function(folder, code, name = "fake") {
   writeLines(code, file.path(folder, "studies", paste0(name, ".R")))
 }
 
-## A plan needs only the columns a test is about; the function is number()
+## A plan needs only the columns a test is about; the functions are number() and as_it_is()
 write_fake_plan <- function(folder, plan, name = "fake", complete = TRUE) {
   file <- file.path(folder, "plan", paste0(name, ".csv"))
   writeLines(plan, file)
   if (complete) {
     plan <- utils::read.csv(file, colClasses = "character", check.names = FALSE)
-    if (!"function_name" %in% names(plan)) {
-      plan <- cbind(function_name = "number", plan)
+    for (column in setdiff(c("analyse", "generate"), names(plan))) {
+      own <- c(generate = "number", analyse = "as_it_is")[[column]]
+      plan <- cbind(stats::setNames(data.frame(own), column), plan)
     }
     utils::write.csv(plan, file, row.names = FALSE, quote = FALSE)
   }
