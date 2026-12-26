@@ -16,7 +16,7 @@ fake_project <- function(plan = fake_plan, code = fake_code, name = "fake", ...)
     dir.create(file.path(folder, part), recursive = TRUE)
   }
   write_code(folder, code, name)
-  write_plan(folder, plan, name, ...)
+  write_fake_plan(folder, plan, name, ...)
 }
 
 write_code <- function(folder, code, name = "fake") {
@@ -26,7 +26,7 @@ write_code <- function(folder, code, name = "fake") {
 ## A plan needs only the columns a test is about; the others are added, in the right
 ## order: `generate` is number(), the rule square_root, and blanks. `complete = FALSE`
 ## writes the plan as it is.
-write_plan <- function(folder, plan, name = "fake", complete = TRUE) {
+write_fake_plan <- function(folder, plan, name = "fake", complete = TRUE) {
   file <- file.path(folder, "plan", paste0(name, ".csv"))
   writeLines(plan, file)
   if (!complete) {
@@ -65,4 +65,18 @@ snapshot <- function(plan) {
     recursive = TRUE,
     full.names = TRUE
   ))
+}
+
+## The made-up study, with an analyse() that fails when this is true
+failing <- function(when) {
+  sub(
+    "analyse <- function(condition, data, dataset) ",
+    paste0(
+      "analyse <- function(condition, data, dataset) if (",
+      when,
+      ") stop('no fit') else "
+    ),
+    fake_code,
+    fixed = TRUE
+  )
 }

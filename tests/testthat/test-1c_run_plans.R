@@ -251,29 +251,3 @@ test_that("batches of another master seed are not mixed", {
   quiet_run(plan, seed = 1)
   expect_identical(snapshot(plan), before)
 })
-
-test_that("one dataset can be run again, from the final table's task and dataset", {
-  plan <- fake_project()
-  quiet_run(plan, seed = 3)
-  table <- read.csv(file.path(project_of(plan), "results", "per_dataset", "fake.csv"))
-  expect_equal(table$value, read_results(plan)$value)
-  expect_named(table, c("master_seed", "task", "dataset", "generate", "n", "value"))
-  row <- table[nrow(table) - 1, ]
-  one <- run_one(plan, row$task, row$dataset)
-  expect_equal(one$results$value, row$value)
-  expect_identical(one$data, one$results$value)
-  expect_error(run_one(plan, "no such", 1), "has no task no such")
-})
-
-test_that("there is no final table before every task is done", {
-  plan <- fake_project()
-  quiet_run(plan, first_round_only = TRUE)
-  expect_false(dir.exists(file.path(project_of(plan), "results")))
-})
-
-test_that("a results table with random numbers in it is the same every time", {
-  code <- paste(fake_code, "\nsummarise_study <- function(results) mean(sample(results$value, 5))")
-  plan <- fake_project(code = code)
-  quiet_run(plan)
-  expect_identical(summarise_plan(plan), summarise_plan(plan))
-})

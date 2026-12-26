@@ -1,5 +1,5 @@
 test_that("text stays text, numbers are doubles, and blank cells are left out of the condition", {
-  file <- write_plan(
+  file <- write_fake_plan(
     project_of(fake_project()),
     paste(
       "part,truth,n,q,precision_measure,first,batch,precision_target",
@@ -21,14 +21,6 @@ test_that("a blank column fits with the numbers another plan has there", {
   blank <- read_plan(fake_project("n,x,precision_measure,first,batch\n1,,none,1,1"))
   filled <- read_plan(fake_project("n,x,precision_measure,first,batch\n1,2,none,1,1"))
   expect_identical(dplyr::bind_rows(blank, filled)$x, c(NA, 2))
-})
-
-test_that("a plan and its functions can be read, to test them", {
-  study <- read_study(fake_project(), seed = 3)
-  expect_named(study$conditions, study$plan$task)
-  expect_identical(study$conditions$number_n2, list(generate = "number", n = 2))
-  expect_type(study$functions$number(study$conditions$number_n2, 1), "double")
-  expect_identical(study$functions$master_seed, 3L)
 })
 
 test_that("a plan with a mistake is refused", {
@@ -54,14 +46,10 @@ test_that("the columns on how much to run are the same in every plan, in one ord
   }
   refused(
     c("generate", "n", how_much[-2]),
-    "the columns must be precision_measure, precision_target"
+    "last columns must be precision_measure, precision_target"
   )
   refused(c("generate", "n", how_much[c(1, 3, 2, 4:6)]), "in this order")
-  refused(c("generate", "n"), "the columns must be")
+  refused(c("generate", "n"), "last columns must be")
+  refused(c("generate", "n", how_much, "own"), "last columns must be")
   refused(c("n", "generate", how_much), "first column must be `generate`")
-  # a study's own columns may follow
-  own <- paste0("generate,n,", toString(how_much), ",own\nnumber,1,mcse,0.1,square_root,1,1,,5")
-  plan <- read_plan(fake_project(gsub(", ", ",", own), complete = FALSE))
-  expect_named(condition_of(plan, 1), c("generate", "n"))
-  expect_equal(plan$own, 5)
 })

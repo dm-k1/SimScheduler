@@ -1,0 +1,132 @@
+## =====================================================================
+##  Tasks and their batches
+##
+##  <project>/batches/<study>/
+##    asked_for.csv         how many datasets each task has been given so far
+##    <task>/task.rds       what cached() compares the code and condition with
+##    <task>/batch_001.rds  list(results, datasets, master_seed): and per
+##                          dataset its seed, seconds and error (NA: it succeeded)
+##
+##  A task's datasets are numbered 1, 2, 3, ... It uses the first ones that
+##  succeed, as many as it was asked for. So its results do not depend on the
+##  order of the batches, their size, or whether the run was interrupted.
+## =====================================================================
+
+## ---- Opening a study ---------------------------------------------------------------------
+
+## A study with its tasks as they are now, from the plan and the saved batches.
+## `seed`: the master seed; NULL: that of the saved batches
+open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
+  name <- sub("[.]csv$", "", basename(plan_file))
+  project <- dirname(dirname(plan_file))
+  folder <- file.path(project, "batches", name)
+  plan <- read_plan(plan_file)
+  saved <- saved_seed(folder)
+  seed <- seed %||% saved %||% 0
+  if (!is.null(saved) && saved != seed) {
+    stop(
+      folder,
+      " has batches with master seed ",
+      saved,
+      ", not ",
+      seed,
+      ". Move or delete that folder to run the study with another seed.",
+      call. = FALSE
+    )
+  }
+  asked_file <- file.path(folder, "asked_for.csv")
+  asked <- if (file.exists(asked_file)) utils::read.csv(asked_file, colClasses = c("character", NA))
+
+  tasks <- lapply(seq_len(nrow(plan)), function(i) {
+    row <- plan[i, ]
+    started <- length(batch_files(file.path(folder, row$task))) > 0
+    before <- if (row$precision_measure != "none" && started) {
+      asked$datasets[match(row$task, asked$task)]
+    }
+    group <- if (is.na(row$measured_together)) row$task else row$measured_together
+    task <- list(
+      name = row$task,
+      study = name,
+      folder = file.path(folder, row$task),
+      row = row,
+      condition = condition_of(plan, i),
+      group = paste0(name, "/", group),
+      batch = row$batch,
+      wanted = max(row$first, before, na.rm = TRUE)
+    )
+    task$datasets <- datasets_so_far(task$folder, retry_failed)
+    task
+  })
+  names(tasks) <- paste0(name, "/", plan$task)
+  list(
+    name = name,
+    plan_file = plan_file,
+    seed = seed,
+    folder = folder,
+    functions = load_study(plan_file, seed),
+    tasks = tasks,
+    progress_file = file.path(project, "progress", paste0(name, ".csv")),
+    results_file = file.path(project, "results", "per_dataset", paste0(name, ".csv"))
+  )
+}
+
+## The master seed of a study's saved batches (NULL: there are none)
+saved_seed <- function(folder) {
+  files <- Sys.glob(file.path(folder, "*", "batch_*.rds"))
+  if (length(files) > 0) readRDS(files[1])$master_seed
+}
+
+find_task <- function(opened, task) {
+  opened$tasks[[paste0(opened$name, "/", task)]] %||%
+    stop(opened$name, " has no task ", task, call. = FALSE)
+}
+
+
+## ---- A task's datasets -------------------------------------------------------------------
+
+## Every dataset that has run. One that failed and later succeeded counts once,
+## as succeeded. With retry_failed, the failed ones count as not run.
+datasets_so_far <- function(folder, retry_failed) {
+  datasets <- dplyr::bind_rows(
+    data.frame(dataset = numeric(), seed = numeric(), seconds = numeric(), error = character()),
+    lapply(batch_files(folder), function(file) readRDS(file)$datasets)
+  )
+  datasets <- datasets[order(datasets$dataset, !is.na(datasets$error)), ]
+  datasets <- datasets[!duplicated(datasets$dataset), ]
+  if (retry_failed) datasets[is.na(datasets$error), ] else datasets
+}
+
+failed_datasets <- function(task) task$datasets$dataset[!is.na(task$datasets$error)]
+
+## The datasets a task uses: the first that did not fail, as many as asked for
+datasets_used <- function(task) {
+  failed <- failed_datasets(task)
+  utils::head(setdiff(seq_len(task$wanted + length(failed)), failed), task$wanted)
+}
+
+datasets_missing <- function(task) setdiff(datasets_used(task), task$datasets$dataset)
+
+
+## ---- A task's results --------------------------------------------------------------------
+
+results_of <- function(opened) {
+  short <- sum(vapply(opened$tasks, function(task) length(datasets_missing(task)) > 0, NA))
+  if (short > 0) {
+    warning(short, " tasks do not have all their datasets yet", call. = FALSE)
+  }
+  dplyr::bind_rows(lapply(opened$tasks, results_of_task))
+}
+
+## A task's results: the rows of its datasets, with the columns of its plan row
+results_of_task <- function(task) {
+  results <- dplyr::bind_rows(lapply(batch_files(task$folder), function(file) {
+    readRDS(file)$results
+  }))
+  if (nrow(results) == 0) {
+    return(NULL)
+  }
+  results <- results[results$dataset %in% datasets_used(task), ]
+  results <- results[order(results$dataset), ]
+  from_plan <- task$row[setdiff(names(task$row), names(results))]
+  cbind(results, from_plan[rep(1, nrow(results)), , drop = FALSE], row.names = NULL)
+}

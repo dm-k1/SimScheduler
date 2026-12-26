@@ -1,0 +1,115 @@
+#' Run simulation studies until they are precise enough
+#'
+#' Runs the tasks of one or more plans on several workers. A task is a row of a
+#' plan, a batch some of its datasets, and a group the tasks that are measured
+#' together (most often one). When the last batch of a group is back, its
+#' precision is measured. If that is not enough, the datasets it still lacks
+#' join the end of the queue. No group waits for another.
+#'
+#' Every batch is saved in `batches/` in the project folder, so a run that
+#' stopped goes on where it was when you call `run_plans()` again. `progress/`
+#' shows how far each task is, and a study whose tasks are all done gets its
+#' final table in `results/per_dataset/` (see [save_results()]).
+#'
+#' @section When the code changes:
+#' Before anything runs, the code of each task, its condition and the versions of
+#' the packages it uses are compared with those its saved batches were made
+#' with. If they differ the run stops, says what changed, and leaves the batches
+#' alone. What is compared, and what is not, is in the help of
+#' [cached::cached()].
+#'
+#' @param ... Plan files (CSV); see [plans]. Or one plan as a data frame, with
+#'   `study`.
+#' @param study For a plan that is a data frame: the study's R file,
+#'   `studies/<study>.R`. The plan is saved as `plan/<study>.csv` next to it,
+#'   over the one that is there, and that file is what runs.
+#' @param seed The master seed, one whole number: every other seed is made from
+#'   it. Another one repeats the whole simulation with fresh random numbers.
+#' @param workers How many batches run at the same time, each in an R process of
+#'   its own. `0`: one by one in this process, for finding an error.
+#' @param budget Core hours, over all runs so far. The run stops when what it
+#'   has spent and still expects is more; what is running is finished and saved.
+#' @param cores_per_batch The cores one batch keeps busy, to count core hours.
+#' @param extra What the results also depend on and the code does not show, such
+#'   as a program's version.
+#' @param max_failed A task with more failed datasets than this is set aside.
+#'   Failed datasets do not count: others take their place.
+#' @param max_lost How often a batch may lose its worker (a crash) before its
+#'   group is set aside.
+#' @param retry_failed Run the datasets that failed in earlier runs again?
+#' @param first_round_only Measure every group once and only report what it
+#'   still needs? Useful to see what a study will cost.
+#' @param log_folder Folder for what the workers print. `NULL`: not kept.
+#' @returns The progress table, invisibly: a row per task with its status, how
+#'   many datasets it was given and how precise it is.
+#' @family running
+#' @export
+#' @examples
+#' plan <- example_study()
+#' progress <- run_plans(plan, workers = 0, budget = 1)
+#' progress[c("task", "status", "asked_for", "precision", "precision_target")]
+#' summarise_plan(plan)
+run_plans <- function(
+  ...,
+  study = NULL,
+  seed = 0,
+  workers,
+  budget,
+  cores_per_batch = 1,
+  extra = NULL,
+  max_failed = 5,
+  max_lost = 3,
+  retry_failed = FALSE,
+  first_round_only = FALSE,
+  log_folder = NULL
+) {
+  if (!is.numeric(seed) || length(seed) != 1 || !(seed %% 1 == 0) %in% TRUE) {
+    stop("`seed` must be one whole number", call. = FALSE)
+  }
+  plan_files <- plan_files_of(list(...), study)
+  run <- new.env()
+  run$seed <- seed
+  run$studies <- lapply(plan_files, open_study, seed = seed, retry_failed = retry_failed)
+  names(run$studies) <- vapply(run$studies, `[[`, "", "folder")
+  run$tasks <- do.call(c, unname(lapply(run$studies, `[[`, "tasks")))
+  run$groups <- split(
+    names(run$tasks),
+    factor(
+      vapply(run$tasks, `[[`, "", "group"),
+      unique(vapply(run$tasks, `[[`, "", "group"))
+    )
+  )
+  if (anyDuplicated(names(run$tasks))) {
+    stop("Two plans have the same name", call. = FALSE)
+  }
+  run$status <- lapply(run$groups, function(ids) list(state = "waiting"))
+  run$queue <- list() # batches waiting for a worker
+  run$running <- list() # batches at a worker
+  run$cores_per_batch <- cores_per_batch
+  run$settings <- list(
+    max_failed = max_failed,
+    max_lost = max_lost,
+    first_round_only = first_round_only,
+    log_folder = log_folder
+  )
+
+  check_code(run, extra)
+  for (study in run$studies) {
+    save_asked_for(run, study$folder)
+  }
+  for (group in names(run$groups)) {
+    next_step(run, group)
+  }
+  if (length(run$queue) > 0) {
+    work(run, workers, budget)
+  }
+  write_progress(run)
+  report(run)
+  progress <- progress_of(run)
+  for (study in run$studies) {
+    if (all(progress$status[progress$study == study$name] == "done")) {
+      message(study$name, ": all results in ", save_results(study$plan_file))
+    }
+  }
+  invisible(progress)
+}

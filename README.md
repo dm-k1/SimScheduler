@@ -104,6 +104,33 @@ The functions it names are in `studies/t_interval.R`:
       )
     }
 
+You can write the plan by hand, or make it in R:
+
+``` r
+create_plan(
+  generate = "sample_of",
+  shape = c("normal", "skewed"),
+  n = c(10, 50),
+  precision_measure = "mcse",
+  precision_target = 0.015,
+  first = 100,
+  batch = 50
+)
+#>    generate  shape  n precision_measure precision_target sample_size_rule first
+#> 1 sample_of normal 10              mcse            0.015      square_root   100
+#> 2 sample_of normal 50              mcse            0.015      square_root   100
+#> 3 sample_of skewed 10              mcse            0.015      square_root   100
+#> 4 sample_of skewed 50              mcse            0.015      square_root   100
+#>   batch measured_together
+#> 1    50                NA
+#> 2    50                NA
+#> 3    50                NA
+#> 4    50                NA
+```
+
+`write_plan()` saves it as the CSV, and `run_plans()` also takes the
+data frame itself, with the study’s R file.
+
 Run it, and look at how many datasets each task needed:
 
 ``` r
@@ -113,7 +140,7 @@ progress <- run_plans(plan, workers = 2, budget = 1)
 #> t_interval/sample_of_skewed_n50: done, 400 datasets
 #> t_interval/sample_of_skewed_n10: done, 450 datasets
 #> 4 of 4 groups done, 0 set aside. Core hours: 0.0 spent, about 0.0 more expected.
-#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpVofEe7/example-9a71698b2133/results/per_dataset/t_interval.csv
+#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpSjIX8w/example-17f377a4a209/results/per_dataset/t_interval.csv
 progress[c("task", "status", "asked_for", "precision", "precision_target")]
 #>                   task status asked_for  precision precision_target
 #> 1 sample_of_normal_n10   done       250 0.01277171            0.015

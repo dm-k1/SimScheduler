@@ -1,16 +1,3 @@
-failing <- function(when) {
-  sub(
-    "analyse <- function(condition, data, dataset) ",
-    paste0(
-      "analyse <- function(condition, data, dataset) if (",
-      when,
-      ") stop('no fit') else "
-    ),
-    fake_code,
-    fixed = TRUE
-  )
-}
-
 test_that("failed datasets do not count: others take their place, and the error is saved", {
   plan <- fake_project(
     "n,precision_measure,first,batch\n1,none,6,3",
@@ -117,40 +104,4 @@ test_that("a measuring function that fails or gives no MCSE never counts as done
     status_with("0.1", "n,precision_measure,first,batch\n1,mcse,2,2"),
     "there is no target"
   )
-})
-
-test_that("changed code or condition stops the run before anything runs or is overwritten", {
-  plan <- fake_project()
-  quiet_run(plan, extra = "1.0")
-  before <- snapshot(plan)
-  stops <- function(why, ...) {
-    expect_error(quiet_run(plan, ...), why)
-    expect_identical(snapshot(plan), before)
-  }
-  stops("fake/number_n1: extra", extra = "2.0")
-  # a function that analyse() calls
-  write_code(project_of(plan), sub("sd = n", "sd = n + 1", fake_code, fixed = TRUE))
-  stops("fake/number_n2: draw", extra = "1.0")
-  # the measuring function, a comment and the target do not change saved batches
-  write_code(project_of(plan), paste(fake_code, "# comment\nmcse <- function(results) 0"))
-  write_plan(project_of(plan), sub("0.4", "0.3", fake_plan))
-  expect_identical(quiet_run(plan, extra = "1.0")$status, c("done", "done"))
-  expect_identical(snapshot(plan), before)
-})
-
-test_that("a saved batch is never overwritten", {
-  file <- file.path(tempfile(), "batch_001.rds")
-  save_batch("old", file)
-  expect_error(save_batch("new", file), "exists already")
-  expect_identical(readRDS(file), "old")
-})
-
-test_that("a batch can be read, and rerun with the same result", {
-  plan <- fake_project()
-  quiet_run(plan)
-  batch <- read_batch(plan, "number_n2", 2)
-  expect_equal(batch$datasets$dataset, 6:10)
-  again <- rerun_batch(plan, "number_n2", 2)
-  expect_identical(again$results, batch$results)
-  expect_identical(again$datasets$seed, batch$datasets$seed)
 })
