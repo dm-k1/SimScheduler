@@ -51,8 +51,9 @@ then does one method, so slow ones run at the same time.
 \itemize{
 \item \strong{The same data.} All methods of a dataset start with the same seed. Make the data
 first, before anything that depends on \code{method}, and they are the same for each.
-\item \strong{Measured once}, when all methods are back. They all get the same number of
-datasets.
+\item \strong{The same number of datasets} for every method: the least precise one decides. When
+a method is back and not precise enough, more datasets start for all of them, without
+waiting for the others.
 \item \strong{A dataset that fails with one method} does not count for the others either.
 \item \strong{A method can be added} later: only that one runs. The results have a column
 \code{method}, so the function does not give one.

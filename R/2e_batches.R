@@ -101,10 +101,11 @@ batch_file <- function(folder, number) file.path(folder, sprintf("batch_%03d.rds
 
 batch_files <- function(folder) list.files(folder, "^batch_[0-9]+[.]rds$", full.names = TRUE)
 
-## The smallest batch numbers without a file
-free_numbers <- function(folder, how_many) {
-  taken <- as.integer(gsub("\\D", "", basename(batch_files(folder))))
-  utils::head(setdiff(seq_len(length(taken) + how_many), taken), how_many)
+## The files of new batches: the smallest numbers that are not there, and not `promised` to a
+## batch that is still to come
+free_files <- function(folder, how_many, promised) {
+  taken <- c(batch_files(folder), promised)
+  utils::head(setdiff(batch_file(folder, seq_len(length(taken) + how_many)), taken), how_many)
 }
 
 save_batch <- function(batch, file) {

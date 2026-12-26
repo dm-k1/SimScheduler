@@ -72,7 +72,7 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
   # a method that is new gets as many datasets as the others have
   wanted <- vapply(tasks, `[[`, 1, "wanted")
   tasks <- lapply(tasks, function(task) {
-    task$wanted <- max(wanted[task$same_datasets])
+    task$wanted <- task$round <- max(wanted[task$same_datasets])
     task
   })
   list(

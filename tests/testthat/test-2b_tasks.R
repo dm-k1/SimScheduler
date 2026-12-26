@@ -105,3 +105,59 @@ test_that("a dry run goes through every method", {
   expect_message(tables <- dry_run(compare()), "fake: fine")
   expect_equal(nrow(tables$fake), 2)
 })
+
+test_that("the next round starts when one method is back, and the results stay the same", {
+  # the second method is slow; the target is out of reach after the first round
+  slow <- function(seconds) {
+    sprintf(
+      "data <- rnorm(n); started <- as.numeric(Sys.time())
+       if (method != 'mean') Sys.sleep(%s)",
+      seconds
+    )
+  }
+  with_time <- function(seconds) {
+    code <- with_code(slow(seconds))
+    sub(
+      "first = data[1])",
+      "started, ended = as.numeric(Sys.time()))",
+      code,
+      fixed = TRUE
+    )
+  }
+  plan_file <- sub("mcse,0.1,10,5", "mcse,0.1,15,5", compare_plan)
+  plan <- compare(with_time(0.1), plan_file)
+  progress <- quiet_run(plan, workers = 2)
+  expect_identical(progress$status, c("done", "done"))
+  results <- read_results(plan)
+  first_round <- results$dataset <= 15
+  early <- min(results$started[!first_round & results$method == "mean"])
+  expect_lt(early, max(results$ended[first_round & results$method != "mean"]))
+
+  one_by_one <- compare(with_time(0), plan_file)
+  expect_equal(quiet_run(one_by_one)$asked_for, progress$asked_for)
+  columns <- c("method", "dataset", "value")
+  expect_equal(read_results(one_by_one)[columns], results[columns])
+})
+
+test_that("a run that stops in between goes on to the same results", {
+  plan <- compare()
+  quiet_run(plan, budget = 1e-12)
+  progress <- quiet_run(plan)
+  whole <- compare()
+  expect_equal(progress$asked_for, quiet_run(whole)$asked_for)
+  expect_equal(read_results(plan), read_results(whole))
+})
+
+test_that("a measure that needs all methods waits for them", {
+  code <- paste(
+    compare_code,
+    "
+    difference <- function(results) {
+      by_method <- split(results$value, results$method)
+      stopifnot(length(by_method) == 2)
+      sd(by_method[[1]] - by_method[[2]]) / sqrt(length(by_method[[1]]))
+    }"
+  )
+  progress <- quiet_run(compare(code, sub("mcse,0.1", "difference,0.05", compare_plan)))
+  expect_identical(progress$status, c("done", "done"))
+})

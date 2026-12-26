@@ -35,6 +35,8 @@ datasets than you need is then expensive, and so is losing them.
 - **Nothing waits.** A task that needs more joins the end of the queue while
   the others go on, which helps when one fit takes a second and another
   minutes.
+- **Methods run next to each other.** Methods you compare get the same
+  datasets, each on its own worker, and one can be added later.
 - **You can stop it at any time.** Every batch is saved, and the next run goes
   on from there. A budget in core hours stops it for you.
 - **Old and new results are not mixed.** When the code has changed since the
