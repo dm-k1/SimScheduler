@@ -26,7 +26,6 @@ cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")), sep
 }
 \seealso{
 Other running:
-\code{\link[=bootstrap_mcse]{bootstrap_mcse()}},
 \code{\link[=create_plan]{create_plan()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link{plans}},

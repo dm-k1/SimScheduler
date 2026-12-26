@@ -176,10 +176,7 @@ load_study <- function(plan_file, seed = 0) {
   functions$master_seed <- as.integer(seed)
   sys.source(file, functions, keep.source = FALSE)
   plan <- read_plan(plan_file)
-  own <- unique(c(
-    plan$function_name,
-    setdiff(plan$target_type, c("count", "mcse", "relative_mcse"))
-  ))
+  own <- unique(c(plan$function_name, setdiff(plan$target_type, c("count", "mcse"))))
   for (name in own) {
     if (!is.function(functions[[name]])) {
       stop(file, " needs a function ", name, "(), for ", plan_file, call. = FALSE)

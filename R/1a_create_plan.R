@@ -17,7 +17,7 @@
 #' | --- | --- |
 #' | `function_name` | The study's function that does one dataset from start to finish |
 #' | `arg_...` | An argument of that function: `arg_n` is passed as `n` |
-#' | `target_type` | When is it enough? `count`: after `target` datasets. `mcse`: when the Monte Carlo standard error (MCSE) of every estimate is at most `target`. `relative_mcse`: the same as a share of the estimate, so 0.1 is 10%. Or a function of the study that measures something else |
+#' | `target_type` | When is it enough? `count`: after `target` datasets. `mcse`: when the Monte Carlo standard error of every mean is at most `target`. Or a function of the study that measures something else |
 #' | `target` | The number of datasets, or how precise is enough |
 #' | `first` | Datasets before the first measurement. Blank for `count` |
 #' | `batch` | Datasets per batch: what one worker does at a time |
@@ -48,15 +48,10 @@
 #' * `data`: the dataset, or anything else to look at with [run_one()]. It is not
 #'   saved. May be left out.
 #'
-#' **`estimates(results)`** says what the study estimates, when that is not simply the mean
-#' of every column in `measured`: an SD, a ratio, a median, a slope. It returns one number per
-#' quantity, with a name if you like. It gets the columns of `measured`, and
-#' for the MCSE it is called a thousand times, so keep it quick.
-#'
 #' **The function in `target_type`**, when it is one of the study's own, is called with
 #' `(results)`. It returns a number per quantity, smaller when more precise, such as a
 #' Monte Carlo standard error. For a target that depends on the results: a data
-#' frame with columns `precision` and `target`. Most studies do not need one.
+#' frame with columns `precision` and `target`.
 #'
 #' **`summarise_study(results)`** makes the results tables, for [summarise_plan()].
 #'
@@ -77,13 +72,9 @@
 #' the MCSE takes four times the datasets. The SD is only an estimate, so the
 #' group is measured again when the new batches are back.
 #'
-#' With `mcse` and `relative_mcse`, the MCSE of a mean is `sd(x) / sqrt(length(x))`, and that
-#' of a column of `TRUE` and `FALSE` is [mcse_proportion()]. It is measured for every numeric
-#' column of `measured`, apart for every combination of its other columns. A study with
-#' `estimates()` gets its MCSEs from [bootstrap_mcse()].
-#'
-#' Do not use `relative_mcse` for an estimate that may be 0, such as a bias: a share of
-#' nothing is never precise enough.
+#' With `mcse`, a mean's MCSE is `sd(x) / sqrt(length(x))`, and that of a column of
+#' `TRUE` and `FALSE` is [mcse_proportion()]. It is measured for every numeric column
+#' of `measured`, apart for every combination of its other columns.
 #'
 #' Stopping on the precision you measured has a small price: results that look
 #' precise by chance stop earlier. Take `first` large enough for a fair

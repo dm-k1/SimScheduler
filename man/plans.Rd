@@ -20,7 +20,7 @@ The beginning of a column's name says who uses it:\tabular{ll}{
    Column \tab Meaning \cr
    \code{function_name} \tab The study's function that does one dataset from start to finish \cr
    \code{arg_...} \tab An argument of that function: \code{arg_n} is passed as \code{n} \cr
-   \code{target_type} \tab When is it enough? \code{count}: after \code{target} datasets. \code{mcse}: when the Monte Carlo standard error (MCSE) of every estimate is at most \code{target}. \code{relative_mcse}: the same as a share of the estimate, so 0.1 is 10\%. Or a function of the study that measures something else \cr
+   \code{target_type} \tab When is it enough? \code{count}: after \code{target} datasets. \code{mcse}: when the Monte Carlo standard error of every mean is at most \code{target}. Or a function of the study that measures something else \cr
    \code{target} \tab The number of datasets, or how precise is enough \cr
    \code{first} \tab Datasets before the first measurement. Blank for \code{count} \cr
    \code{batch} \tab Datasets per batch: what one worker does at a time \cr
@@ -56,15 +56,10 @@ diagnostics. May be left out.
 saved. May be left out.
 }
 
-\strong{\code{estimates(results)}} says what the study estimates, when that is not simply the mean
-of every column in \code{measured}: an SD, a ratio, a median, a slope. It returns one number per
-quantity, with a name if you like. It gets the columns of \code{measured}, and
-for the MCSE it is called a thousand times, so keep it quick.
-
 \strong{The function in \code{target_type}}, when it is one of the study's own, is called with
 \code{(results)}. It returns a number per quantity, smaller when more precise, such as a
 Monte Carlo standard error. For a target that depends on the results: a data
-frame with columns \code{precision} and \code{target}. Most studies do not need one.
+frame with columns \code{precision} and \code{target}.
 
 \strong{\code{summarise_study(results)}} makes the results tables, for \code{\link[=summarise_plan]{summarise_plan()}}.
 
@@ -88,13 +83,9 @@ MCSE is the SD divided by the square root of the number of datasets, so half
 the MCSE takes four times the datasets. The SD is only an estimate, so the
 group is measured again when the new batches are back.
 
-With \code{mcse} and \code{relative_mcse}, the MCSE of a mean is \code{sd(x) / sqrt(length(x))}, and that
-of a column of \code{TRUE} and \code{FALSE} is \code{\link[=mcse_proportion]{mcse_proportion()}}. It is measured for every numeric
-column of \code{measured}, apart for every combination of its other columns. A study with
-\code{estimates()} gets its MCSEs from \code{\link[=bootstrap_mcse]{bootstrap_mcse()}}.
-
-Do not use \code{relative_mcse} for an estimate that may be 0, such as a bias: a share of
-nothing is never precise enough.
+With \code{mcse}, a mean's MCSE is \code{sd(x) / sqrt(length(x))}, and that of a column of
+\code{TRUE} and \code{FALSE} is \code{\link[=mcse_proportion]{mcse_proportion()}}. It is measured for every numeric column
+of \code{measured}, apart for every combination of its other columns.
 
 Stopping on the precision you measured has a small price: results that look
 precise by chance stop earlier. Take \code{first} large enough for a fair
@@ -114,7 +105,6 @@ The functions can also use \code{master_seed}.
 
 \seealso{
 Other running:
-\code{\link[=bootstrap_mcse]{bootstrap_mcse()}},
 \code{\link[=create_plan]{create_plan()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},

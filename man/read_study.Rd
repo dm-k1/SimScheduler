@@ -28,7 +28,6 @@ study$functions$t_interval(shape = "normal", n = 10)
 }
 \seealso{
 Other running:
-\code{\link[=bootstrap_mcse]{bootstrap_mcse()}},
 \code{\link[=create_plan]{create_plan()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
