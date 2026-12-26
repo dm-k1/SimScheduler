@@ -1,4 +1,4 @@
-url: https://dm-k1.github.io/simqueue/
+url: https://dm-k1.github.io/SimScheduler/
 template:
   bootstrap: 5
 navbar:
@@ -14,4 +14,4 @@ reference:
   - title: Looking at results
     contents: has_concept("results")
   - title: Package
-    contents: simqueue-package
+    contents: SimScheduler-package

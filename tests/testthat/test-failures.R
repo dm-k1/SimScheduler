@@ -79,11 +79,11 @@ test_that("results that do not fit in one table are saved, and only their group 
   expect_length(read_batch(plan, "number_n1", 1)$rows, 5)
 })
 
-test_that("a study cannot use the names of the columns simqueue adds", {
+test_that("a study cannot use the names of the columns SimScheduler adds", {
   code <- sub("data.frame(n", "data.frame(dataset = 'iris', n", fake_code, fixed = TRUE)
   plan <- fake_project(code = code)
   expect_match(quiet_run(plan)$status, "too many datasets failed")
-  expect_match(read_batch(plan, "number_n1", 1)$datasets$error, "simqueue adds these")
+  expect_match(read_batch(plan, "number_n1", 1)$datasets$error, "SimScheduler adds these")
   # without any result, the study can still be read
   expect_equal(nrow(suppressWarnings(read_results(plan))), 0)
 })

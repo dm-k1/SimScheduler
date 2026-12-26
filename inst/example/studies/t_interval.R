@@ -16,7 +16,7 @@ analyse <- function(data, design, dataset) {
 }
 
 ## How precise is the coverage now?
-mcse <- function(rows) simqueue::mcse_proportion(rows$covered)
+mcse <- function(rows) SimScheduler::mcse_proportion(rows$covered)
 
 ## The results table
 summarise_study <- function(rows) {

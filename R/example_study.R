@@ -19,7 +19,7 @@ example_study <- function(folder = tempfile("example-")) {
     stop(folder, " exists already", call. = FALSE)
   }
   dir.create(folder, recursive = TRUE)
-  parts <- list.files(system.file("example", package = "simqueue"), full.names = TRUE)
+  parts <- list.files(system.file("example", package = "SimScheduler"), full.names = TRUE)
   file.copy(parts, folder, recursive = TRUE)
   file.path(folder, "plan", "t_interval.csv")
 }

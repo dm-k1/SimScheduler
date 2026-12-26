@@ -39,6 +39,7 @@ Statistician, 52}(2), 119-126. \doi{10.1080/00031305.1998.10480550}
 Other running:
 \code{\link[=example_study]{example_study()}},
 \code{\link{plans}},
+\code{\link[=read_study]{read_study()}},
 \code{\link[=run_plans]{run_plans()}}
 }
 \concept{running}

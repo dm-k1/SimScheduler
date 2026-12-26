@@ -1,4 +1,4 @@
-Package: simqueue
+Package: SimScheduler
 Title: Run Simulation Studies Until They Are Precise Enough
 Version: 0.0.0.9000
 Date: 2026-12-26
@@ -12,8 +12,8 @@ Description: Runs the simulation studies you describe in a table (what to
     on where it was. A run stops when the code has changed since the saved
     results were made, and any single dataset can be made again.
 License: MIT + file LICENSE
-URL: https://github.com/dm-k1/simqueue, https://dm-k1.github.io/simqueue/
-BugReports: https://github.com/dm-k1/simqueue/issues
+URL: https://github.com/dm-k1/SimScheduler, https://dm-k1.github.io/SimScheduler/
+BugReports: https://github.com/dm-k1/SimScheduler/issues
 Depends: 
     R (>= 4.1.0)
 Imports: 

@@ -23,6 +23,14 @@ test_that("a blank column fits with the numbers another plan has there", {
   expect_identical(dplyr::bind_rows(blank, filled)$x, c(NA, 2))
 })
 
+test_that("a plan and its functions can be read, to test them", {
+  study <- read_study(fake_project(), seed = 3)
+  expect_named(study$designs, study$plan$task)
+  expect_identical(study$designs$number_n2, list(data = "number", n = 2))
+  expect_type(study$functions$number(study$designs$number_n2, 1), "double")
+  expect_identical(study$functions$master_seed, 3L)
+})
+
 test_that("a plan with a mistake is refused", {
   refused <- function(plan, why, ...) expect_error(open_study(fake_project(plan, ...)), why)
   start <- "n,precision_measure,first,batch\n"

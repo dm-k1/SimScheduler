@@ -1,24 +1,29 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# simqueue
+# SimScheduler
 
 <!-- badges: start -->
 
-[![CI](https://github.com/dm-k1/simqueue/actions/workflows/ci.yaml/badge.svg)](https://github.com/dm-k1/simqueue/actions/workflows/ci.yaml)
+[![CI](https://github.com/dm-k1/SimScheduler/actions/workflows/ci.yaml/badge.svg)](https://github.com/dm-k1/SimScheduler/actions/workflows/ci.yaml)
 [![Codecov test
-coverage](https://codecov.io/gh/dm-k1/simqueue/graph/badge.svg)](https://app.codecov.io/gh/dm-k1/simqueue)
+coverage](https://codecov.io/gh/dm-k1/SimScheduler/graph/badge.svg)](https://app.codecov.io/gh/dm-k1/SimScheduler)
 [![R-universe
-version](https://dm-k1.r-universe.dev/simqueue/badges/version)](https://dm-k1.r-universe.dev/simqueue)
+version](https://dm-k1.r-universe.dev/SimScheduler/badges/version)](https://dm-k1.r-universe.dev/SimScheduler)
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
-simqueue runs simulation studies until each part is precise enough. You
-write a table with what to run and how precise you want it, and a few
-plain R functions that make and analyse one dataset. simqueue does the
-rest: the workers, the seeds, saving, and working out how many datasets
-it takes.
+SimScheduler runs simulation studies until each part is precise enough.
+You write a table with what to run and how precise you want it, and a
+few plain R functions that make and analyse one dataset. SimScheduler
+does the rest: the workers, the seeds, saving, and working out how many
+datasets it takes.
+
+It is made for studies where one dataset takes seconds or minutes, such
+as Bayesian models fitted with Stan and other computational methods.
+Running more datasets than you need is then expensive, and so is losing
+them.
 
 - **Every row has its own target.** A task gets more datasets until its
   measured precision, such as a Monte Carlo standard error, is good
@@ -36,7 +41,7 @@ it takes.
 ## Installation
 
 ``` r
-install.packages("simqueue", repos = c("https://dm-k1.r-universe.dev", "https://cloud.r-project.org"))
+install.packages("SimScheduler", repos = c("https://dm-k1.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
 ## Example
@@ -46,7 +51,7 @@ normal and with skewed data? `example_study()` makes this study in a
 folder of its own.
 
 ``` r
-library(simqueue)
+library(SimScheduler)
 plan <- example_study()
 ```
 
@@ -79,7 +84,7 @@ The functions it names are in `studies/t_interval.R`:
     }
 
     ## How precise is the coverage now?
-    mcse <- function(rows) simqueue::mcse_proportion(rows$covered)
+    mcse <- function(rows) SimScheduler::mcse_proportion(rows$covered)
 
     ## The results table
     summarise_study <- function(rows) {
@@ -108,7 +113,7 @@ progress <- run_plans(plan, workers = 2, budget = 1)
 #> t_interval/sample_of_skewed_n50: done, 400 datasets
 #> t_interval/sample_of_skewed_n10: done, 450 datasets
 #> 4 of 4 groups done, 0 set aside. Core hours: 0.0 spent, about 0.0 more expected.
-#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//Rtmp3vQntN/example-718cc0ad61d/results/per_dataset/t_interval.csv
+#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpWFm1ZO/example-87b693879ee/results/per_dataset/t_interval.csv
 progress[c("task", "status", "asked_for", "precision", "precision_target")]
 #>                   task status asked_for  precision precision_target
 #> 1 sample_of_normal_n10   done       250 0.01277171            0.015
@@ -155,36 +160,36 @@ how the number of datasets is worked out.
   [piecemeal](https://CRAN.R-project.org/package=piecemeal) run a table
   of conditions in parallel, save the results and can go on after a
   stop, with a number of datasets you choose beforehand. SimDesign is
-  well established and does much more: a better choice when you know how
-  many datasets you need.
+  well established and does much more: a better choice when fits are
+  quick, or when you know how many datasets you need.
 - [adempR](https://github.com/adamrsophie/adempR) can also add datasets
   until a target is reached, for one measure and one target per run, and
   has many ready-made measures and reports.
 - [targets](https://docs.ropensci.org/targets/) is for whole analysis
   pipelines.
 
-simqueue uses [crew](https://wlandau.github.io/crew/) for its workers
-and [cached](https://dm-k1.github.io/cached/) to see whether code has
-changed.
+SimScheduler uses [crew](https://wlandau.github.io/crew/) for its
+workers and [cached](https://dm-k1.github.io/cached/) to see whether
+code has changed.
 
 ## Citation
 
 ``` r
-citation("simqueue")
-To cite package 'simqueue' in publications use:
+citation("SimScheduler")
+To cite package 'SimScheduler' in publications use:
 
-  Kloppenburg D (2026). _simqueue: Run Simulation Studies Until They
-  Are Precise Enough_. R package version 0.0.0.9000,
-  <https://github.com/dm-k1/simqueue>.
+  Kloppenburg D (2026). _SimScheduler: Run Simulation Studies Until
+  They Are Precise Enough_. R package version 0.0.0.9000,
+  <https://github.com/dm-k1/SimScheduler>.
 
 A BibTeX entry for LaTeX users is
 
   @Manual{,
-    title = {simqueue: Run Simulation Studies Until They Are Precise Enough},
+    title = {SimScheduler: Run Simulation Studies Until They Are Precise Enough},
     author = {D.M. Kloppenburg},
     year = {2026},
     note = {R package version 0.0.0.9000},
-    url = {https://github.com/dm-k1/simqueue},
+    url = {https://github.com/dm-k1/SimScheduler},
   }
 ```
 

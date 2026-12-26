@@ -7,6 +7,6 @@
 # * https://testthat.r-lib.org/articles/special-files.html
 
 library(testthat)
-library(simqueue)
+library(SimScheduler)
 
-test_check("simqueue")
+test_check("SimScheduler")

@@ -169,6 +169,30 @@ task_name <- function(design) {
   gsub("[^A-Za-z0-9._-]+", "-", paste(parts, collapse = "_"))
 }
 
+#' Read a plan and its study
+#'
+#' Checks the two files as [run_plans()] does, and gives what is in them. Useful
+#' to try or test a study's functions on their own.
+#'
+#' @inheritParams run_one
+#' @param seed The master seed the functions make their own seeds from.
+#' @returns A list with `plan`, a data frame with the name of each `task`;
+#'   `designs`, per task what its functions get as `design`; and `functions`, an
+#'   environment with the study's functions.
+#' @family running
+#' @export
+#' @examples
+#' study <- read_study(example_study())
+#' names(study$designs)
+#' study$functions$sample_of(study$designs$sample_of_normal_n10, 1)
+read_study <- function(study, seed = 0) {
+  file <- plan_file_of(study)
+  plan <- read_plan(file)
+  designs <- lapply(seq_len(nrow(plan)), function(i) design_of(plan, i))
+  names(designs) <- plan$task
+  list(plan = plan, designs = designs, functions = load_study(file, seed))
+}
+
 ## A study's functions, in an environment of their own. They find the
 ## master seed there as `master_seed`, to make the seeds they set themselves.
 load_study <- function(plan_file, seed = 0) {
@@ -190,7 +214,7 @@ load_study <- function(plan_file, seed = 0) {
         "() is not in ",
         file,
         " and not one of ",
-        "simqueue's: ",
+        "SimScheduler's: ",
         toString(names(sample_size_rules)),
         call. = FALSE
       )

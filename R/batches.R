@@ -44,7 +44,7 @@ run_batch <- function(make_data, analyse, design, datasets, seeds) {
       } else if (!is.data.frame(rows)) {
         "analyse() did not return a data frame"
       } else if (any(c("dataset", "task") %in% names(rows))) {
-        "analyse() returned a column `dataset` or `task`: simqueue adds these"
+        "analyse() returned a column `dataset` or `task`: SimScheduler adds these"
       } else {
         NA_character_
       }

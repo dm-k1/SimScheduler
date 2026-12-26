@@ -28,6 +28,7 @@ cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")), sep
 Other running:
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link{plans}},
+\code{\link[=read_study]{read_study()}},
 \code{\link[=run_plans]{run_plans()}}
 }
 \concept{running}

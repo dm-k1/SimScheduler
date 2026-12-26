@@ -84,6 +84,7 @@ summarise_plan(plan)
 Other running:
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
-\code{\link{plans}}
+\code{\link{plans}},
+\code{\link[=read_study]{read_study()}}
 }
 \concept{running}

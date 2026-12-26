@@ -77,7 +77,7 @@ test_that("the sample size rule is a function that can be swapped in the plan", 
   # one batch at a time
   expect_equal(getOption("asked"), seq(10, progress$asked_for - 5, by = 5))
   expect_match(quiet_run(with_rule("no_number"))$status, "no_number.. did not give one number")
-  # not in the study and not simqueue's, although R has a function max()
+  # not in the study and not SimScheduler's, although R has a function max()
   expect_error(quiet_run(with_rule("max")), "sample size rule max")
   expect_error(quiet_run(with_rule("")), "`sample_size_rule` must be blank")
 })
@@ -237,7 +237,7 @@ test_that("another master seed gives other numbers, in the study's own seeds too
   }
   expect_identical(values(7), values(7))
   own <- function(seed) digest::digest2int("a name", seed = seed)
-  expect_gt(max(abs(values(7) - values(8) - (own(7L) - own(8L)))), 0) # simqueue's differ
+  expect_gt(max(abs(values(7) - values(8) - (own(7L) - own(8L)))), 0) # SimScheduler's differ
   expect_gt(abs(mean(values(7)) - mean(values(8))), 1000) # and the study's
 })
 

@@ -85,6 +85,7 @@ outside R, can make them from \code{master_seed}, which its functions can use.
 Other running:
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
+\code{\link[=read_study]{read_study()}},
 \code{\link[=run_plans]{run_plans()}}
 }
 \concept{running}
