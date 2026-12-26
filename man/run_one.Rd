@@ -13,8 +13,8 @@ folder around it, or else its plan file.}
 \item{task, dataset}{Which one, as in the columns of the results.}
 }
 \value{
-A list with \code{data}, what the study's data function made, and \code{rows},
-what \code{analyse()} gave.
+A list with \code{data}, what the study's function in \code{generate} made, and
+\code{results}, what \code{analyse()} gave.
 }
 \description{
 Makes one dataset and analyses it, with the seed it has in a run and the
@@ -24,7 +24,7 @@ present code. Works for any dataset, also one that never ran. Saves nothing.
 plan <- example_study()
 one <- run_one(plan, "sample_of_skewed_n10", 7)
 one$data
-one$rows
+one$results
 }
 \seealso{
 Other results:

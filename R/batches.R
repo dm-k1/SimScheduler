@@ -3,8 +3,8 @@
 ##
 ##  <project>/batches/<study>/
 ##    asked_for.csv         how many datasets each task has been given so far
-##    <task>/task.rds       what cached() compares the code and design with
-##    <task>/batch_001.rds  list(rows, datasets, master_seed): the results, and per
+##    <task>/task.rds       what cached() compares the code and condition with
+##    <task>/batch_001.rds  list(results, datasets, master_seed): and per
 ##                          dataset its seed, seconds and error (NA: it succeeded)
 ##
 ##  A task's datasets are numbered 1, 2, 3, ... It uses the first ones that
@@ -16,12 +16,12 @@
 
 ## One dataset of one task, once: makes the data and analyses them. The seed is all
 ## that differs from calling the study's two functions yourself.
-run_dataset <- function(make_data, analyse, design, dataset, seed) {
+run_dataset <- function(generate, analyse, condition, dataset, seed) {
   withr::with_seed(
     seed,
     {
-      data <- make_data(design, dataset)
-      list(data = data, rows = analyse(data, design, dataset))
+      data <- generate(condition, dataset)
+      list(data = data, results = analyse(condition, data, dataset))
     },
     .rng_kind = "Mersenne-Twister",
     .rng_normal_kind = "Inversion",
@@ -31,37 +31,37 @@ run_dataset <- function(make_data, analyse, design, dataset, seed) {
 
 ## Several datasets of one task, one after the other; a failing one does not stop the
 ## others. This is all a worker does. It gets only what it is given.
-run_batch <- function(make_data, analyse, design, datasets, seeds) {
-  results <- Map(
+run_batch <- function(generate, analyse, condition, datasets, seeds) {
+  finished <- Map(
     function(dataset, seed) {
       started <- proc.time()[["elapsed"]]
-      rows <- tryCatch(
-        run_dataset(make_data, analyse, design, dataset, seed)$rows,
+      results <- tryCatch(
+        run_dataset(generate, analyse, condition, dataset, seed)$results,
         error = identity
       )
-      error <- if (inherits(rows, "error")) {
-        rlang::cnd_message(rows)
-      } else if (!is.data.frame(rows)) {
+      error <- if (inherits(results, "error")) {
+        rlang::cnd_message(results)
+      } else if (!is.data.frame(results)) {
         "analyse() did not return a data frame"
-      } else if (any(c("dataset", "task") %in% names(rows))) {
+      } else if (any(c("dataset", "task") %in% names(results))) {
         "analyse() returned a column `dataset` or `task`: SimScheduler adds these"
       } else {
         NA_character_
       }
       if (is.na(error)) {
-        rows$dataset <- rep(dataset, nrow(rows))
+        results$dataset <- rep(dataset, nrow(results))
       }
       seconds <- proc.time()[["elapsed"]] - started
-      list(rows = if (is.na(error)) rows, info = data.frame(dataset, seed, seconds, error))
+      list(results = if (is.na(error)) results, info = data.frame(dataset, seed, seconds, error))
     },
     datasets,
     seeds
   )
-  rows <- lapply(results, `[[`, "rows")
+  results <- lapply(finished, `[[`, "results")
   list(
     # results that do not fit in one table are saved as they are: measuring reports it
-    rows = tryCatch(dplyr::bind_rows(rows), error = function(e) rows),
-    datasets = dplyr::bind_rows(lapply(results, `[[`, "info"))
+    results = tryCatch(dplyr::bind_rows(results), error = function(e) results),
+    datasets = dplyr::bind_rows(lapply(finished, `[[`, "info"))
   )
 }
 
@@ -152,7 +152,7 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
       study = name,
       folder = file.path(folder, row$task),
       row = row,
-      design = design_of(plan, i),
+      condition = condition_of(plan, i),
       group = paste0(name, "/", group),
       batch = row$batch,
       wanted = max(row$first, before, na.rm = TRUE)
@@ -196,15 +196,17 @@ datasets_used <- function(task) {
 datasets_missing <- function(task) setdiff(datasets_used(task), task$datasets$dataset)
 
 ## A task's results: the rows of its datasets, with the columns of its plan row
-rows_of <- function(task) {
-  rows <- dplyr::bind_rows(lapply(batch_files(task$folder), function(file) readRDS(file)$rows))
-  if (nrow(rows) == 0) {
+results_of_task <- function(task) {
+  results <- dplyr::bind_rows(lapply(batch_files(task$folder), function(file) {
+    readRDS(file)$results
+  }))
+  if (nrow(results) == 0) {
     return(NULL)
   }
-  rows <- rows[rows$dataset %in% datasets_used(task), ]
-  rows <- rows[order(rows$dataset), ]
-  from_plan <- task$row[setdiff(names(task$row), names(rows))]
-  cbind(rows, from_plan[rep(1, nrow(rows)), , drop = FALSE], row.names = NULL)
+  results <- results[results$dataset %in% datasets_used(task), ]
+  results <- results[order(results$dataset), ]
+  from_plan <- task$row[setdiff(names(task$row), names(results))]
+  cbind(results, from_plan[rep(1, nrow(results)), , drop = FALSE], row.names = NULL)
 }
 
 
@@ -218,21 +220,27 @@ rows_of <- function(task) {
 #' @param study The study's name, when the working folder is its project or the
 #'   folder around it, or else its plan file.
 #' @param task,dataset Which one, as in the columns of the results.
-#' @returns A list with `data`, what the study's data function made, and `rows`,
-#'   what `analyse()` gave.
+#' @returns A list with `data`, what the study's function in `generate` made, and
+#'   `results`, what `analyse()` gave.
 #' @family results
 #' @export
 #' @examples
 #' plan <- example_study()
 #' one <- run_one(plan, "sample_of_skewed_n10", 7)
 #' one$data
-#' one$rows
+#' one$results
 run_one <- function(study, task, dataset) {
   opened <- open_study(plan_file_of(study))
   task <- find_task(opened, task)
   seed <- seeds_of(opened$seed, opened$name, task$name, dataset)
   functions <- opened$functions
-  run_dataset(functions[[task$design$data]], functions$analyse, task$design, dataset, seed)
+  run_dataset(
+    functions[[task$condition$generate]],
+    functions$analyse,
+    task$condition,
+    dataset,
+    seed
+  )
 }
 
 #' Read a saved batch, or run it again
@@ -243,7 +251,7 @@ run_one <- function(study, task, dataset) {
 #' @inheritParams run_one
 #' @param task The task, as in the column `task` of the results.
 #' @param number The number of the batch.
-#' @returns A list with `rows`, the results, and `datasets`: per dataset its
+#' @returns A list with `results`, and `datasets`: per dataset its
 #'   seed, seconds and error (`NA`: it succeeded). `read_batch()` also gives the
 #'   `master_seed`.
 #' @family results
@@ -252,7 +260,7 @@ run_one <- function(study, task, dataset) {
 #' plan <- example_study()
 #' run_plans(plan, workers = 0, budget = 1)
 #' batch <- read_batch(plan, "sample_of_skewed_n10", 1)
-#' identical(batch$rows, rerun_batch(plan, "sample_of_skewed_n10", 1)$rows)
+#' identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10", 1)$results)
 read_batch <- function(study, task, number) {
   opened <- open_study(plan_file_of(study))
   readRDS(batch_file(find_task(opened, task)$folder, number))
@@ -262,10 +270,16 @@ read_batch <- function(study, task, number) {
 #' @export
 rerun_batch <- function(study, task, number) {
   opened <- open_study(plan_file_of(study))
-  design <- find_task(opened, task)$design
+  condition <- find_task(opened, task)$condition
   datasets <- read_batch(study, task, number)$datasets
   functions <- opened$functions
-  run_batch(functions[[design$data]], functions$analyse, design, datasets$dataset, datasets$seed)
+  run_batch(
+    functions[[condition$generate]],
+    functions$analyse,
+    condition,
+    datasets$dataset,
+    datasets$seed
+  )
 }
 
 find_task <- function(opened, task) {
@@ -282,7 +296,7 @@ find_task <- function(opened, task) {
 #' study's own `summarise_study()`, which makes the results tables.
 #'
 #' The file has a row per row that `analyse()` gave, with the master seed, `task`
-#' and `dataset` (what [run_one()] needs) and the design. Columns that hold
+#' and `dataset` (what [run_one()] needs) and the condition. Columns that hold
 #' tables themselves are only in `read_results()`.
 #'
 #' @inheritParams run_one
@@ -303,7 +317,7 @@ results_of <- function(opened) {
   if (short > 0) {
     warning(short, " tasks do not have all their datasets yet", call. = FALSE)
   }
-  dplyr::bind_rows(lapply(opened$tasks, rows_of))
+  dplyr::bind_rows(lapply(opened$tasks, results_of_task))
 }
 
 ## The columns on how much to run stay out of it: they say nothing about a result
@@ -311,14 +325,17 @@ results_of <- function(opened) {
 #' @export
 save_results <- function(study) {
   opened <- open_study(plan_file_of(study))
-  rows <- results_of(opened)
+  results <- results_of(opened)
   plan <- names(opened$tasks[[1]]$row)
-  not_design <- plan[match("precision_measure", plan):length(plan)]
-  first <- c("task", "dataset", intersect(plan, names(rows)))
-  rows <- rows[setdiff(unique(c(first, names(rows))), setdiff(not_design, "task"))]
-  rows <- cbind(master_seed = rep(opened$seed, nrow(rows)), rows[!vapply(rows, is.list, NA)])
+  not_condition <- plan[match("precision_measure", plan):length(plan)]
+  first <- c("task", "dataset", intersect(plan, names(results)))
+  results <- results[setdiff(unique(c(first, names(results))), setdiff(not_condition, "task"))]
+  results <- cbind(
+    master_seed = rep(opened$seed, nrow(results)),
+    results[!vapply(results, is.list, NA)]
+  )
   write_whole(opened$results_file, function(partial) {
-    utils::write.csv(rows, partial, row.names = FALSE, na = "")
+    utils::write.csv(results, partial, row.names = FALSE, na = "")
   })
   opened$results_file
 }
@@ -327,5 +344,10 @@ save_results <- function(study) {
 #' @export
 summarise_plan <- function(study, ...) {
   opened <- open_study(plan_file_of(study))
-  opened$functions$summarise_study(results_of(opened), ...)
+  results <- results_of(opened)
+  # a seed, for a study that draws random numbers here (a bootstrap)
+  withr::with_seed(
+    seeds_of(opened$seed, opened$name, "summarise_study", 0),
+    opened$functions$summarise_study(results, ...)
+  )
 }

@@ -14,7 +14,7 @@ folder around it, or else its plan file.}
 }
 \value{
 A list with \code{plan}, a data frame with the name of each \code{task};
-\code{designs}, per task what its functions get as \code{design}; and \code{functions}, an
+\code{conditions}, per task what its functions get as \code{condition}; and \code{functions}, an
 environment with the study's functions.
 }
 \description{
@@ -23,8 +23,8 @@ to try or test a study's functions on their own.
 }
 \examples{
 study <- read_study(example_study())
-names(study$designs)
-study$functions$sample_of(study$designs$sample_of_normal_n10, 1)
+names(study$conditions)
+study$functions$sample_of(study$conditions$sample_of_normal_n10, 1)
 }
 \seealso{
 Other running:

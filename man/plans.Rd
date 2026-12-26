@@ -12,11 +12,11 @@ one to look at and change.
 \section{The plan}{
 
 One row per task. Every plan has these columns in this order, blank where
-not used. The columns of the design, such as the sample size, go between
-\code{data} and \code{precision_measure}, and are free. Columns of the study's own may
+not used. The columns of the condition, such as the sample size, go between
+\code{generate} and \code{precision_measure}, and are free. Columns of the study's own may
 follow after \code{measured_together}.\tabular{ll}{
    Column \tab Meaning \cr
-   \code{data} \tab The study's function that makes one dataset \cr
+   \code{generate} \tab The study's function that makes one dataset \cr
    \code{precision_measure} \tab The study's function that measures how precise the results are now, such as \code{mcse}. \code{none}: exactly \code{first} datasets, nothing is measured \cr
    \code{precision_target} \tab How precise is enough: the measure must be at most this \cr
    \code{sample_size_rule} \tab The function that says how many datasets would reach the target, such as \code{square_root}. Blank where nothing is measured \cr
@@ -26,7 +26,7 @@ follow after \code{measured_together}.\tabular{ll}{
 }
 
 
-The columns before \code{precision_measure} are the design. The others only say
+The columns before \code{precision_measure} are the condition. The others only say
 how much to run, so a change there leaves saved results valid.
 }
 
@@ -34,19 +34,25 @@ how much to run, so a change there leaves saved results valid.
 
 Its functions, in the order they are used:
 \itemize{
-\item the one named in \code{data}, called with \verb{(design, dataset)}: makes one
-dataset. \code{design} is a list with the design columns of the row, without
+\item the one named in \code{generate}, called with \verb{(condition, dataset)}: makes one
+dataset. \code{condition} is a list with those columns of the row, without
 the blank ones, and \code{dataset} the number of the dataset.
-\item \code{analyse(data, design, dataset)}: a data frame with the results.
-\item the one named in \code{precision_measure}, called with \code{(rows)}: a number per
+\item \code{analyse(condition, data, dataset)}: a data frame with the results.
+\item the one named in \code{precision_measure}, called with \code{(results)}: a number per
 quantity, smaller when more precise, such as a Monte Carlo standard error.
 For a target that depends on the results: a data frame with columns
 \code{precision} and \code{target}.
-\item \code{summarise_study(rows)}: the results tables, for \code{\link[=summarise_plan]{summarise_plan()}}.
+\item \code{summarise_study(results)}: the results tables, for \code{\link[=summarise_plan]{summarise_plan()}}.
 }
 
-\code{rows} holds the results of all datasets so far, with \code{dataset}, \code{task} and
+\code{results} has the rows of all datasets so far, with \code{dataset}, \code{task} and
 the columns of the plan.
+
+The names follow the package SimDesign, where a study also is a table of
+conditions and the steps generate, analyse and summarise. Two things differ:
+\code{summarise_study()} gets the results of the whole study, not of one
+condition, and each method is a row of its own, so it can stop at its own
+number of datasets.
 }
 
 \section{When is it enough?}{

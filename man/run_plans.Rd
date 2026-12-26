@@ -67,7 +67,7 @@ final table in \verb{results/per_dataset/} (see \code{\link[=save_results]{save_
 }
 \section{When the code changes}{
 
-Before anything runs, the code of each task, its design and the versions of
+Before anything runs, the code of each task, its condition and the versions of
 the packages it uses are compared with those its saved batches were made
 with. If they differ the run stops, says what changed, and leaves the batches
 alone. What is compared, and what is not, is in the help of

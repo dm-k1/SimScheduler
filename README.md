@@ -58,7 +58,7 @@ plan <- example_study()
 A study is two files. The plan, `plan/t_interval.csv`, has one row per
 task:
 
-    data,shape,n,precision_measure,precision_target,sample_size_rule,first,batch,measured_together
+    generate,shape,n,precision_measure,precision_target,sample_size_rule,first,batch,measured_together
     sample_of,normal,10,mcse,0.015,square_root,100,50,
     sample_of,normal,50,mcse,0.015,square_root,100,50,
     sample_of,skewed,10,mcse,0.015,square_root,100,50,
@@ -69,12 +69,12 @@ The functions it names are in `studies/t_interval.R`:
     ## How often does the 95% t interval of a mean contain the true mean?
 
     ## One dataset. Both shapes have mean 1
-    sample_of <- function(design, dataset) {
-      switch(design$shape, normal = rnorm(design$n, mean = 1), skewed = rexp(design$n))
+    sample_of <- function(condition, dataset) {
+      switch(condition$shape, normal = rnorm(condition$n, mean = 1), skewed = rexp(condition$n))
     }
 
     ## Its results: one row
-    analyse <- function(data, design, dataset) {
+    analyse <- function(condition, data, dataset) {
       interval <- t.test(data)$conf.int
       data.frame(
         lower = interval[1],
@@ -84,11 +84,11 @@ The functions it names are in `studies/t_interval.R`:
     }
 
     ## How precise is the coverage now?
-    mcse <- function(rows) SimScheduler::mcse_proportion(rows$covered)
+    mcse <- function(results) SimScheduler::mcse_proportion(results$covered)
 
     ## The results table
-    summarise_study <- function(rows) {
-      tasks <- unname(split(rows, rows$task))
+    summarise_study <- function(results) {
+      tasks <- unname(split(results, results$task))
       do.call(
         rbind,
         lapply(tasks, function(one) {
@@ -113,7 +113,7 @@ progress <- run_plans(plan, workers = 2, budget = 1)
 #> t_interval/sample_of_skewed_n50: done, 400 datasets
 #> t_interval/sample_of_skewed_n10: done, 450 datasets
 #> 4 of 4 groups done, 0 set aside. Core hours: 0.0 spent, about 0.0 more expected.
-#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpWFm1ZO/example-87b693879ee/results/per_dataset/t_interval.csv
+#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpVofEe7/example-9a71698b2133/results/per_dataset/t_interval.csv
 progress[c("task", "status", "asked_for", "precision", "precision_target")]
 #>                   task status asked_for  precision precision_target
 #> 1 sample_of_normal_n10   done       250 0.01277171            0.015
@@ -137,7 +137,7 @@ run_one(plan, "sample_of_skewed_n10", 7)
 #>  [1] 0.9295297 1.0636623 0.8536976 1.0412764 0.3211099 1.5747546 1.2363254
 #>  [8] 0.3757332 0.3551556 0.6914473
 #> 
-#> $rows
+#> $results
 #>       lower    upper covered
 #> 1 0.5486048 1.139934    TRUE
 ```
@@ -171,6 +171,9 @@ how the number of datasets is worked out.
 SimScheduler uses [crew](https://wlandau.github.io/crew/) for its
 workers and [cached](https://dm-k1.github.io/cached/) to see whether
 code has changed.
+
+The names of a study’s parts (generate, analyse, summarise, condition)
+follow SimDesign.
 
 ## Citation
 

@@ -4,10 +4,10 @@ test_that("a task runs until its MCSE is at most the target, and not further", {
   expect_identical(progress$status, c("done", "done"))
   expect_true(all(progress$precision <= progress$precision_target))
   expect_true(all(progress$asked_for > 10))
-  rows <- read_results(plan)
-  expect_equal(as.vector(table(rows$n)), progress$asked_for)
+  results <- read_results(plan)
+  expect_equal(as.vector(table(results$n)), progress$asked_for)
   # it was still short with the datasets it had first
-  first <- rows$value[rows$n == 1 & rows$dataset <= 10]
+  first <- results$value[results$n == 1 & results$dataset <= 10]
   expect_gt(sd(first) / sqrt(10), 0.2)
   expect_equal(nrow(summarise_plan(plan)), 2)
   written <- read.csv(file.path(project_of(plan), "progress", "fake.csv"))
@@ -15,7 +15,7 @@ test_that("a task runs until its MCSE is at most the target, and not further", {
 })
 
 test_that("a task without a precision measure gets exactly its datasets and is not measured", {
-  code <- sub("mcse <- .*?\n", "mcse <- function(rows) stop('measured')\n", fake_code)
+  code <- sub("mcse <- .*?\n", "mcse <- function(results) stop('measured')\n", fake_code)
   plan <- fake_project("n,precision_measure,first,batch\n1,none,7,3", code)
   progress <- quiet_run(plan)
   expect_identical(progress$status, "done")
@@ -27,9 +27,9 @@ test_that("tasks measured together are measured on all their rows and extended t
   code <- paste(
     fake_code,
     "
-    together <- function(rows) {
-      stopifnot(setequal(rows$n, c(1, 2)), setequal(rows$task, c('number_n1', 'number_n2')))
-      data.frame(precision = c(0, 10 / nrow(rows)), target = c(0.1, 0.5))
+    together <- function(results) {
+      stopifnot(setequal(results$n, c(1, 2)), setequal(results$task, c('number_n1', 'number_n2')))
+      data.frame(precision = c(0, 10 / nrow(results)), target = c(0.1, 0.5))
     }"
   )
   plan <- fake_project(
@@ -46,7 +46,7 @@ test_that("rows have the columns of the plan, which are not saved with the batch
   plan <- fake_project("n,size,precision_measure,first,batch,precision_target\n1,big,mcse,4,2,100")
   quiet_run(plan)
   expect_identical(read_results(plan)$size, rep("big", 4))
-  expect_named(read_batch(plan, "number_n1_big", 1)$rows, c("n", "value", "dataset"))
+  expect_named(read_batch(plan, "number_n1_big", 1)$results, c("n", "value", "dataset"))
 })
 
 test_that("the sample size rule is a function that can be swapped in the plan", {
@@ -87,8 +87,8 @@ test_that("the results do not depend on the batch size or on the other rows", {
   other <- fake_project("n,precision_measure,first,batch\n5,none,2,1\n1,none,7,2")
   quiet_run(one)
   quiet_run(other)
-  rows <- read_results(other)
-  expect_equal(rows$value[rows$n == 1], read_results(one)$value)
+  results <- read_results(other)
+  expect_equal(results$value[results$n == 1], read_results(one)$value)
 })
 
 test_that("a run that is stopped halfway ends with the same results", {
@@ -121,18 +121,18 @@ test_that("a run that is stopped halfway ends with the same results", {
 
 test_that("the order in which batches come back, lost batches and stops change nothing", {
   code <- sub(
-    "analyse <- function(data, design, dataset) ",
+    "analyse <- function(condition, data, dataset) ",
     paste(
-      "analyse <- function(data, design, dataset) if (dataset %in% c(2, 11)) stop('no fit') else "
+      "analyse <- function(condition, data, dataset) if (dataset %in% c(2, 11)) stop('no fit') else "
     ),
     fake_code,
     fixed = TRUE
   )
-  rows <- paste0(
+  results <- paste0(
     "n,precision_measure,first,batch,precision_target,measured_together\n",
     "1,mcse,10,5,0.25,a\n2,mcse,6,4,0.25,a"
   )
-  whole <- fake_project(rows, code)
+  whole <- fake_project(results, code)
   quiet_run(whole)
 
   # three batches at the same time, back in any order; some are lost, some runs stop
@@ -164,7 +164,7 @@ test_that("the order in which batches come back, lost batches and stops change n
   halts <- 0
   for (trial in 1:8) {
     set.seed(trial)
-    plan <- fake_project(rows, code)
+    plan <- fake_project(results, code)
     for (attempt in 1:100) {
       progress <- try(quiet_run(plan, max_lost = 100), silent = TRUE)
       if (!inherits(progress, "try-error")) {
@@ -222,8 +222,8 @@ test_that("two plans share a run, and must have different names", {
 
 test_that("another master seed gives other numbers, in the study's own seeds too", {
   code <- sub(
-    "draw(design$n)",
-    "digest::digest2int('a name', seed = master_seed) + draw(design$n)",
+    "draw(condition$n)",
+    "digest::digest2int('a name', seed = master_seed) + draw(condition$n)",
     fake_code,
     fixed = TRUE
   )
@@ -231,8 +231,8 @@ test_that("another master seed gives other numbers, in the study's own seeds too
     plan <- fake_project(code = code)
     quiet_run(plan, seed = seed)
     expect_identical(read_batch(plan, "number_n1", 1)$master_seed, seed)
-    rerun <- rerun_batch(plan, "number_n1", 1)$rows
-    expect_identical(rerun, read_batch(plan, "number_n1", 1)$rows)
+    rerun <- rerun_batch(plan, "number_n1", 1)$results
+    expect_identical(rerun, read_batch(plan, "number_n1", 1)$results)
     rerun$value
   }
   expect_identical(values(7), values(7))
@@ -257,11 +257,11 @@ test_that("one dataset can be run again, from the final table's task and dataset
   quiet_run(plan, seed = 3)
   table <- read.csv(file.path(project_of(plan), "results", "per_dataset", "fake.csv"))
   expect_equal(table$value, read_results(plan)$value)
-  expect_named(table, c("master_seed", "task", "dataset", "data", "n", "value"))
+  expect_named(table, c("master_seed", "task", "dataset", "generate", "n", "value"))
   row <- table[nrow(table) - 1, ]
   one <- run_one(plan, row$task, row$dataset)
-  expect_equal(one$rows$value, row$value)
-  expect_identical(one$data, one$rows$value)
+  expect_equal(one$results$value, row$value)
+  expect_identical(one$data, one$results$value)
   expect_error(run_one(plan, "no such", 1), "has no task no such")
 })
 
@@ -269,4 +269,11 @@ test_that("there is no final table before every task is done", {
   plan <- fake_project()
   quiet_run(plan, first_round_only = TRUE)
   expect_false(dir.exists(file.path(project_of(plan), "results")))
+})
+
+test_that("a results table with random numbers in it is the same every time", {
+  code <- paste(fake_code, "\nsummarise_study <- function(results) mean(sample(results$value, 5))")
+  plan <- fake_project(code = code)
+  quiet_run(plan)
+  expect_identical(summarise_plan(plan), summarise_plan(plan))
 })

@@ -31,7 +31,7 @@ study's own \code{summarise_study()}, which makes the results tables.
 }
 \details{
 The file has a row per row that \code{analyse()} gave, with the master seed, \code{task}
-and \code{dataset} (what \code{\link[=run_one]{run_one()}} needs) and the design. Columns that hold
+and \code{dataset} (what \code{\link[=run_one]{run_one()}} needs) and the condition. Columns that hold
 tables themselves are only in \code{read_results()}.
 }
 \examples{

@@ -18,7 +18,7 @@ folder around it, or else its plan file.}
 \item{number}{The number of the batch.}
 }
 \value{
-A list with \code{rows}, the results, and \code{datasets}: per dataset its
+A list with \code{results}, and \code{datasets}: per dataset its
 seed, seconds and error (\code{NA}: it succeeded). \code{read_batch()} also gives the
 \code{master_seed}.
 }
@@ -30,7 +30,7 @@ datasets again with the present code, to compare. It saves nothing.
 plan <- example_study()
 run_plans(plan, workers = 0, budget = 1)
 batch <- read_batch(plan, "sample_of_skewed_n10", 1)
-identical(batch$rows, rerun_batch(plan, "sample_of_skewed_n10", 1)$rows)
+identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10", 1)$results)
 }
 \seealso{
 Other results:

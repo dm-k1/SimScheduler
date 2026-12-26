@@ -113,6 +113,9 @@ number of datasets is worked out.
 SimScheduler uses [crew](https://wlandau.github.io/crew/) for its workers and
 [cached](https://dm-k1.github.io/cached/) to see whether code has changed.
 
+The names of a study's parts (generate, analyse, summarise, condition) follow
+SimDesign.
+
 ## Citation
 
 ```{r, comment = ""}

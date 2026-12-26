@@ -2,10 +2,10 @@
 ## random number, so the MCSE is the SD of the numbers / sqrt(datasets).
 fake_code <- "
 draw <- function(n) rnorm(1, sd = n)
-number <- function(design, dataset) draw(design$n)
-analyse <- function(data, design, dataset) data.frame(n = design$n, value = data)
-mcse <- function(rows) sd(rows$value) / sqrt(nrow(rows))
-summarise_study <- function(rows) aggregate(value ~ n, rows, mean)
+number <- function(condition, dataset) draw(condition$n)
+analyse <- function(condition, data, dataset) data.frame(n = condition$n, value = data)
+mcse <- function(results) sd(results$value) / sqrt(nrow(results))
+summarise_study <- function(results) aggregate(value ~ n, results, mean)
 "
 
 fake_plan <- "n,precision_measure,first,batch,precision_target\n1,mcse,10,5,0.2\n2,mcse,10,5,0.4"
@@ -24,7 +24,7 @@ write_code <- function(folder, code, name = "fake") {
 }
 
 ## A plan needs only the columns a test is about; the others are added, in the right
-## order: data made by number(), the rule square_root, and blanks. `complete = FALSE`
+## order: `generate` is number(), the rule square_root, and blanks. `complete = FALSE`
 ## writes the plan as it is.
 write_plan <- function(folder, plan, name = "fake", complete = TRUE) {
   file <- file.path(folder, "plan", paste0(name, ".csv"))
@@ -35,7 +35,7 @@ write_plan <- function(folder, plan, name = "fake", complete = TRUE) {
   plan <- utils::read.csv(file, colClasses = "character", check.names = FALSE)
   none <- plan$precision_measure == "none"
   added <- list(
-    data = "number",
+    generate = "number",
     sample_size_rule = ifelse(none, "", "square_root"),
     precision_target = "",
     measured_together = ""
@@ -43,8 +43,8 @@ write_plan <- function(folder, plan, name = "fake", complete = TRUE) {
   for (column in setdiff(names(added), names(plan))) {
     plan[[column]] <- added[[column]]
   }
-  design <- setdiff(names(plan), c("data", how_much))
-  utils::write.csv(plan[c("data", design, how_much)], file, row.names = FALSE, quote = FALSE)
+  condition <- setdiff(names(plan), c("generate", how_much))
+  utils::write.csv(plan[c("generate", condition, how_much)], file, row.names = FALSE, quote = FALSE)
   file
 }
 

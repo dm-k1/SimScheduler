@@ -11,15 +11,15 @@ test_that("workers give the same results as this process", {
 test_that("a batch whose worker crashed is run again; one that keeps crashing is set aside", {
   flag <- tempfile()
   code <- sub(
-    "analyse <- function(data, design, dataset) ",
+    "analyse <- function(condition, data, dataset) ",
     sprintf(
-      "analyse <- function(data, design, dataset) {
-       once <- design$n == 1 && dataset == 3 && file.create('%s.new') &&
+      "analyse <- function(condition, data, dataset) {
+       once <- condition$n == 1 && dataset == 3 && file.create('%s.new') &&
          file.link('%s.new', '%s')
-       if (once || design$n == 2 && dataset == 1) tools::pskill(Sys.getpid(), 9)
-       result(data, design)
+       if (once || condition$n == 2 && dataset == 1) tools::pskill(Sys.getpid(), 9)
+       result(condition, data)
      }
-     result <- function(data, design) ",
+     result <- function(condition, data) ",
       flag,
       flag,
       flag
@@ -32,6 +32,6 @@ test_that("a batch whose worker crashed is run again; one that keeps crashing is
   expect_identical(progress$status[c(1, 3)], c("done", "done"))
   expect_match(progress$status[2], "set aside: a batch was lost 2 times")
   expect_true(file.exists(flag))
-  rows <- read_results(plan) |> suppressWarnings()
-  expect_equal(rows$dataset[rows$n == 1], 1:6)
+  results <- read_results(plan) |> suppressWarnings()
+  expect_equal(results$dataset[results$n == 1], 1:6)
 })

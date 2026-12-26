@@ -12,7 +12,7 @@
 #' final table in `results/per_dataset/` (see [save_results()]).
 #'
 #' @section When the code changes:
-#' Before anything runs, the code of each task, its design and the versions of
+#' Before anything runs, the code of each task, its condition and the versions of
 #' the packages it uses are compared with those its saved batches were made
 #' with. If they differ the run stops, says what changed, and leaves the batches
 #' alone. What is compared, and what is not, is in the help of
@@ -155,16 +155,16 @@ one_thread_each <- function() {
 
 ## ---- Does the code still belong to the saved batches? -----------------------------------
 
-## Before anything runs: stops if the code, design, packages or `extra` of a task
+## Before anything runs: stops if the code, condition, packages or `extra` of a task
 ## with saved batches changed, and leaves those batches as they are
 check_code <- function(run, extra) {
   changed <- lapply(run$tasks, function(task) {
     functions <- run$studies[[dirname(task$folder)]]$functions
     tryCatch(
       check_task(
-        functions[[task$design$data]],
+        functions[[task$condition$generate]],
         functions$analyse,
-        task$design,
+        task$condition,
         task$folder,
         extra
       ),
@@ -176,7 +176,7 @@ check_code <- function(run, extra) {
     return(invisible())
   }
   stop(
-    "Nothing was run: saved batches belong to other code or another design.\n",
+    "Nothing was run: saved batches belong to other code or another condition.\n",
     paste0("  ", names(changed), ": ", vapply(changed, toString, ""), "\n"),
     "To run a task again, delete its folder in batches/. If the change cannot affect the\n",
     "results, delete only its task.rds, and the batches are kept.",
@@ -185,14 +185,14 @@ check_code <- function(run, extra) {
 }
 
 ## cached() reads what the two functions call; this block itself computes nothing
-check_task <- function(make_data, analyse, design, folder, extra) {
+check_task <- function(generate, analyse, condition, folder, extra) {
   withr::with_preserve_seed(suppressMessages(cached::cached(
     "task",
     {
       set.seed(1) # so the random state does not count
-      make_data
+      generate
       analyse
-      design
+      condition
     },
     extra = extra,
     dir = folder,
@@ -262,10 +262,10 @@ next_step <- function(run, group) {
 measure <- function(run, tasks) {
   study <- run$studies[[dirname(tasks[[1]]$folder)]]
   name <- tasks[[1]]$row$precision_measure
-  rows <- dplyr::bind_rows(lapply(tasks, rows_of))
+  results <- dplyr::bind_rows(lapply(tasks, results_of_task))
   now <- withr::with_seed(
     seeds_of(run$seed, study$name, tasks[[1]]$group, 0),
-    study$functions[[name]](rows)
+    study$functions[[name]](results)
   )
   if (!is.data.frame(now)) {
     targets <- vapply(tasks, function(task) as.numeric(task$row$precision_target), 1)
@@ -325,9 +325,9 @@ batches_missing <- function(run, id) {
         file = file,
         lost = 0,
         work = list(
-          make_data = functions[[task$design$data]],
+          generate = functions[[task$condition$generate]],
           analyse = functions$analyse,
-          design = task$design,
+          condition = task$condition,
           datasets = datasets,
           seeds = seeds_of(run$seed, task$study, task$name, datasets)
         )
@@ -413,7 +413,7 @@ hours_expected <- function(run) {
 }
 
 progress_of <- function(run) {
-  rows <- lapply(run$tasks, function(task) {
+  results <- lapply(run$tasks, function(task) {
     status <- run$status[[task$group]]
     data.frame(
       study = task$study,
@@ -429,7 +429,7 @@ progress_of <- function(run) {
       core_hours = in_hours(run, sum(task$datasets$seconds))
     )
   })
-  do.call(rbind, unname(rows))
+  do.call(rbind, unname(results))
 }
 
 write_progress <- function(run) {

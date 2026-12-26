@@ -7,13 +7,13 @@
 #'
 #' @section The plan:
 #' One row per task. Every plan has these columns in this order, blank where
-#' not used. The columns of the design, such as the sample size, go between
-#' `data` and `precision_measure`, and are free. Columns of the study's own may
+#' not used. The columns of the condition, such as the sample size, go between
+#' `generate` and `precision_measure`, and are free. Columns of the study's own may
 #' follow after `measured_together`.
 #'
 #' | Column | Meaning |
 #' | --- | --- |
-#' | `data` | The study's function that makes one dataset |
+#' | `generate` | The study's function that makes one dataset |
 #' | `precision_measure` | The study's function that measures how precise the results are now, such as `mcse`. `none`: exactly `first` datasets, nothing is measured |
 #' | `precision_target` | How precise is enough: the measure must be at most this |
 #' | `sample_size_rule` | The function that says how many datasets would reach the target, such as `square_root`. Blank where nothing is measured |
@@ -21,24 +21,30 @@
 #' | `batch` | Datasets per batch: what one worker does at a time |
 #' | `measured_together` | Tasks with the same text here are measured as one group |
 #'
-#' The columns before `precision_measure` are the design. The others only say
+#' The columns before `precision_measure` are the condition. The others only say
 #' how much to run, so a change there leaves saved results valid.
 #'
 #' @section The study:
 #' Its functions, in the order they are used:
 #'
-#' * the one named in `data`, called with `(design, dataset)`: makes one
-#'   dataset. `design` is a list with the design columns of the row, without
+#' * the one named in `generate`, called with `(condition, dataset)`: makes one
+#'   dataset. `condition` is a list with those columns of the row, without
 #'   the blank ones, and `dataset` the number of the dataset.
-#' * `analyse(data, design, dataset)`: a data frame with the results.
-#' * the one named in `precision_measure`, called with `(rows)`: a number per
+#' * `analyse(condition, data, dataset)`: a data frame with the results.
+#' * the one named in `precision_measure`, called with `(results)`: a number per
 #'   quantity, smaller when more precise, such as a Monte Carlo standard error.
 #'   For a target that depends on the results: a data frame with columns
 #'   `precision` and `target`.
-#' * `summarise_study(rows)`: the results tables, for [summarise_plan()].
+#' * `summarise_study(results)`: the results tables, for [summarise_plan()].
 #'
-#' `rows` holds the results of all datasets so far, with `dataset`, `task` and
+#' `results` has the rows of all datasets so far, with `dataset`, `task` and
 #' the columns of the plan.
+#'
+#' The names follow the package SimDesign, where a study also is a table of
+#' conditions and the steps generate, analyse and summarise. Two things differ:
+#' `summarise_study()` gets the results of the whole study, not of one
+#' condition, and each method is a row of its own, so it can stop at its own
+#' number of datasets.
 #'
 #' @section When is it enough?:
 #' When the batches of a group are back, two functions named in the plan are
@@ -90,10 +96,10 @@ read_plan <- function(file) {
     if (any(is.na(number) & !is.na(column))) column else number
   })
   check_plan(plan, file)
-  plan$task <- vapply(seq_len(nrow(plan)), function(i) task_name(design_of(plan, i)), "")
+  plan$task <- vapply(seq_len(nrow(plan)), function(i) task_name(condition_of(plan, i)), "")
   same <- duplicated(tolower(plan$task))
   if (any(same)) {
-    stop(file, ": two rows have the same design: ", toString(plan$task[same]))
+    stop(file, ": two rows have the same condition: ", toString(plan$task[same]))
   }
   plan
 }
@@ -112,11 +118,11 @@ how_much <- c(
 check_plan <- function(plan, file) {
   wrong <- function(...) stop(file, ": ", ..., call. = FALSE)
   start <- match("precision_measure", names(plan))
-  if (names(plan)[1] != "data") {
-    wrong("the first column must be `data`")
+  if (names(plan)[1] != "generate") {
+    wrong("the first column must be `generate`")
   }
   if (!identical(names(plan)[start + seq_along(how_much) - 1], how_much)) {
-    wrong("after the design, the columns must be ", toString(how_much), ", in this order")
+    wrong("after the condition, the columns must be ", toString(how_much), ", in this order")
   }
   if (nrow(plan) == 0) {
     wrong("has no rows")
@@ -124,8 +130,8 @@ check_plan <- function(plan, file) {
   if ("task" %in% names(plan)) {
     wrong("a column cannot be called `task`")
   }
-  if (anyNA(plan[c("data", "precision_measure")])) {
-    wrong("`data` or `precision_measure` is blank in some rows")
+  if (anyNA(plan[c("generate", "precision_measure")])) {
+    wrong("`generate` or `precision_measure` is blank in some rows")
   }
   if (any((plan$precision_measure == "none") != is.na(plan$sample_size_rule))) {
     wrong("`sample_size_rule` must be blank where `precision_measure` is none, and only there")
@@ -146,15 +152,15 @@ check_plan <- function(plan, file) {
   }
 }
 
-## The design of a row, without its blank cells, so a new column for other rows
+## The condition of a row, without its blank cells, so a new column for other rows
 ## leaves this one as it was
-design_of <- function(plan, i) {
-  design <- as.list(plan[i, seq_len(match("precision_measure", names(plan)) - 1), drop = FALSE])
-  Filter(Negate(is.na), design)
+condition_of <- function(plan, i) {
+  condition <- as.list(plan[i, seq_len(match("precision_measure", names(plan)) - 1), drop = FALSE])
+  Filter(Negate(is.na), condition)
 }
 
 ## flat_r_k3_n60: text as it is, numbers after their column's name
-task_name <- function(design) {
+task_name <- function(condition) {
   parts <- Map(
     function(name, value) {
       if (is.character(value)) {
@@ -163,8 +169,8 @@ task_name <- function(design) {
         paste0(name, format(value, digits = 15, scientific = FALSE))
       }
     },
-    names(design),
-    design
+    names(condition),
+    condition
   )
   gsub("[^A-Za-z0-9._-]+", "-", paste(parts, collapse = "_"))
 }
@@ -177,20 +183,20 @@ task_name <- function(design) {
 #' @inheritParams run_one
 #' @param seed The master seed the functions make their own seeds from.
 #' @returns A list with `plan`, a data frame with the name of each `task`;
-#'   `designs`, per task what its functions get as `design`; and `functions`, an
+#'   `conditions`, per task what its functions get as `condition`; and `functions`, an
 #'   environment with the study's functions.
 #' @family running
 #' @export
 #' @examples
 #' study <- read_study(example_study())
-#' names(study$designs)
-#' study$functions$sample_of(study$designs$sample_of_normal_n10, 1)
+#' names(study$conditions)
+#' study$functions$sample_of(study$conditions$sample_of_normal_n10, 1)
 read_study <- function(study, seed = 0) {
   file <- plan_file_of(study)
   plan <- read_plan(file)
-  designs <- lapply(seq_len(nrow(plan)), function(i) design_of(plan, i))
-  names(designs) <- plan$task
-  list(plan = plan, designs = designs, functions = load_study(file, seed))
+  conditions <- lapply(seq_len(nrow(plan)), function(i) condition_of(plan, i))
+  names(conditions) <- plan$task
+  list(plan = plan, conditions = conditions, functions = load_study(file, seed))
 }
 
 ## A study's functions, in an environment of their own. They find the
@@ -201,7 +207,7 @@ load_study <- function(plan_file, seed = 0) {
   functions$master_seed <- as.integer(seed)
   sys.source(file, functions, keep.source = FALSE)
   plan <- read_plan(plan_file)
-  for (name in c("analyse", unique(plan$data), setdiff(plan$precision_measure, "none"))) {
+  for (name in c("analyse", unique(plan$generate), setdiff(plan$precision_measure, "none"))) {
     if (!is.function(functions[[name]])) {
       stop(file, " needs a function ", name, "(), for ", plan_file, call. = FALSE)
     }
