@@ -66,3 +66,17 @@ snapshot <- function(plan) {
     full.names = TRUE
   ))
 }
+
+## The made-up study, with an analyse() that fails when this is true
+failing <- function(when) {
+  sub(
+    "analyse <- function(condition, data, dataset) ",
+    paste0(
+      "analyse <- function(condition, data, dataset) if (",
+      when,
+      ") stop('no fit') else "
+    ),
+    fake_code,
+    fixed = TRUE
+  )
+}
