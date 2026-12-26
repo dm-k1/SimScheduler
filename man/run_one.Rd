@@ -4,13 +4,15 @@
 \alias{run_one}
 \title{Run one dataset again}
 \usage{
-run_one(study, task, dataset)
+run_one(study, task, dataset, method = NULL)
 }
 \arguments{
 \item{study}{The study's name, when the working folder is its project or the
 folder around it, or else its plan file.}
 
 \item{task, dataset}{Which one, as in the columns of the results.}
+
+\item{method}{For a plan with \code{methods}: one of them. \code{NULL}: all.}
 }
 \value{
 A list with \code{data}, what the study's function gave as \code{data}, and

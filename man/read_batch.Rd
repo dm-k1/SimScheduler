@@ -5,9 +5,9 @@
 \alias{rerun_batch}
 \title{Read a saved batch, or run it again}
 \usage{
-read_batch(study, task, number)
+read_batch(study, task, number, method = NULL)
 
-rerun_batch(study, task, number)
+rerun_batch(study, task, number, method = NULL)
 }
 \arguments{
 \item{study}{The study's name, when the working folder is its project or the
@@ -16,6 +16,8 @@ folder around it, or else its plan file.}
 \item{task}{The task, as in the column \code{task} of the results.}
 
 \item{number}{The number of the batch.}
+
+\item{method}{For a plan with \code{methods}: which of them.}
 }
 \value{
 A list with \code{results}, \code{measured} (which of its columns were in

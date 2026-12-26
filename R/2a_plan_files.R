@@ -64,6 +64,7 @@ read_columns <- function(file) {
 
 ## The columns on how much to run. All others are the function, its arguments and labels
 how_much <- c(
+  "methods",
   "target_type",
   "target",
   "sample_size_rule",
@@ -89,6 +90,9 @@ check_plan <- function(plan, file) {
   taken <- short[duplicated(short) | short %in% c("task", "dataset", "master_seed", how_much)]
   if (length(taken) > 0) {
     wrong("two columns would be called `", taken[1], "` in the results")
+  }
+  if ("methods" %in% names(plan) && "method" %in% short) {
+    wrong("`methods` makes a column `method` in the results, so no other column can be that")
   }
   if (nrow(plan) == 0) {
     wrong("has no rows")
@@ -139,20 +143,45 @@ task_name <- function(plan, i) {
     names(arguments),
     arguments
   )
-  name <- paste(c(plan$function_name[i], parts), collapse = "_")
-  gsub("[^A-Za-z0-9._-]+", "-", name)
+  as_file_name(paste(c(plan$function_name[i], parts), collapse = "_"))
 }
+
+as_file_name <- function(name) gsub("[^A-Za-z0-9._-]+", "-", name)
 
 ## A row as it is in the results: the function, its arguments and the labels, without the
 ## beginnings of their names
 for_results <- function(row) {
-  row <- row[setdiff(names(row), c(how_much, "task"))]
+  row <- row[setdiff(names(row), c(how_much, "task", "id"))]
   names(row) <- sub("^(arg|label)_", "", names(row))
   row
 }
 
 
 ## ---- The study's functions ---------------------------------------------------------------
+
+## The plan with a row per method: `methods` names a list in the study, and each of them
+## becomes the argument `method`. `task` stays that of the plan's row; `id` is unique
+with_methods <- function(plan, functions) {
+  rows <- lapply(seq_len(nrow(plan)), function(i) {
+    row <- plan[i, ]
+    row$id <- row$task
+    if (is.na(row$methods)) {
+      return(row)
+    }
+    methods <- get0(as.character(row$methods), functions, inherits = FALSE)
+    if (!is.character(methods) || length(methods) == 0 || anyNA(methods)) {
+      stop("The study needs `", row$methods, "`, with the names of the methods", call. = FALSE)
+    }
+    row <- row[rep(1, length(methods)), ]
+    row$arg_method <- methods
+    row$id <- file.path(row$task, as_file_name(methods))
+    if (anyDuplicated(tolower(row$id))) {
+      stop("Two methods in `", row$methods[1], "` have the same name", call. = FALSE)
+    }
+    row
+  })
+  dplyr::bind_rows(rows)
+}
 
 ## Before anything runs: does the function take what the plan gives it?
 check_arguments <- function(fn, given, task) {
@@ -182,8 +211,9 @@ load_study <- function(plan_file, seed = 0) {
       stop(file, " needs a function ", name, "(), for ", plan_file, call. = FALSE)
     }
   }
-  for (i in seq_len(nrow(plan))) {
-    check_arguments(functions[[plan$function_name[i]]], names(arguments_of(plan, i)), plan$task[i])
+  each <- with_methods(plan, functions)
+  for (i in seq_len(nrow(each))) {
+    check_arguments(functions[[each$function_name[i]]], names(arguments_of(each, i)), each$task[i])
   }
   for (name in unique(stats::na.omit(plan$sample_size_rule))) {
     if (!is.function(sample_size_rule(functions, name))) {

@@ -1,0 +1,107 @@
+## Two methods on the same made-up data. The second draws random numbers of its own
+compare_code <- "
+compared <- c('mean', 'the median')
+centre <- function(n, method) {
+  data <- rnorm(n)
+  value <- if (method == 'mean') mean(data) else median(data) + rnorm(1, sd = 0.01)
+  list(measured = data.frame(value), other = data.frame(first = data[1]), data = data)
+}
+summarise_study <- function(results) aggregate(value ~ method, results, mean)
+"
+compare_plan <- "function_name,arg_n,methods,target_type,target,first,batch
+centre,5,compared,mcse,0.1,10,5"
+
+compare <- function(code = compare_code, plan = compare_plan) fake_project(plan, code)
+with_code <- function(code) sub("data <- rnorm(n)", code, compare_code, fixed = TRUE)
+
+test_that("every method runs on its own, on the same data, and they are measured together", {
+  plan <- compare()
+  progress <- quiet_run(plan)
+  expect_identical(progress$method, c("mean", "the median"))
+  expect_identical(progress$status, c("done", "done"))
+  expect_equal(progress$asked_for[1], progress$asked_for[2])
+  expect_true(all(startsWith(saved_files(plan), "fake/centre_n5/")))
+  expect_setequal(
+    dirname(saved_files(plan)),
+    c("fake/centre_n5/mean", "fake/centre_n5/the-median")
+  )
+
+  results <- read_results(plan)
+  by_method <- split(results, results$method)
+  expect_identical(by_method[[1]]$first, by_method[[2]]$first)
+  expect_identical(by_method[[1]]$dataset, by_method[[2]]$dataset)
+  # the precision of the one that is least precise
+  mcse <- vapply(by_method, function(one) sd(one$value) / sqrt(nrow(one)), 1)
+  expect_equal(progress$precision, rep(max(mcse), 2))
+  expect_equal(nrow(summarise_plan(plan)), 2)
+  file <- file.path(project_of(plan), "results", "per_dataset", "fake.csv")
+  expect_true("method" %in% names(read.csv(file)))
+  # and with workers, the same numbers
+  other <- compare()
+  quiet_run(other, workers = 2)
+  expect_equal(read_results(other), results)
+})
+
+test_that("a dataset that fails with one method counts for none", {
+  plan <- compare(
+    with_code("data <- rnorm(n); if (method == 'mean' && data[1] > 1) stop('no fit')"),
+    sub("mcse,0.1,10,5", "count,12,,4", compare_plan)
+  )
+  progress <- quiet_run(plan, max_failed = 50)
+  expect_gt(progress$failed[1], 0)
+  expect_equal(progress$failed[2], 0)
+  results <- read_results(plan)
+  by_method <- split(results$dataset, results$method)
+  expect_identical(by_method[[1]], by_method[[2]])
+  expect_length(by_method[[1]], 12)
+  expect_true(all(results$first <= 1))
+})
+
+test_that("a new method gets the datasets the others have, and only that one runs", {
+  plan <- compare()
+  asked <- quiet_run(plan)$asked_for[1]
+  before <- snapshot(plan)
+  code <- sub("'the median')", "'the median', 'also')", compare_code, fixed = TRUE)
+  write_code(project_of(plan), code)
+  progress <- quiet_run(plan)
+  expect_equal(progress$asked_for, rep(asked, 3))
+  old <- grep("asked_for", names(before), invert = TRUE, value = TRUE)
+  expect_identical(snapshot(plan)[old], before[old])
+  results <- read_results(plan)
+  expect_identical(results$first[results$method == "also"], results$first[results$method == "mean"])
+})
+
+test_that("one dataset can be run again with all methods or one", {
+  plan <- compare()
+  quiet_run(plan)
+  results <- read_results(plan)
+  one <- run_one(plan, "centre_n5", 3)
+  expect_identical(one$results$method, c("mean", "the median"))
+  expect_equal(one$results$value, results$value[results$dataset == 3])
+  expect_equal(nrow(run_one(plan, "centre_n5", 3, method = "mean")$results), 1)
+  expect_error(run_one(plan, "centre_n5", 3, method = "mode"), "has no method mode")
+  expect_error(read_batch(plan, "centre_n5", 1), "Give the `method`: mean, the median")
+  batch <- read_batch(plan, "centre_n5", 1, "the median")
+  expect_identical(rerun_batch(plan, "centre_n5", 1, "the median")$results, batch$results)
+})
+
+test_that("a plan with methods that do not fit the study is refused", {
+  expect_error(
+    read_study(compare(sub("compared <-", "others <-", compare_code))),
+    "needs `compared`"
+  )
+  same <- sub("'the median')", "'Mean')", compare_code, fixed = TRUE)
+  expect_error(read_study(compare(same)), "the same name")
+  plan <- sub("arg_n", "label_method", compare_plan)
+  expect_error(read_study(compare(plan = plan)), "no other column can be that")
+  no_argument <- sub("function(n, method)", "function(n)", compare_code, fixed = TRUE)
+  expect_error(read_study(compare(no_argument)), "has no argument method")
+  expect_named(read_study(compare())$arguments, c("centre_n5/mean", "centre_n5/the-median"))
+  made <- create_plan("centre", arg_n = 5, methods = "compared", target = 4)
+  expect_named(made, c("function_name", "arg_n", "methods", "target_type", "target", "batch"))
+})
+
+test_that("a dry run goes through every method", {
+  expect_message(tables <- dry_run(compare()), "fake: fine")
+  expect_equal(nrow(tables$fake), 2)
+})

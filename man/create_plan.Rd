@@ -8,6 +8,7 @@
 create_plan(
   function_name,
   ...,
+  methods = NA,
   target_type = "count",
   target,
   first = NA,
@@ -24,7 +25,7 @@ write_plan(plan, file)
 \item{...}{The columns \code{arg_...} and \code{label_...}, each with one or more
 values, such as \code{arg_n = c(50, 200)} for two rows.}
 
-\item{target_type, target, first, batch, sample_size_rule, measured_together}{How much to run, the same for all these rows; see \link{plans}.}
+\item{methods, target_type, target, first, batch, sample_size_rule, measured_together}{How much to run, the same for all these rows; see \link{plans}.}
 
 \item{plan}{A data frame.}
 

@@ -14,7 +14,8 @@ folder around it, or else its plan file.}
 }
 \value{
 A list with \code{plan}, a data frame with the name of each \code{task};
-\code{arguments}, per task what its function gets; and \code{functions}, an
+\code{arguments}, per task what its function gets (with \code{methods}: per method, as
+\verb{<task>/<method>}); and \code{functions}, an
 environment with the study's functions.
 }
 \description{

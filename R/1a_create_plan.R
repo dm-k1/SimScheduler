@@ -8,7 +8,7 @@
 #' @section The plan:
 #' Make it with [create_plan()], or write the CSV yourself. A row is one kind of
 #' dataset. Methods that are compared on the same datasets do not get rows of
-#' their own: the function runs them all. Kinds of data that need other
+#' their own: name them in `methods`, or let the function run them all. Kinds of data that need other
 #' arguments are easier to read as two studies, each with its own plan.
 #'
 #' The beginning of a column's name says who uses it:
@@ -27,6 +27,7 @@
 #'
 #' | Column | Meaning |
 #' | --- | --- |
+#' | `methods` | Methods to compare on the same datasets, each on its own worker: the name of a list in the study. See below |
 #' | `measured_together` | Rows with the same text here are measured as one group, such as for a slope over several sample sizes |
 #' | `sample_size_rule` | Another function that says how many datasets would reach the target. Blank: `square_root` |
 #'
@@ -35,6 +36,19 @@
 #'
 #' Only the function and its arguments decide what a dataset is. All other
 #' columns can change without making saved results invalid.
+#'
+#' @section Methods next to each other:
+#' With `compared` in the column `methods`, the study's file has
+#' `compared <- c("mean", "median")`, and the function an argument `method`. Every worker
+#' then does one method, so slow ones run at the same time.
+#'
+#' * **The same data.** All methods of a dataset start with the same seed. Make the data
+#'   first, before anything that depends on `method`, and they are the same for each.
+#' * **Measured once**, when all methods are back. They all get the same number of
+#'   datasets.
+#' * **A dataset that fails with one method** does not count for the others either.
+#' * **A method can be added** later: only that one runs. The results have a column
+#'   `method`, so the function does not give one.
 #'
 #' @section The study:
 #' **The function in `function_name`** makes one dataset and analyses it. It gets
@@ -103,7 +117,7 @@ NULL
 #' @param function_name The study's function that does one dataset.
 #' @param ... The columns `arg_...` and `label_...`, each with one or more
 #'   values, such as `arg_n = c(50, 200)` for two rows.
-#' @param target_type,target,first,batch,sample_size_rule,measured_together
+#' @param methods,target_type,target,first,batch,sample_size_rule,measured_together
 #'   How much to run, the same for all these rows; see [plans].
 #' @returns `create_plan()`: a data frame. `write_plan()`: the name of the file,
 #'   invisibly.
@@ -125,6 +139,7 @@ NULL
 create_plan <- function(
   function_name,
   ...,
+  methods = NA,
   target_type = "count",
   target,
   first = NA,
@@ -140,6 +155,7 @@ create_plan <- function(
   rows <- rev(expand.grid(rev(columns), KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE))
   rows <- data.frame(
     rows,
+    methods,
     target_type,
     target,
     sample_size_rule,
@@ -182,7 +198,7 @@ in_order <- function(plan) {
   labels <- startsWith(names, "label_")
   first <- names == "function_name"
   target <- how_much[how_much %in% names]
-  sometimes <- c("first", "sample_size_rule", "measured_together")
+  sometimes <- c("methods", "first", "sample_size_rule", "measured_together")
   blank <- Filter(function(name) all(is.na(plan[[name]])), intersect(sometimes, names))
   middle <- names[!labels & !first & !names %in% how_much]
   plan[setdiff(c(names[first], middle, target, names[labels]), blank)]

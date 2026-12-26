@@ -80,7 +80,7 @@ next_step <- function(run, group) {
   }
 
   rule <- sample_size_rule(
-    run$studies[[dirname(tasks[[1]]$folder)]]$functions,
+    run$studies[[tasks[[1]]$study_folder]]$functions,
     tasks[[1]]$row$sample_size_rule
   )
   wanted <- tryCatch(
@@ -93,7 +93,7 @@ next_step <- function(run, group) {
   for (id in ids) {
     run$tasks[[id]]$wanted <- wanted[[id]]
   }
-  save_asked_for(run, dirname(tasks[[1]]$folder))
+  save_asked_for(run, tasks[[1]]$study_folder)
   if (run$settings$first_round_only) {
     run$status[[group]]$state <- "needs more"
   } else {
@@ -105,9 +105,9 @@ next_step <- function(run, group) {
 ## MCSE), to compare with the plan's `target`; or a data frame with columns `precision` and
 ## `target`. The quantity furthest from its target counts.
 measure <- function(run, tasks) {
-  study <- run$studies[[dirname(tasks[[1]]$folder)]]
+  study <- run$studies[[tasks[[1]]$study_folder]]
   name <- tasks[[1]]$row$target_type
-  results <- dplyr::bind_rows(lapply(tasks, results_of_task))
+  results <- dplyr::bind_rows(lapply(tasks, results_of_task, run$tasks))
   own <- study$functions[[name]]
   now <- if (is.function(own)) {
     withr::with_seed(seeds_of(run$seed, study$name, tasks[[1]]$group, 0), own(results))
@@ -139,7 +139,8 @@ mcse_of_means <- function(results, measured) {
   if (!any(number)) {
     stop("`measured` has no column with numbers", call. = FALSE)
   }
-  quantity <- interaction(results[c("task", measured[!number])], drop = TRUE)
+  belongs_to <- unique(c("task", intersect("method", names(results)), measured[!number]))
+  quantity <- interaction(results[belongs_to], drop = TRUE)
   if (anyDuplicated(data.frame(quantity, results$dataset))) {
     stop(
       "A dataset has several numbers for one mean: add a column to `measured` that says ",
@@ -165,7 +166,9 @@ more_datasets <- function(task, now, rule) {
 
 finish <- function(run, group) {
   run$status[[group]]$state <- "done"
-  datasets <- sum(vapply(run$tasks[run$groups[[group]]], `[[`, 1, "wanted"))
+  tasks <- run$tasks[run$groups[[group]]]
+  once <- !duplicated(vapply(tasks, `[[`, "", "name")) # methods share their datasets
+  datasets <- sum(vapply(tasks[once], `[[`, 1, "wanted"))
   message(group, ": done, ", datasets, " datasets")
 }
 
@@ -187,7 +190,7 @@ set_aside <- function(run, group, reason) {
 
 batches_missing <- function(run, id) {
   task <- run$tasks[[id]]
-  datasets <- datasets_missing(task)
+  datasets <- datasets_missing(task, run$tasks)
   parts <- unname(split(datasets, ceiling(seq_along(datasets) / task$batch)))
   files <- batch_file(task$folder, free_numbers(task$folder, length(parts)))
   Map(
@@ -249,7 +252,7 @@ save_asked_for <- function(run, folder) {
   file <- file.path(folder, "asked_for.csv")
   tasks <- run$studies[[folder]]$tasks
   now <- data.frame(
-    task = vapply(tasks, `[[`, "", "name"),
+    task = vapply(tasks, `[[`, "", "id"),
     datasets = vapply(run$tasks[names(tasks)], `[[`, 1, "wanted")
   )
   if (file.exists(file)) {

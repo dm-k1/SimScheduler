@@ -2,7 +2,8 @@
 #'
 #' Runs the tasks of one or more plans on several workers. A task is a row of a
 #' plan, a batch some of its datasets, and a group the tasks that are measured
-#' together (most often one). When the last batch of a group is back, its
+#' together (most often one). With `methods` in the plan, every method is a task of
+#' its own, and those of a row are always measured together. When the last batch of a group is back, its
 #' precision is measured. If that is not enough, the datasets it still lacks
 #' join the end of the queue. No group waits for another.
 #'
@@ -40,7 +41,7 @@
 #' @param first_round_only Measure every group once and only report what it
 #'   still needs? Useful to see what a study will cost.
 #' @param log_folder Folder for what the workers print. `NULL`: not kept.
-#' @returns The progress table, invisibly: a row per task with its status, how
+#' @returns The progress table, invisibly: a row per task (and method) with its status, how
 #'   many datasets it was given and how precise it is.
 #' @family running
 #' @export

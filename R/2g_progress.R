@@ -20,11 +20,12 @@ progress_of <- function(run) {
     data.frame(
       study = task$study,
       task = task$name,
+      method = if (is.na(task$row$methods)) NA else task$arguments$method,
       group = sub("^[^/]*/", "", task$group),
       target_type = task$row$target_type,
       status = status$state,
       asked_for = task$wanted,
-      still_needed = length(datasets_missing(task)),
+      still_needed = length(datasets_missing(task, run$tasks)),
       failed = length(failed_datasets(task)),
       precision = status$precision %||% NA,
       target = status$target %||% NA,
@@ -57,7 +58,10 @@ hours_expected <- function(run) {
       if (aside || nrow(task$datasets) == 0) {
         return(0)
       }
-      in_hours(run, length(datasets_missing(task)) * stats::median(task$datasets$seconds))
+      in_hours(
+        run,
+        length(datasets_missing(task, run$tasks)) * stats::median(task$datasets$seconds)
+      )
     },
     1
   )

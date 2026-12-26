@@ -6,7 +6,8 @@
 #' @inheritParams run_one
 #' @param seed The master seed the functions make their own seeds from.
 #' @returns A list with `plan`, a data frame with the name of each `task`;
-#'   `arguments`, per task what its function gets; and `functions`, an
+#'   `arguments`, per task what its function gets (with `methods`: per method, as
+#'   `<task>/<method>`); and `functions`, an
 #'   environment with the study's functions.
 #' @family running
 #' @export
@@ -17,7 +18,9 @@
 read_study <- function(study, seed = 0) {
   file <- plan_file_of(study)
   plan <- read_plan(file)
-  arguments <- lapply(seq_len(nrow(plan)), function(i) arguments_of(plan, i))
-  names(arguments) <- plan$task
-  list(plan = plan, arguments = arguments, functions = load_study(file, seed))
+  functions <- load_study(file, seed)
+  each <- with_methods(plan, functions)
+  arguments <- lapply(seq_len(nrow(each)), function(i) arguments_of(each, i))
+  names(arguments) <- each$id
+  list(plan = plan, arguments = arguments, functions = functions)
 }

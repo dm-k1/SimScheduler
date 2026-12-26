@@ -13,7 +13,7 @@ one to look at and change.
 
 Make it with \code{\link[=create_plan]{create_plan()}}, or write the CSV yourself. A row is one kind of
 dataset. Methods that are compared on the same datasets do not get rows of
-their own: the function runs them all. Kinds of data that need other
+their own: name them in \code{methods}, or let the function run them all. Kinds of data that need other
 arguments are easier to read as two studies, each with its own plan.
 
 The beginning of a column's name says who uses it:\tabular{ll}{
@@ -30,6 +30,7 @@ The beginning of a column's name says who uses it:\tabular{ll}{
 
 Two more are only needed sometimes:\tabular{ll}{
    Column \tab Meaning \cr
+   \code{methods} \tab Methods to compare on the same datasets, each on its own worker: the name of a list in the study. See below \cr
    \code{measured_together} \tab Rows with the same text here are measured as one group, such as for a slope over several sample sizes \cr
    \code{sample_size_rule} \tab Another function that says how many datasets would reach the target. Blank: \code{square_root} \cr
 }
@@ -40,6 +41,22 @@ value has a column of its own: two slopes are \code{arg_x1} and \code{arg_x2}.
 
 Only the function and its arguments decide what a dataset is. All other
 columns can change without making saved results invalid.
+}
+
+\section{Methods next to each other}{
+
+With \code{compared} in the column \code{methods}, the study's file has
+\code{compared <- c("mean", "median")}, and the function an argument \code{method}. Every worker
+then does one method, so slow ones run at the same time.
+\itemize{
+\item \strong{The same data.} All methods of a dataset start with the same seed. Make the data
+first, before anything that depends on \code{method}, and they are the same for each.
+\item \strong{Measured once}, when all methods are back. They all get the same number of
+datasets.
+\item \strong{A dataset that fails with one method} does not count for the others either.
+\item \strong{A method can be added} later: only that one runs. The results have a column
+\code{method}, so the function does not give one.
+}
 }
 
 \section{The study}{

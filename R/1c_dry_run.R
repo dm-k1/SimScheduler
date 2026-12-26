@@ -102,8 +102,9 @@ dry_run_study <- function(plan_file, folder, replace, datasets, workers) {
       error = function(e) stop("summarise_study(): ", rlang::cnd_message(e))
     )
     task <- progress$task[1]
-    saved <- read_batch(plan_file, task, 1)
-    again <- rerun_batch(plan_file, task, 1)
+    method <- if (!is.na(progress$method[1])) progress$method[1]
+    saved <- read_batch(plan_file, task, 1, method)
+    again <- rerun_batch(plan_file, task, 1, method)
   })
   if (!isTRUE(all.equal(saved$results, again$results))) {
     stop(task, ": a dataset does not give the same results when it is run again")
