@@ -1,0 +1,195 @@
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+# simqueue
+
+<!-- badges: start -->
+
+[![CI](https://github.com/dm-k1/simqueue/actions/workflows/ci.yaml/badge.svg)](https://github.com/dm-k1/simqueue/actions/workflows/ci.yaml)
+[![Codecov test
+coverage](https://codecov.io/gh/dm-k1/simqueue/graph/badge.svg)](https://app.codecov.io/gh/dm-k1/simqueue)
+[![R-universe
+version](https://dm-k1.r-universe.dev/simqueue/badges/version)](https://dm-k1.r-universe.dev/simqueue)
+[![Lifecycle:
+experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+<!-- badges: end -->
+
+simqueue runs simulation studies until each part is precise enough. You
+write a table with what to run and how precise you want it, and a few
+plain R functions that make and analyse one dataset. simqueue does the
+rest: the workers, the seeds, saving, and working out how many datasets
+it takes.
+
+- **Every row has its own target.** A task gets more datasets until its
+  measured precision, such as a Monte Carlo standard error, is good
+  enough. Any function can measure it, and tasks can be measured
+  together.
+- **Nothing waits.** A task that needs more joins the end of the queue
+  while the others go on, which helps when one fit takes a second and
+  another minutes.
+- **You can stop it at any time.** Every batch is saved, and the next
+  run goes on from there. A budget in core hours stops it for you.
+- **Old and new results are not mixed.** When the code has changed since
+  the saved results were made, the run stops and says what changed.
+- **Any dataset can be made again**, with the same numbers, on its own.
+
+## Installation
+
+``` r
+install.packages("simqueue", repos = c("https://dm-k1.r-universe.dev", "https://cloud.r-project.org"))
+```
+
+## Example
+
+How often does the 95% t interval of a mean contain the true mean, with
+normal and with skewed data? `example_study()` makes this study in a
+folder of its own.
+
+``` r
+library(simqueue)
+plan <- example_study()
+```
+
+A study is two files. The plan, `plan/t_interval.csv`, has one row per
+task:
+
+    data,shape,n,precision_measure,precision_target,sample_size_rule,first,batch,measured_together
+    sample_of,normal,10,mcse,0.015,square_root,100,50,
+    sample_of,normal,50,mcse,0.015,square_root,100,50,
+    sample_of,skewed,10,mcse,0.015,square_root,100,50,
+    sample_of,skewed,50,mcse,0.015,square_root,100,50,
+
+The functions it names are in `studies/t_interval.R`:
+
+    ## How often does the 95% t interval of a mean contain the true mean?
+
+    ## One dataset. Both shapes have mean 1
+    sample_of <- function(design, dataset) {
+      switch(design$shape, normal = rnorm(design$n, mean = 1), skewed = rexp(design$n))
+    }
+
+    ## Its results: one row
+    analyse <- function(data, design, dataset) {
+      interval <- t.test(data)$conf.int
+      data.frame(
+        lower = interval[1],
+        upper = interval[2],
+        covered = interval[1] <= 1 && 1 <= interval[2]
+      )
+    }
+
+    ## How precise is the coverage now?
+    mcse <- function(rows) simqueue::mcse_proportion(rows$covered)
+
+    ## The results table
+    summarise_study <- function(rows) {
+      tasks <- unname(split(rows, rows$task))
+      do.call(
+        rbind,
+        lapply(tasks, function(one) {
+          data.frame(
+            shape = one$shape[1],
+            n = one$n[1],
+            datasets = nrow(one),
+            coverage = mean(one$covered),
+            mcse = mcse(one),
+            row.names = NULL
+          )
+        })
+      )
+    }
+
+Run it, and look at how many datasets each task needed:
+
+``` r
+progress <- run_plans(plan, workers = 2, budget = 1)
+#> t_interval/sample_of_normal_n10: done, 250 datasets
+#> t_interval/sample_of_normal_n50: done, 350 datasets
+#> t_interval/sample_of_skewed_n50: done, 400 datasets
+#> t_interval/sample_of_skewed_n10: done, 450 datasets
+#> 4 of 4 groups done, 0 set aside. Core hours: 0.0 spent, about 0.0 more expected.
+#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//Rtmp3vQntN/example-718cc0ad61d/results/per_dataset/t_interval.csv
+progress[c("task", "status", "asked_for", "precision", "precision_target")]
+#>                   task status asked_for  precision precision_target
+#> 1 sample_of_normal_n10   done       250 0.01277171            0.015
+#> 2 sample_of_normal_n50   done       350 0.01336158            0.015
+#> 3 sample_of_skewed_n10   done       450 0.01456270            0.015
+#> 4 sample_of_skewed_n50   done       400 0.01324229            0.015
+summarise_plan(plan)
+#>    shape  n datasets  coverage       mcse
+#> 1 normal 10      250 0.9640000 0.01277171
+#> 2 normal 50      350 0.9371429 0.01336158
+#> 3 skewed 10      450 0.8955556 0.01456270
+#> 4 skewed 50      400 0.9275000 0.01324229
+```
+
+Coverage near 95% is known sooner than lower coverage, so those tasks
+stop earlier. One dataset again, with its results:
+
+``` r
+run_one(plan, "sample_of_skewed_n10", 7)
+#> $data
+#>  [1] 0.9295297 1.0636623 0.8536976 1.0412764 0.3211099 1.5747546 1.2363254
+#>  [8] 0.3757332 0.3551556 0.6914473
+#> 
+#> $rows
+#>       lower    upper covered
+#> 1 0.5486048 1.139934    TRUE
+```
+
+`?plans` explains the columns of a plan, the functions of a study, and
+how the number of datasets is worked out.
+
+## What it does not do
+
+- It does not make data or compute bias and coverage for you: that is
+  your own R code. The only ready-made measure is `mcse_proportion()`.
+- It runs on one machine. For a cluster, start it in a job on one node.
+- Stopping on a measured precision has a small price: results that look
+  precise by chance stop earlier. Start with enough datasets (`first`).
+
+## Related work
+
+- [SimDesign](https://CRAN.R-project.org/package=SimDesign),
+  [SimEngine](https://CRAN.R-project.org/package=SimEngine) and
+  [piecemeal](https://CRAN.R-project.org/package=piecemeal) run a table
+  of conditions in parallel, save the results and can go on after a
+  stop, with a number of datasets you choose beforehand. SimDesign is
+  well established and does much more: a better choice when you know how
+  many datasets you need.
+- [adempR](https://github.com/adamrsophie/adempR) can also add datasets
+  until a target is reached, for one measure and one target per run, and
+  has many ready-made measures and reports.
+- [targets](https://docs.ropensci.org/targets/) is for whole analysis
+  pipelines.
+
+simqueue uses [crew](https://wlandau.github.io/crew/) for its workers
+and [cached](https://dm-k1.github.io/cached/) to see whether code has
+changed.
+
+## Citation
+
+``` r
+citation("simqueue")
+To cite package 'simqueue' in publications use:
+
+  Kloppenburg D (2026). _simqueue: Run Simulation Studies Until They
+  Are Precise Enough_. R package version 0.0.0.9000,
+  <https://github.com/dm-k1/simqueue>.
+
+A BibTeX entry for LaTeX users is
+
+  @Manual{,
+    title = {simqueue: Run Simulation Studies Until They Are Precise Enough},
+    author = {D.M. Kloppenburg},
+    year = {2026},
+    note = {R package version 0.0.0.9000},
+    url = {https://github.com/dm-k1/simqueue},
+  }
+```
+
+## AI statement
+
+I used Claude (Claude Code) to help write, test and review the code and
+the documentation. I checked and tested every change before it was
+merged.

@@ -1,0 +1,13 @@
+^LICENSE\.md$
+^README\.Rmd$
+^[.]?air[.]toml$
+^\.vscode$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^\.lintr$
+^\.github$
+^codecov\.yml$
+^scratch$
+^cache$
+^CITATION\.cff$

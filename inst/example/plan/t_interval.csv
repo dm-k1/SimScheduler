@@ -1,0 +1,5 @@
+data,shape,n,precision_measure,precision_target,sample_size_rule,first,batch,measured_together
+sample_of,normal,10,mcse,0.015,square_root,100,50,
+sample_of,normal,50,mcse,0.015,square_root,100,50,
+sample_of,skewed,10,mcse,0.015,square_root,100,50,
+sample_of,skewed,50,mcse,0.015,square_root,100,50,

@@ -1,0 +1,120 @@
+---
+output: github_document
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+# simqueue
+
+<!-- badges: start -->
+[![CI](https://github.com/dm-k1/simqueue/actions/workflows/ci.yaml/badge.svg)](https://github.com/dm-k1/simqueue/actions/workflows/ci.yaml)
+[![Codecov test coverage](https://codecov.io/gh/dm-k1/simqueue/graph/badge.svg)](https://app.codecov.io/gh/dm-k1/simqueue)
+[![R-universe version](https://dm-k1.r-universe.dev/simqueue/badges/version)](https://dm-k1.r-universe.dev/simqueue)
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+<!-- badges: end -->
+
+simqueue runs simulation studies until each part is precise enough. You write
+a table with what to run and how precise you want it, and a few plain R
+functions that make and analyse one dataset. simqueue does the rest: the
+workers, the seeds, saving, and working out how many datasets it takes.
+
+- **Every row has its own target.** A task gets more datasets until its
+  measured precision, such as a Monte Carlo standard error, is good enough.
+  Any function can measure it, and tasks can be measured together.
+- **Nothing waits.** A task that needs more joins the end of the queue while
+  the others go on, which helps when one fit takes a second and another
+  minutes.
+- **You can stop it at any time.** Every batch is saved, and the next run goes
+  on from there. A budget in core hours stops it for you.
+- **Old and new results are not mixed.** When the code has changed since the
+  saved results were made, the run stops and says what changed.
+- **Any dataset can be made again**, with the same numbers, on its own.
+
+## Installation
+
+```r
+install.packages("simqueue", repos = c("https://dm-k1.r-universe.dev", "https://cloud.r-project.org"))
+```
+
+## Example
+
+How often does the 95% t interval of a mean contain the true mean, with normal
+and with skewed data? `example_study()` makes this study in a folder of its
+own.
+
+```{r plan}
+library(simqueue)
+plan <- example_study()
+```
+
+A study is two files. The plan, `plan/t_interval.csv`, has one row per task:
+
+```{r, echo = FALSE, comment = ""}
+cat(readLines(plan), sep = "\n")
+```
+
+The functions it names are in `studies/t_interval.R`:
+
+```{r, echo = FALSE, comment = ""}
+cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")), sep = "\n")
+```
+
+Run it, and look at how many datasets each task needed:
+
+```{r run}
+progress <- run_plans(plan, workers = 2, budget = 1)
+progress[c("task", "status", "asked_for", "precision", "precision_target")]
+summarise_plan(plan)
+```
+
+Coverage near 95% is known sooner than lower coverage, so those tasks stop
+earlier. One dataset again, with its results:
+
+```{r one}
+run_one(plan, "sample_of_skewed_n10", 7)
+```
+
+`?plans` explains the columns of a plan, the functions of a study, and how the
+number of datasets is worked out.
+
+## What it does not do
+
+- It does not make data or compute bias and coverage for you: that is your own
+  R code. The only ready-made measure is `mcse_proportion()`.
+- It runs on one machine. For a cluster, start it in a job on one node.
+- Stopping on a measured precision has a small price: results that look precise
+  by chance stop earlier. Start with enough datasets (`first`).
+
+## Related work
+
+- [SimDesign](https://CRAN.R-project.org/package=SimDesign),
+  [SimEngine](https://CRAN.R-project.org/package=SimEngine) and
+  [piecemeal](https://CRAN.R-project.org/package=piecemeal) run a table of
+  conditions in parallel, save the results and can go on after a stop, with a
+  number of datasets you choose beforehand. SimDesign is well established and
+  does much more: a better choice when you know how many datasets you need.
+- [adempR](https://github.com/adamrsophie/adempR) can also add datasets until a
+  target is reached, for one measure and one target per run, and has many
+  ready-made measures and reports.
+- [targets](https://docs.ropensci.org/targets/) is for whole analysis pipelines.
+
+simqueue uses [crew](https://wlandau.github.io/crew/) for its workers and
+[cached](https://dm-k1.github.io/cached/) to see whether code has changed.
+
+## Citation
+
+```{r, comment = ""}
+citation("simqueue")
+```
+
+## AI statement
+
+I used Claude (Claude Code) to help write, test and review the code and the
+documentation. I checked and tested every change before it was merged.

@@ -1,0 +1,17 @@
+url: https://dm-k1.github.io/simqueue/
+template:
+  bootstrap: 5
+navbar:
+  structure:
+    right: [search, shelf, github]
+  components:
+    shelf:
+      text: My packages
+      href: https://dm-k1.r-universe.dev
+reference:
+  - title: Running a study
+    contents: has_concept("running")
+  - title: Looking at results
+    contents: has_concept("results")
+  - title: Package
+    contents: simqueue-package
