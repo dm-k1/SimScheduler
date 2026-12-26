@@ -4,30 +4,24 @@
 
 ## ---- Running datasets --------------------------------------------------------------------
 
-## Several datasets of one task, one after the other; a failing one does not stop the
-## others. This is all a worker does. It gets only what it is given.
-run_batch <- function(generate, analyse, condition, datasets, seeds) {
+## Several datasets of one task, one after the other: the function once for each. A failing
+## one does not stop the others. This is all a worker does. It gets only what it is given.
+run_batch <- function(fn, arguments, datasets, seeds) {
   finished <- Map(
     function(dataset, seed) {
       started <- proc.time()[["elapsed"]]
-      results <- tryCatch(
-        run_dataset(generate, analyse, condition, dataset, seed)$results,
-        error = identity
+      one <- tryCatch(
+        {
+          one <- run_dataset(fn, arguments, dataset, seed)
+          results <- results_in(one)
+          results$dataset <- rep(dataset, nrow(results))
+          list(results = results, measured = names(one$measured), error = NA_character_)
+        },
+        error = function(e) list(error = rlang::cnd_message(e))
       )
-      error <- if (inherits(results, "error")) {
-        rlang::cnd_message(results)
-      } else if (!is.data.frame(results)) {
-        "analyse() did not return a data frame"
-      } else if (any(c("dataset", "task") %in% names(results))) {
-        "analyse() returned a column `dataset` or `task`: SimScheduler adds these"
-      } else {
-        NA_character_
-      }
-      if (is.na(error)) {
-        results$dataset <- rep(dataset, nrow(results))
-      }
       seconds <- proc.time()[["elapsed"]] - started
-      list(results = if (is.na(error)) results, info = data.frame(dataset, seed, seconds, error))
+      one$info <- data.frame(dataset, seed, seconds, error = one$error)
+      one
     },
     datasets,
     seeds
@@ -36,28 +30,58 @@ run_batch <- function(generate, analyse, condition, datasets, seeds) {
   list(
     # results that do not fit in one table are saved as they are: measuring reports it
     results = tryCatch(dplyr::bind_rows(results), error = function(e) results),
+    measured = unique(unlist(lapply(finished, `[[`, "measured"))),
     datasets = dplyr::bind_rows(lapply(finished, `[[`, "info"))
   )
 }
 
-## One dataset of one task, once: makes the data and analyses them. The seed is all
-## that differs from calling the study's two functions yourself.
-run_dataset <- function(generate, analyse, condition, dataset, seed) {
+## One dataset of one task, once: the study's function, from start to finish. The seed is
+## all that differs from calling it yourself.
+run_dataset <- function(fn, arguments, dataset, seed) {
+  if ("dataset" %in% names(formals(fn))) {
+    arguments$dataset <- dataset
+  }
   withr::with_seed(
     seed,
-    {
-      data <- generate(condition, dataset)
-      list(data = data, results = analyse(condition, data, dataset))
-    },
+    do.call(fn, arguments),
     .rng_kind = "Mersenne-Twister",
     .rng_normal_kind = "Inversion",
     .rng_sample_kind = "Rejection"
   )
 }
 
+## What a study's function returned, as one table: `measured` with the columns of `other`
+results_in <- function(one) {
+  if (!is.list(one) || !is.data.frame(one[["measured"]])) {
+    stop("The function must return a list with a data frame `measured`", call. = FALSE)
+  }
+  unknown <- setdiff(names(one), c("measured", "other", "data"))
+  if (length(unknown) > 0) {
+    stop(
+      "The list may only have `measured`, `other` and `data`, not ",
+      toString(unknown),
+      call. = FALSE
+    )
+  }
+  other <- one[["other"]]
+  if (is.null(other)) {
+    results <- one$measured
+  } else if (!is.data.frame(other) || nrow(other) != nrow(one$measured)) {
+    stop("`other` must be a data frame with as many rows as `measured`", call. = FALSE)
+  } else {
+    results <- cbind(one$measured, other)
+  }
+  if (any(c("dataset", "task") %in% names(results))) {
+    stop("The results have a column `dataset` or `task`: SimScheduler adds these", call. = FALSE)
+  }
+  if (anyDuplicated(names(results))) {
+    stop("`measured` and `other` have a column with the same name", call. = FALSE)
+  }
+  results
+}
+
 ## The seed R starts each dataset with, from the master seed and the dataset's name.
-## Not one per batch, so the batch size does not change the results. A study may
-## set seeds of its own as well, from the same master seed (load_study()).
+## Not one per batch, so the batch size does not change the results.
 seeds_of <- function(master_seed, study, task, datasets) {
   seeds <- vapply(
     paste(study, task, datasets),

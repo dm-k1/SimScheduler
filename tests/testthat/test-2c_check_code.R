@@ -1,4 +1,4 @@
-test_that("changed code or condition stops the run before anything runs or is overwritten", {
+test_that("changed code stops the run before anything runs or is overwritten", {
   plan <- fake_project()
   quiet_run(plan, extra = "1.0")
   before <- snapshot(plan)
@@ -7,7 +7,7 @@ test_that("changed code or condition stops the run before anything runs or is ov
     expect_identical(snapshot(plan), before)
   }
   stops("fake/number_n1: extra", extra = "2.0")
-  # a function that analyse() calls
+  # a function that number() calls
   write_code(project_of(plan), sub("sd = n", "sd = n + 1", fake_code, fixed = TRUE))
   stops("fake/number_n2: draw", extra = "1.0")
   # the measuring function, a comment and the target do not change saved batches

@@ -6,27 +6,21 @@
 #' @param study The study's name, when the working folder is its project or the
 #'   folder around it, or else its plan file.
 #' @param task,dataset Which one, as in the columns of the results.
-#' @returns A list with `data`, what the study's function in `generate` made, and
-#'   `results`, what `analyse()` gave.
+#' @returns A list with `data`, what the study's function gave as `data`, and
+#'   `results`, its `measured` and `other` in one table.
 #' @family results
 #' @export
 #' @examples
 #' plan <- example_study()
-#' one <- run_one(plan, "sample_of_skewed_n10", 7)
+#' one <- run_one(plan, "t_interval_skewed_n10", 7)
 #' one$data
 #' one$results
 run_one <- function(study, task, dataset) {
   opened <- open_study(plan_file_of(study))
   task <- find_task(opened, task)
   seed <- seeds_of(opened$seed, opened$name, task$name, dataset)
-  functions <- opened$functions
-  run_dataset(
-    functions[[task$condition$generate]],
-    functions$analyse,
-    task$condition,
-    dataset,
-    seed
-  )
+  one <- run_dataset(task$fn, task$arguments, dataset, seed)
+  list(data = one$data, results = results_in(one))
 }
 
 #' Read a saved batch, or run it again
@@ -37,7 +31,8 @@ run_one <- function(study, task, dataset) {
 #' @inheritParams run_one
 #' @param task The task, as in the column `task` of the results.
 #' @param number The number of the batch.
-#' @returns A list with `results`, and `datasets`: per dataset its
+#' @returns A list with `results`, `measured` (which of its columns were in
+#'   `measured`), and `datasets`: per dataset its
 #'   seed, seconds and error (`NA`: it succeeded). `read_batch()` also gives the
 #'   `master_seed`.
 #' @family results
@@ -45,8 +40,8 @@ run_one <- function(study, task, dataset) {
 #' @examples
 #' plan <- example_study()
 #' run_plans(plan, workers = 0, budget = 1)
-#' batch <- read_batch(plan, "sample_of_skewed_n10", 1)
-#' identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10", 1)$results)
+#' batch <- read_batch(plan, "t_interval_skewed_n10", 1)
+#' identical(batch$results, rerun_batch(plan, "t_interval_skewed_n10", 1)$results)
 read_batch <- function(study, task, number) {
   opened <- open_study(plan_file_of(study))
   readRDS(batch_file(find_task(opened, task)$folder, number))
@@ -56,14 +51,7 @@ read_batch <- function(study, task, number) {
 #' @export
 rerun_batch <- function(study, task, number) {
   opened <- open_study(plan_file_of(study))
-  condition <- find_task(opened, task)$condition
   datasets <- read_batch(study, task, number)$datasets
-  functions <- opened$functions
-  run_batch(
-    functions[[condition$generate]],
-    functions$analyse,
-    condition,
-    datasets$dataset,
-    datasets$seed
-  )
+  task <- find_task(opened, task)
+  run_batch(task$fn, task$arguments, datasets$dataset, datasets$seed)
 }

@@ -1,5 +1,5 @@
-generate,shape,n,precision_measure,precision_target,sample_size_rule,first,batch,measured_together
-sample_of,normal,10,mcse,0.015,square_root,100,50,
-sample_of,normal,50,mcse,0.015,square_root,100,50,
-sample_of,skewed,10,mcse,0.015,square_root,100,50,
-sample_of,skewed,50,mcse,0.015,square_root,100,50,
+function_name,arg_shape,arg_n,target_type,target,first,batch
+t_interval,normal,10,mcse,0.015,100,50
+t_interval,normal,50,mcse,0.015,100,50
+t_interval,skewed,10,mcse,0.015,100,50
+t_interval,skewed,50,mcse,0.015,100,50

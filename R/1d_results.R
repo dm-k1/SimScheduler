@@ -6,8 +6,8 @@
 #' that itself when a study is done. `summarise_plan()` gives them to the
 #' study's own `summarise_study()`, which makes the results tables.
 #'
-#' The file has a row per row that `analyse()` gave, with the master seed, `task`
-#' and `dataset` (what [run_one()] needs) and the condition. Columns that hold
+#' The file has a row per row that the study's function gave, with the master seed,
+#' `task` and `dataset` (what [run_one()] needs), the arguments and the labels. Columns that hold
 #' tables themselves are only in `read_results()`.
 #'
 #' @inheritParams run_one
@@ -29,10 +29,8 @@ read_results <- function(study) results_of(open_study(plan_file_of(study)))
 save_results <- function(study) {
   opened <- open_study(plan_file_of(study))
   results <- results_of(opened)
-  plan <- names(opened$tasks[[1]]$row)
-  not_condition <- plan[match("precision_measure", plan):length(plan)]
-  first <- c("task", "dataset", intersect(plan, names(results)))
-  results <- results[setdiff(unique(c(first, names(results))), setdiff(not_condition, "task"))]
+  first <- c("task", "dataset", names(for_results(opened$tasks[[1]]$row)))
+  results <- results[setdiff(union(intersect(first, names(results)), names(results)), how_much)]
   results <- cbind(
     master_seed = rep(opened$seed, nrow(results)),
     results[!vapply(results, is.list, NA)]

@@ -1,22 +1,15 @@
 ## How often does the 95% t interval of a mean contain the true mean?
 
-## One dataset. Both shapes have mean 1
-sample_of <- function(condition, dataset) {
-  switch(condition$shape, normal = rnorm(condition$n, mean = 1), skewed = rexp(condition$n))
-}
-
-## Its results: one row
-analyse <- function(condition, data, dataset) {
+## One dataset, from start to finish. Both shapes have mean 1
+t_interval <- function(shape, n) {
+  data <- switch(shape, normal = rnorm(n, mean = 1), skewed = rexp(n))
   interval <- t.test(data)$conf.int
-  data.frame(
-    lower = interval[1],
-    upper = interval[2],
-    covered = interval[1] <= 1 && 1 <= interval[2]
+  list(
+    measured = data.frame(covered = interval[1] <= 1 && 1 <= interval[2]),
+    other = data.frame(lower = interval[1], upper = interval[2]),
+    data = data
   )
 }
-
-## How precise is the coverage now?
-mcse <- function(results) SimScheduler::mcse_proportion(results$covered)
 
 ## The results table
 summarise_study <- function(results) {
@@ -29,8 +22,7 @@ summarise_study <- function(results) {
         n = one$n[1],
         datasets = nrow(one),
         coverage = mean(one$covered),
-        mcse = mcse(one),
-        row.names = NULL
+        mcse = SimScheduler::mcse_proportion(one$covered)
       )
     })
   )
