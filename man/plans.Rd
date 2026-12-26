@@ -106,6 +106,7 @@ The functions can also use \code{master_seed}.
 \seealso{
 Other running:
 \code{\link[=create_plan]{create_plan()}},
+\code{\link[=dry_run]{dry_run()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=read_study]{read_study()}},

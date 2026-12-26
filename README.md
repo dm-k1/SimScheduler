@@ -130,7 +130,7 @@ progress <- run_plans(plan, workers = 2, budget = 1)
 #> t_interval/t_interval_skewed_n10: done, 650 datasets
 #> t_interval/t_interval_skewed_n50: done, 350 datasets
 #> 4 of 4 groups done, 0 set aside. Core hours: 0.0 spent, about 0.0 more expected.
-#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//Rtmp1FPabT/example-132f6197fd817/results/per_dataset/t_interval.csv
+#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpiFyllK/example-1365f5400eaf6/results/per_dataset/t_interval.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
 #>                    task status asked_for  precision target
 #> 1 t_interval_normal_n10   done       350 0.01336158  0.015
@@ -157,6 +157,17 @@ run_one(plan, "t_interval_skewed_n10", 7)
 #> $results
 #>   covered     lower    upper
 #> 1    TRUE 0.4905245 1.369583
+```
+
+Before a long run, try the whole study in seconds. `dry_run()` gives
+every task four datasets, with quick stand-ins for the slow functions.
+It finds errors in your own code, in a temporary folder:
+
+``` r
+tables <- dry_run(plan, replace = list(
+  t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
+))
+#> t_interval: fine
 ```
 
 `?plans` explains the columns of a plan, what a function returns, and

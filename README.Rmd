@@ -105,6 +105,16 @@ earlier. One dataset again, with its results:
 run_one(plan, "t_interval_skewed_n10", 7)
 ```
 
+Before a long run, try the whole study in seconds. `dry_run()` gives every task four
+datasets, with quick stand-ins for the slow functions. It finds errors in your own
+code, in a temporary folder:
+
+```{r dry}
+tables <- dry_run(plan, replace = list(
+  t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
+))
+```
+
 `?plans` explains the columns of a plan, what a function returns, and how the
 number of datasets is worked out.
 
