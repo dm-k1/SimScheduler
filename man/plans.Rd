@@ -13,53 +13,52 @@ one to look at and change.
 
 Make it with \code{\link[=create_plan]{create_plan()}}, or write the CSV yourself. A row is one kind of
 dataset. Methods that are compared on the same datasets do not get rows of
-their own: the function runs them all. Kinds of data that need other
+their own: name them in \code{methods}. Kinds of data that need other
 arguments are easier to read as two studies, each with its own plan.
 
 The beginning of a column's name says who uses it:\tabular{ll}{
    Column \tab Meaning \cr
-   \code{function_name} \tab The study's function that does one dataset from start to finish \cr
-   \code{arg_...} \tab An argument of that function: \code{arg_n} is passed as \code{n} \cr
+   \code{generate}, \code{analyse} \tab The study's functions that make one dataset and analyse it \cr
+   \code{arg_...} \tab An argument of those functions: \code{arg_n} is passed as \code{n} \cr
    \code{target_type} \tab When is it enough? \code{count}: after \code{target} datasets. \code{mcse}: when the Monte Carlo standard error of every mean is at most \code{target}. Or a function of the study that measures something else \cr
    \code{target} \tab The number of datasets, or how precise is enough \cr
    \code{first} \tab Datasets before the first measurement. Blank for \code{count} \cr
    \code{batch} \tab Datasets per batch: what one worker does at a time \cr
-   \code{label_...} \tab For the results tables only: \code{label_criterion} is the column \code{criterion} there. The function does not get it \cr
+   \code{label_...} \tab For the results tables only: \code{label_criterion} is the column \code{criterion} there. The functions do not get it \cr
 }
 
 
 Two more are only needed sometimes:\tabular{ll}{
    Column \tab Meaning \cr
+   \code{methods} \tab Methods to compare on the same datasets, each on its own worker: the name of a list in the study \cr
    \code{measured_together} \tab Rows with the same text here are measured as one group, such as for a slope over several sample sizes \cr
-   \code{sample_size_rule} \tab Another function that says how many datasets would reach the target. Blank: \code{square_root} \cr
 }
 
 
 A blank argument is not passed, so the function's default counts. Every
 value has a column of its own: two slopes are \code{arg_x1} and \code{arg_x2}.
 
-Only the function and its arguments decide what a dataset is. All other
+Only the functions and their arguments decide what a dataset is. All other
 columns can change without making saved results invalid.
 }
 
 \section{The study}{
 
-\strong{The function in \code{function_name}} makes one dataset and analyses it. It gets
-the arguments of its row, and also \code{dataset}, the number of the dataset, if it has
-an argument with that name. It returns a list:
+\strong{The function in \code{generate}} makes one dataset, in any form.
+
+\strong{The function in \code{analyse}} gets it as \code{data}, and returns a list:
 \itemize{
 \item \code{measured}: a data frame with what must become precise enough. Columns with
-text, such as \code{method}, say what a number belongs to.
+text say what a number belongs to, such as the name of a slope.
 \item \code{other}: a data frame with as many rows, with what is only saved, such as
 diagnostics. May be left out.
-\item \code{data}: the dataset, or anything else to look at with \code{\link[=run_one]{run_one()}}. It is not
-saved. May be left out.
 }
 
+Each of them gets the \code{arg_...} columns it has an argument for, and \code{dataset}, the
+number of the dataset, if it has an argument with that name.
+
 \strong{The function in \code{target_type}}, when it is one of the study's own, is called with
-\code{(results)}. It returns a number per quantity, smaller when more precise, such as a
-Monte Carlo standard error. For a target that depends on the results: a data
-frame with columns \code{precision} and \code{target}.
+\verb{(results, target)}; see below.
 
 \strong{\code{summarise_study(results)}} makes the results tables, for \code{\link[=summarise_plan]{summarise_plan()}}.
 
@@ -67,25 +66,65 @@ frame with columns \code{precision} and \code{target}.
 arguments and the labels.
 }
 
-\section{When is it enough?}{
+\section{Several methods}{
 
-When the batches of a group are back, two questions are asked:
-\enumerate{
-\item How precise are the results now (\code{target_type})? The group is done when
-every quantity is at most its target.
-\item If not, how many datasets would reach the target (\code{sample_size_rule})? The
-function is called with \verb{(precision, target, datasets)} for the quantity
-furthest from its target, and its answer is rounded up to whole batches.
+With \code{compared} in the column \code{methods}, the study has a list with a function per method,
+and \code{analyse} gets one of them as \code{method}:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{compared <- list(mean = function(x) mean(x), median = function(x) median(x))
+}\if{html}{\out{</div>}}
+
+A batch is a few datasets for one method, and this is what a worker does with it:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{for each dataset:
+  set the dataset's seed
+  data   <- generate(n)
+  result <- analyse(data, method)
+}\if{html}{\out{</div>}}
+\itemize{
+\item \strong{The same data.} \code{generate} never sees the method, so every method gets the same data.
+They are made again for each, not sent around.
+\item \strong{The same number of datasets} for every method: the one that needs most decides. When
+a method is back and not precise enough, more datasets start for all of them, without
+waiting for the others.
+\item \strong{A dataset that fails with one method} does not count for the others either.
+\item \strong{A method can be added or changed} later, and only that one has to run: the code of the
+others is still the same. When \code{generate} or \code{analyse} changes, everything has to.
 }
 
-The usual rule is \code{square_root}: \code{datasets * (precision / target)^2}. An
-MCSE is the SD divided by the square root of the number of datasets, so half
-the MCSE takes four times the datasets. The SD is only an estimate, so the
-group is measured again when the new batches are back.
+The results have a column \code{method}, with its name in the list.
+}
+
+\section{When is it enough?}{
+
+When the batches of a group are back, the function in \code{target_type} says how precise the
+results are, and how many datasets they need. It returns a data frame with a row per
+quantity, such as each method:\tabular{ll}{
+   Column \tab Meaning \cr
+   \code{precision} \tab How precise it is now: smaller is more precise, such as a Monte Carlo standard error (MCSE) \cr
+   \code{target} \tab What that should be at most. Often the plan's \code{target}, or a share of something \cr
+   \code{needed} \tab How many datasets would reach it, in all, for each row of the plan \cr
+}
+
+
+The group is done when every precision is at most its target. If not, every task of the
+group gets the largest number that is needed, in whole batches and at least one batch
+more. Then it is measured again. For an MCSE, \code{\link[=datasets_needed]{datasets_needed()}} calculates \code{needed}:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{mcse_of_median <- function(results, target) \{
+  mcse <- 1.25 * sd(results$value) / sqrt(nrow(results))
+  data.frame(
+    precision = mcse,
+    target = target,
+    needed = datasets_needed(mcse, target, datasets_now = nrow(results))
+  )
+\}
+}\if{html}{\out{</div>}}
 
 With \code{mcse}, a mean's MCSE is \code{sd(x) / sqrt(length(x))}, and that of a column of
 \code{TRUE} and \code{FALSE} is \code{\link[=mcse_proportion]{mcse_proportion()}}. It is measured for every numeric column
-of \code{measured}, apart for every combination of its other columns.
+of \code{measured}, apart for every combination of its other columns. With \code{count}, nothing is
+measured: \code{target} is the number that is needed.
 
 Stopping on the precision you measured has a small price: results that look
 precise by chance stop earlier. Take \code{first} large enough for a fair
@@ -100,12 +139,14 @@ everything random in the dataset follows from it, whatever the size of the
 batches. So the same dataset always gives the same numbers, and can be made
 again on its own with \code{\link[=run_one]{run_one()}}. A program outside R, such as Stan, needs a
 seed of its own: draw it in the function, as in \code{seed <- sample.int(1e9, 1)}.
+The analysis starts at a seed of its own, made from the dataset's and the method's name.
 The functions can also use \code{master_seed}.
 }
 
 \seealso{
 Other running:
 \code{\link[=create_plan]{create_plan()}},
+\code{\link[=datasets_needed]{datasets_needed()}},
 \code{\link[=dry_run]{dry_run()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},

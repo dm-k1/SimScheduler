@@ -6,21 +6,29 @@
 #' @param study The study's name, when the working folder is its project or the
 #'   folder around it, or else its plan file.
 #' @param task,dataset Which one, as in the columns of the results.
-#' @returns A list with `data`, what the study's function gave as `data`, and
+#' @param method For a plan with `methods`: one of them. `NULL`: all.
+#' @returns A list with `data`, what the function in `generate` made, and
 #'   `results`, its `measured` and `other` in one table.
 #' @family results
 #' @export
 #' @examples
 #' plan <- example_study()
-#' one <- run_one(plan, "t_interval_skewed_n10", 7)
+#' one <- run_one(plan, "sample_of_skewed_n10", 7)
 #' one$data
 #' one$results
-run_one <- function(study, task, dataset) {
+run_one <- function(study, task, dataset, method = NULL) {
   opened <- open_study(plan_file_of(study))
-  task <- find_task(opened, task)
-  seed <- seeds_of(opened$seed, opened$name, task$name, dataset)
-  one <- run_dataset(task$fn, task$arguments, dataset, seed)
-  list(data = one$data, results = results_in(one))
+  seed <- seeds_of(opened$seed, opened$name, task, dataset)
+  each <- lapply(find_tasks(opened, task, method), function(task) {
+    one <- run_dataset(task$fns, task$arguments, dataset, seed)
+    results <- results_in(one$returned)
+    if (!is.na(task$row$methods)) {
+      results <- cbind(method = rep(task$arguments$method, nrow(results)), results)
+    }
+    list(data = one$data, results = results)
+  })
+  results <- dplyr::bind_rows(lapply(each, `[[`, "results"))
+  list(data = each[[1]]$data, results = results)
 }
 
 #' Read a saved batch, or run it again
@@ -31,6 +39,7 @@ run_one <- function(study, task, dataset) {
 #' @inheritParams run_one
 #' @param task The task, as in the column `task` of the results.
 #' @param number The number of the batch.
+#' @param method For a plan with `methods`: which of them.
 #' @returns A list with `results`, `measured` (which of its columns were in
 #'   `measured`), and `datasets`: per dataset its
 #'   seed, seconds and error (`NA`: it succeeded). `read_batch()` also gives the
@@ -40,18 +49,18 @@ run_one <- function(study, task, dataset) {
 #' @examples
 #' plan <- example_study()
 #' run_plans(plan, workers = 0, budget = 1)
-#' batch <- read_batch(plan, "t_interval_skewed_n10", 1)
-#' identical(batch$results, rerun_batch(plan, "t_interval_skewed_n10", 1)$results)
-read_batch <- function(study, task, number) {
+#' batch <- read_batch(plan, "sample_of_skewed_n10", 1)
+#' identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10", 1)$results)
+read_batch <- function(study, task, number, method = NULL) {
   opened <- open_study(plan_file_of(study))
-  readRDS(batch_file(find_task(opened, task)$folder, number))
+  readRDS(batch_file(find_task(opened, task, method)$folder, number))
 }
 
 #' @rdname read_batch
 #' @export
-rerun_batch <- function(study, task, number) {
+rerun_batch <- function(study, task, number, method = NULL) {
   opened <- open_study(plan_file_of(study))
-  datasets <- read_batch(study, task, number)$datasets
-  task <- find_task(opened, task)
-  run_batch(task$fn, task$arguments, datasets$dataset, datasets$seed)
+  datasets <- read_batch(study, task, number, method)$datasets
+  task <- find_task(opened, task, method)
+  run_batch(task$fns, task$arguments, datasets$dataset, datasets$seed)
 }

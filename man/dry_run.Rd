@@ -59,6 +59,7 @@ dry_run(plan, replace = list(
 \seealso{
 Other running:
 \code{\link[=create_plan]{create_plan()}},
+\code{\link[=datasets_needed]{datasets_needed()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link{plans}},

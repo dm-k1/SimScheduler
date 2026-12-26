@@ -30,3 +30,26 @@ mcse_proportion <- function(x) {
   p <- (sum(x) + 2) / n
   sqrt(p * (1 - p) / n)
 }
+
+#' How many datasets would reach a target?
+#'
+#' For the functions in a plan's `target_type`; see [plans]. An MCSE is a spread divided by the
+#' square root of the number of datasets, and the spread stays about the same. So half the MCSE
+#' takes four times the datasets.
+#'
+#' It is an estimate, because the spread is one too. That is why [run_plans()] measures again
+#' when the new datasets are back. A precision that shrinks in another way needs a calculation
+#' of its own.
+#'
+#' @param mcse_now The Monte Carlo standard error now. One number per quantity.
+#' @param mcse_target What it should be at most.
+#' @param datasets_now How many datasets it is measured from.
+#' @returns The total number of datasets, not the extra ones.
+#' @family running
+#' @export
+#' @examples
+#' datasets_needed(0.10, 0.05, datasets_now = 50)
+datasets_needed <- function(mcse_now, mcse_target, datasets_now) {
+  # signif(): 200.0000000001 is 200, not 201
+  ceiling(signif(datasets_now * (mcse_now / mcse_target)^2, 10))
+}

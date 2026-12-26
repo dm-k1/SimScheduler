@@ -62,11 +62,14 @@ read_columns <- function(file) {
   plan
 }
 
+## The functions that make the data and analyse them
+what_runs <- c("generate", "analyse")
+
 ## The columns on how much to run. All others are the function, its arguments and labels
 how_much <- c(
+  "methods",
   "target_type",
   "target",
-  "sample_size_rule",
   "first",
   "batch",
   "measured_together"
@@ -74,11 +77,11 @@ how_much <- c(
 
 check_plan <- function(plan, file) {
   wrong <- function(...) stop(file, ": ", ..., call. = FALSE)
-  lacking <- setdiff(c("function_name", "target_type", "target", "batch"), names(plan))
+  lacking <- setdiff(c(what_runs, "target_type", "target", "batch"), names(plan))
   if (length(lacking) > 0) {
     wrong("has no column ", toString(lacking))
   }
-  known <- names(plan) %in% c("function_name", how_much) | grepl("^(arg|label)_.", names(plan))
+  known <- names(plan) %in% c(what_runs, how_much) | grepl("^(arg|label)_.", names(plan))
   if (!all(known)) {
     wrong(
       "the names of other columns must begin with arg_ or label_: ",
@@ -86,15 +89,21 @@ check_plan <- function(plan, file) {
     )
   }
   short <- names(for_results(plan))
-  taken <- short[duplicated(short) | short %in% c("task", "dataset", "master_seed", how_much)]
+  taken <- short[
+    duplicated(short) | short %in% c("task", "dataset", "master_seed", "data", how_much)
+  ]
   if (length(taken) > 0) {
     wrong("two columns would be called `", taken[1], "` in the results")
+  }
+  if ("methods" %in% names(plan) && "method" %in% short) {
+    wrong("`methods` makes a column `method` in the results, so no other column can be that")
   }
   if (nrow(plan) == 0) {
     wrong("has no rows")
   }
-  if (anyNA(plan[c("function_name", "target_type", "target")])) {
-    wrong("`function_name`, `target_type` or `target` is blank in some rows")
+  needed <- c(what_runs, "target_type", "target")
+  if (anyNA(plan[needed])) {
+    wrong("one of ", toString(needed), " is blank in some rows")
   }
   if (!is.numeric(plan$target) || any(plan$target <= 0)) {
     wrong("`target` must be a number above 0")
@@ -110,9 +119,9 @@ check_plan <- function(plan, file) {
   if (!all(is.na(plan$first[count]))) {
     wrong("`first` must be blank for a count")
   }
-  how <- unique(plan[c("measured_together", "target_type", "sample_size_rule")])
+  how <- unique(plan[c("measured_together", "target_type", "target")])
   if (anyDuplicated(how$measured_together[!is.na(how$measured_together)])) {
-    wrong("tasks measured together need the same `target_type` and `sample_size_rule`")
+    wrong("tasks measured together need the same `target_type` and `target`")
   }
 }
 
@@ -125,7 +134,7 @@ arguments_of <- function(plan, i) {
   Filter(Negate(is.na), arguments)
 }
 
-## t_interval_skewed_n10: text as it is, numbers after their argument's name
+## sample_of_skewed_n10: text as it is, numbers after their argument's name
 task_name <- function(plan, i) {
   arguments <- arguments_of(plan, i)
   parts <- Map(
@@ -139,14 +148,15 @@ task_name <- function(plan, i) {
     names(arguments),
     arguments
   )
-  name <- paste(c(plan$function_name[i], parts), collapse = "_")
-  gsub("[^A-Za-z0-9._-]+", "-", name)
+  as_file_name(paste(c(plan$generate[i], parts), collapse = "_"))
 }
+
+as_file_name <- function(name) gsub("[^A-Za-z0-9._-]+", "-", name)
 
 ## A row as it is in the results: the function, its arguments and the labels, without the
 ## beginnings of their names
 for_results <- function(row) {
-  row <- row[setdiff(names(row), c(how_much, "task"))]
+  row <- row[setdiff(names(row), c(what_runs, how_much, "task", "id"))]
   names(row) <- sub("^(arg|label)_", "", names(row))
   row
 }
@@ -154,7 +164,69 @@ for_results <- function(row) {
 
 ## ---- The study's functions ---------------------------------------------------------------
 
-## Before anything runs: does the function take what the plan gives it?
+## What one task runs: list(generate, analyse, method). `method` is only there with `methods`. A method in the list is a function of its own, so a change in one of
+## them says nothing about the others.
+functions_of <- function(row, functions) {
+  list(
+    generate = functions[[row$generate]],
+    analyse = functions[[row$analyse]],
+    method = if (!is.na(row$methods)) functions[[row$methods]][[row$arg_method]]
+  )
+}
+
+## The arguments a function has, of those that are there
+arguments_for <- function(fn, arguments) {
+  takes <- names(formals(fn))
+  if ("..." %in% takes) {
+    takes <- c(takes, setdiff(names(arguments), "dataset"))
+  }
+  arguments[names(arguments) %in% takes]
+}
+
+## The plan with a row per method: `methods` names a list in the study, and each of them
+## becomes the argument `method`. `task` stays that of the plan's row; `id` is unique
+with_methods <- function(plan, functions) {
+  rows <- lapply(seq_len(nrow(plan)), function(i) {
+    row <- plan[i, ]
+    row$id <- row$task
+    if (is.na(row$methods)) {
+      return(row)
+    }
+    methods <- get0(as.character(row$methods), functions, inherits = FALSE)
+    are_functions <- is.list(methods) && all(vapply(methods, is.function, NA))
+    if (!are_functions || length(methods) == 0 || !all(nzchar(names(methods) %||% ""))) {
+      stop("The study needs `", row$methods, "`, a list of functions with names", call. = FALSE)
+    }
+    methods <- names(methods)
+    row <- row[rep(1, length(methods)), ]
+    row$arg_method <- methods
+    row$id <- file.path(row$task, as_file_name(methods))
+    if (anyDuplicated(tolower(row$id))) {
+      stop("Two methods in `", row$methods[1], "` have the same name", call. = FALSE)
+    }
+    row
+  })
+  dplyr::bind_rows(rows)
+}
+
+## Before anything runs: do the functions take what the plan gives them?
+check_task_arguments <- function(fns, given, task) {
+  takes <- list(generate = names(formals(fns$generate)), analyse = names(formals(fns$analyse)))
+  if ("method" %in% takes$generate && !is.null(fns$method)) {
+    stop(task, ": the function in `generate` must not depend on `method`", call. = FALSE)
+  }
+  if (!"data" %in% takes$analyse) {
+    stop(task, ": the function in `analyse` needs an argument data", call. = FALSE)
+  }
+  both <- unlist(takes)
+  extra <- if (!"..." %in% both) setdiff(given, both)
+  if (length(extra) > 0) {
+    stop(task, ": neither function has an argument ", toString(extra), call. = FALSE)
+  }
+  check_arguments(fns$generate, intersect(given, takes$generate), task)
+  check_arguments(fns$analyse, c("data", intersect(given, takes$analyse)), task)
+}
+
 check_arguments <- function(fn, given, task) {
   takes <- names(formals(fn))
   extra <- if (!"..." %in% takes) setdiff(given, takes)
@@ -176,44 +248,22 @@ load_study <- function(plan_file, seed = 0) {
   functions$master_seed <- as.integer(seed)
   sys.source(file, functions, keep.source = FALSE)
   plan <- read_plan(plan_file)
-  own <- unique(c(plan$function_name, setdiff(plan$target_type, c("count", "mcse"))))
+  own_targets <- setdiff(plan$target_type, c("count", "mcse"))
+  own <- unique(c(plan$generate, plan$analyse, own_targets))
   for (name in own) {
     if (!is.function(functions[[name]])) {
       stop(file, " needs a function ", name, "(), for ", plan_file, call. = FALSE)
     }
   }
-  for (i in seq_len(nrow(plan))) {
-    check_arguments(functions[[plan$function_name[i]]], names(arguments_of(plan, i)), plan$task[i])
-  }
-  for (name in unique(stats::na.omit(plan$sample_size_rule))) {
-    if (!is.function(sample_size_rule(functions, name))) {
-      stop(
-        "The sample size rule ",
-        name,
-        "() is not in ",
-        file,
-        " and not one of ",
-        "SimScheduler's: ",
-        toString(names(sample_size_rules)),
-        call. = FALSE
-      )
+  for (name in own_targets) {
+    if (length(formals(functions[[name]])) != 2) {
+      stop(file, ": ", name, "() must take (results, target)", call. = FALSE)
     }
   }
-  functions
-}
-
-## The package's own rules for the plan's `sample_size_rule`: how many datasets
-## would reach the target? A study can have others, with the same arguments.
-sample_size_rules <- list(
-  # an MCSE is SD / sqrt(datasets), and the SD stays about the same: half the MCSE
-  # takes four times the datasets
-  square_root = function(precision, target, datasets) datasets * (precision / target)^2
-)
-
-## A study's own sample size rule, or else the package's with that name
-sample_size_rule <- function(functions, name) {
-  if (is.na(name)) {
-    name <- "square_root"
+  each <- with_methods(plan, functions)
+  for (i in seq_len(nrow(each))) {
+    fns <- functions_of(each[i, ], functions)
+    check_task_arguments(fns, names(arguments_of(each, i)), each$task[i])
   }
-  functions[[name]] %||% sample_size_rules[[name]]
+  functions
 }

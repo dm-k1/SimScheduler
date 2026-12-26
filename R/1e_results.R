@@ -6,9 +6,9 @@
 #' that itself when a study is done. `summarise_plan()` gives them to the
 #' study's own `summarise_study()`, which makes the results tables.
 #'
-#' The file has a row per row that the study's function gave, with the master seed,
-#' `task` and `dataset` (what [run_one()] needs), the arguments and the labels. Columns that hold
-#' tables themselves are only in `read_results()`.
+#' The file has a row per row that the analysis gave, with the master seed, `task` and
+#' `dataset` (what [run_one()] needs), the arguments and the labels. Columns that hold tables
+#' themselves are only in `read_results()`.
 #'
 #' @inheritParams run_one
 #' @param ... What `summarise_study()` takes besides the results.

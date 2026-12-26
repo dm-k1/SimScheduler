@@ -14,9 +14,9 @@ test_that("a task is not measured before it has its first number of successful d
   code <- paste(
     failing("dataset <= 2"),
     "
-    mcse <- function(results) {
+    mcse <- function(results, target) {
       stopifnot(nrow(results) >= 10)
-      0
+      data.frame(precision = 0, target, needed = 0)
     }"
   )
   progress <- quiet_run(fake_project(code = code))
@@ -52,7 +52,7 @@ test_that("failed datasets are run again only when asked", {
 
 test_that("results that do not fit in one table are saved, and only their group is set aside", {
   code <- with_number(
-    "if (n == 1 && dataset == 3) return(list(measured = data.frame(value = 'text')))"
+    "if (n == 1 && dataset == 3) return('text')"
   )
   plan <- fake_project(code = code)
   progress <- quiet_run(plan)
@@ -71,7 +71,7 @@ test_that("a task whose folder was deleted starts again from its first datasets"
     paste(
       fake_code,
       "
-    mcse <- function(results) 0"
+    mcse <- function(results, target) data.frame(precision = 0, target, needed = 0)"
     )
   )
   expect_equal(quiet_run(plan)$asked_for, c(10, 10))
@@ -79,35 +79,41 @@ test_that("a task whose folder was deleted starts again from its first datasets"
 
 test_that("a measuring function that fails or gives no MCSE never counts as done", {
   status_with <- function(body, plan = fake_plan) {
-    quiet_run(fake_project(plan, paste(fake_code, "\nmcse <- function(results)", body)))$status[1]
+    quiet_run(fake_project(
+      plan,
+      paste(fake_code, "\nmcse <- function(results, target)", body)
+    ))$status[1]
   }
   expect_match(status_with("stop('oops')"), "set aside: oops")
   expect_match(status_with("NA_real_"), "no usable precision")
   expect_match(status_with("'0.1'"), "no usable precision")
   expect_match(status_with("NULL"), "no usable precision")
-  expect_match(status_with("data.frame(precision = 1)"), "no usable precision")
+  expect_match(status_with("data.frame(precision = 1, target)"), "no usable precision")
+  no_number <- "data.frame(precision = 1, target, needed = NA_real_)"
+  expect_match(status_with(no_number), "no usable precision")
 })
 
 test_that("the package measures the MCSE of every mean itself", {
   code <- "
-    number <- function(n) {
+    number <- function(n) rnorm(2, sd = c(1, 3))
+    as_it_is <- function(data) {
       list(
-        measured = data.frame(method = c('a', 'b'), value = rnorm(2, sd = c(1, 3)), right = TRUE),
+        measured = data.frame(which = c('a', 'b'), value = data, right = TRUE),
         other = data.frame(noise = rnorm(2, sd = 100))
       )
     }"
   plan <- fake_project("arg_n,target_type,target,first,batch\n1,mcse,0.5,10,5", code)
   progress <- quiet_run(plan)
   results <- read_results(plan)
-  sds <- tapply(results$value, results$method, sd)
+  sds <- tapply(results$value, results$which, sd)
   expect_equal(progress$precision, max(sds) / sqrt(progress$asked_for)) # b's, and not the noise
   expect_lte(progress$precision, 0.5)
 
   results <- data.frame(task = "t", dataset = 1:20, covered = TRUE, value = 1:20)
-  expect_equal(
-    unname(mcse_of_means(results, c("covered", "value"))),
-    c(mcse_proportion(rep(TRUE, 20)), sd(1:20) / sqrt(20))
-  )
-  expect_error(mcse_of_means(results, "task"), "no column with numbers")
-  expect_error(mcse_of_means(rbind(results, results), "value"), "several numbers for one mean")
+  now <- mcse_of_means(results, 0.5, c("covered", "value"))
+  mcse <- c(mcse_proportion(rep(TRUE, 20)), sd(1:20) / sqrt(20))
+  expect_equal(now$precision, mcse)
+  expect_equal(now$needed, datasets_needed(mcse, 0.5, 20))
+  expect_error(mcse_of_means(results, 0.5, "task"), "no column with numbers")
+  expect_error(mcse_of_means(rbind(results, results), 0.5, "value"), "several numbers for one mean")
 })

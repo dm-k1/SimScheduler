@@ -1,13 +1,16 @@
 ## How often does the 95% t interval of a mean contain the true mean?
 
-## One dataset, from start to finish. Both shapes have mean 1
-t_interval <- function(shape, n) {
-  data <- switch(shape, normal = rnorm(n, mean = 1), skewed = rexp(n))
+## One dataset. Both shapes have mean 1
+sample_of <- function(shape, n) {
+  switch(shape, normal = rnorm(n, mean = 1), skewed = rexp(n))
+}
+
+## Its analysis
+t_interval <- function(data) {
   interval <- t.test(data)$conf.int
   list(
     measured = data.frame(covered = interval[1] <= 1 && 1 <= interval[2]),
-    other = data.frame(lower = interval[1], upper = interval[2]),
-    data = data
+    other = data.frame(lower = interval[1], upper = interval[2])
   )
 }
 

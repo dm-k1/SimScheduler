@@ -14,7 +14,8 @@ folder around it, or else its plan file.}
 }
 \value{
 A list with \code{plan}, a data frame with the name of each \code{task};
-\code{arguments}, per task what its function gets; and \code{functions}, an
+\code{arguments}, per task what its function gets (with \code{methods}: per method, as
+\verb{<task>/<method>}); and \code{functions}, an
 environment with the study's functions.
 }
 \description{
@@ -24,11 +25,12 @@ to try or test a study's functions on their own.
 \examples{
 study <- read_study(example_study())
 names(study$arguments)
-study$functions$t_interval(shape = "normal", n = 10)
+study$functions$sample_of(shape = "normal", n = 10)
 }
 \seealso{
 Other running:
 \code{\link[=create_plan]{create_plan()}},
+\code{\link[=datasets_needed]{datasets_needed()}},
 \code{\link[=dry_run]{dry_run()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},

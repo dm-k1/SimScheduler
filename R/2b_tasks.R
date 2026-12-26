@@ -8,8 +8,12 @@
 ##                          the names of the columns to measure, `datasets` has per
 ##                          dataset its seed, seconds and error (NA: it succeeded)
 ##
+##  A row of the plan with `methods` is a task per method, each with its own folder:
+##  <task>/<method>/. They have the same datasets, because a dataset's seed is made from the
+##  name of the row.
+##
 ##  A task's datasets are numbered 1, 2, 3, ... It uses the first ones that
-##  succeed, as many as it was asked for. So its results do not depend on the
+##  succeed (with every method), as many as it was asked for. So its results do not depend on the
 ##  order of the batches, their size, or whether the run was interrupted.
 ## =====================================================================
 
@@ -39,19 +43,23 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
   asked <- if (file.exists(asked_file)) utils::read.csv(asked_file, colClasses = c("character", NA))
 
   functions <- load_study(plan_file, seed)
+  plan <- with_methods(plan, functions)
   tasks <- lapply(seq_len(nrow(plan)), function(i) {
     row <- plan[i, ]
-    started <- length(batch_files(file.path(folder, row$task))) > 0
+    started <- length(batch_files(file.path(folder, row$id))) > 0
     before <- if (row$target_type != "count" && started) {
-      asked$datasets[match(row$task, asked$task)]
+      asked$datasets[match(row$id, asked$task)]
     }
     group <- if (is.na(row$measured_together)) row$task else row$measured_together
     task <- list(
       name = row$task,
+      id = row$id,
       study = name,
-      folder = file.path(folder, row$task),
+      study_folder = folder,
+      folder = file.path(folder, row$id),
+      same_datasets = paste0(name, "/", plan$id[plan$task == row$task]),
       row = row,
-      fn = functions[[row$function_name]],
+      fns = functions_of(row, functions),
       arguments = arguments_of(plan, i),
       group = paste0(name, "/", group),
       batch = row$batch,
@@ -60,7 +68,13 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
     task$datasets <- datasets_so_far(task$folder, retry_failed)
     task
   })
-  names(tasks) <- paste0(name, "/", plan$task)
+  names(tasks) <- paste0(name, "/", plan$id)
+  # a method that is new gets as many datasets as the others have
+  wanted <- vapply(tasks, `[[`, 1, "wanted")
+  tasks <- lapply(tasks, function(task) {
+    task$wanted <- task$round <- max(wanted[task$same_datasets])
+    task
+  })
   list(
     name = name,
     plan_file = plan_file,
@@ -75,13 +89,33 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
 
 ## The master seed of a study's saved batches (NULL: there are none)
 saved_seed <- function(folder) {
-  files <- Sys.glob(file.path(folder, "*", "batch_*.rds"))
+  files <- Sys.glob(file.path(folder, c("*", "*/*"), "batch_*.rds"))
   if (length(files) > 0) readRDS(files[1])$master_seed
 }
 
-find_task <- function(opened, task) {
-  opened$tasks[[paste0(opened$name, "/", task)]] %||%
+## The tasks of a row of the plan: one, or one per method. `method`: only that one
+find_tasks <- function(opened, task, method = NULL) {
+  tasks <- Filter(function(one) one$name == task, opened$tasks)
+  if (length(tasks) == 0) {
     stop(opened$name, " has no task ", task, call. = FALSE)
+  }
+  if (is.null(method)) {
+    return(tasks)
+  }
+  found <- Filter(function(one) identical(one$arguments$method, method), tasks)
+  if (length(found) == 0) {
+    stop(task, " has no method ", method, call. = FALSE)
+  }
+  found
+}
+
+find_task <- function(opened, task, method) {
+  tasks <- find_tasks(opened, task, method)
+  if (length(tasks) > 1) {
+    methods <- vapply(tasks, function(one) one$arguments$method, "")
+    stop("Give the `method`: ", toString(methods), call. = FALSE)
+  }
+  tasks[[1]]
 }
 
 
@@ -101,37 +135,44 @@ datasets_so_far <- function(folder, retry_failed) {
 
 failed_datasets <- function(task) task$datasets$dataset[!is.na(task$datasets$error)]
 
-## The datasets a task uses: the first that did not fail, as many as asked for
-datasets_used <- function(task) {
-  failed <- failed_datasets(task)
+## The datasets a task uses: the first that did not fail, as many as asked for. One that
+## failed with one method is not used for the others either. `tasks`: all of them
+datasets_used <- function(task, tasks) {
+  failed <- unique(unlist(lapply(tasks[task$same_datasets], failed_datasets)))
   utils::head(setdiff(seq_len(task$wanted + length(failed)), failed), task$wanted)
 }
 
-datasets_missing <- function(task) setdiff(datasets_used(task), task$datasets$dataset)
+datasets_missing <- function(task, tasks) {
+  setdiff(datasets_used(task, tasks), task$datasets$dataset)
+}
 
 
 ## ---- A task's results --------------------------------------------------------------------
 
 results_of <- function(opened) {
-  short <- sum(vapply(opened$tasks, function(task) length(datasets_missing(task)) > 0, NA))
+  short <- sum(vapply(
+    opened$tasks,
+    function(task) length(datasets_missing(task, opened$tasks)) > 0,
+    NA
+  ))
   if (short > 0) {
     warning(short, " tasks do not have all their datasets yet", call. = FALSE)
   }
-  dplyr::bind_rows(lapply(opened$tasks, results_of_task))
+  dplyr::bind_rows(lapply(opened$tasks, results_of_task, opened$tasks))
 }
 
 ## A task's results: the rows of its datasets, with its arguments and labels, its target and
 ## its name
-results_of_task <- function(task) {
+results_of_task <- function(task, tasks) {
   results <- dplyr::bind_rows(lapply(batch_files(task$folder), function(file) {
     readRDS(file)$results
   }))
   if (nrow(results) == 0) {
     return(NULL)
   }
-  results <- results[results$dataset %in% datasets_used(task), ]
+  results <- results[results$dataset %in% datasets_used(task, tasks), ]
   results <- results[order(results$dataset), ]
-  from_plan <- cbind(for_results(task$row), task$row[c("target", "measured_together", "task")])
+  from_plan <- cbind(for_results(task$row), task$row[c("measured_together", "task")])
   from_plan <- from_plan[setdiff(names(from_plan), names(results))]
   cbind(results, from_plan[rep(1, nrow(results)), , drop = FALSE], row.names = NULL)
 }
