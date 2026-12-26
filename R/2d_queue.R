@@ -66,7 +66,7 @@ next_step <- function(run, group) {
     run$queue <- c(run$queue, batches)
     return(invisible())
   }
-  if (tasks[[1]]$row$precision_measure == "none") {
+  if (tasks[[1]]$row$target_type == "count") {
     return(finish(run, group))
   }
 
@@ -101,21 +101,21 @@ next_step <- function(run, group) {
   }
 }
 
-## How precise a group is now: the study's function, named in the plan's
-## `precision_measure`, gets every row so far. It returns a number per quantity,
-## smaller when more precise (such as an MCSE), to compare with the plan's
-## `precision_target`; or a data frame with columns `precision` and `target`. The
-## quantity furthest from its target counts.
+## How precise a group is now: a number per quantity, smaller when more precise (such as an
+## MCSE), to compare with the plan's `target`; or a data frame with columns `precision` and
+## `target`. The quantity furthest from its target counts.
 measure <- function(run, tasks) {
   study <- run$studies[[dirname(tasks[[1]]$folder)]]
-  name <- tasks[[1]]$row$precision_measure
+  name <- tasks[[1]]$row$target_type
   results <- dplyr::bind_rows(lapply(tasks, results_of_task))
-  now <- withr::with_seed(
-    seeds_of(run$seed, study$name, tasks[[1]]$group, 0),
-    study$functions[[name]](results)
-  )
+  own <- study$functions[[name]]
+  now <- if (is.function(own)) {
+    withr::with_seed(seeds_of(run$seed, study$name, tasks[[1]]$group, 0), own(results))
+  } else {
+    mcse_of_means(results, unique(unlist(lapply(tasks, measured_columns))))
+  }
   if (!is.data.frame(now)) {
-    targets <- vapply(tasks, function(task) as.numeric(task$row$precision_target), 1)
+    targets <- vapply(tasks, function(task) as.numeric(task$row$target), 1)
     now <- list(precision = now, target = min(targets))
   }
   numbers <- c(now$precision, now$target)
@@ -126,17 +126,39 @@ measure <- function(run, tasks) {
       !all(is.finite(numbers)) ||
       any(now$target <= 0)
   ) {
-    stop(name, "() gave no usable precision, or there is no target", call. = FALSE)
+    stop(name, "() gave no usable precision", call. = FALSE)
   }
   now <- data.frame(precision = now$precision, target = now$target)
   now[which.max(now$precision / now$target), ]
+}
+
+## `target_type` mcse: of the mean of every numeric column in `measured`, apart for each task
+## and each combination of the other columns, such as a method
+mcse_of_means <- function(results, measured) {
+  number <- vapply(results[measured], function(x) is.numeric(x) || is.logical(x), NA)
+  if (!any(number)) {
+    stop("`measured` has no column with numbers", call. = FALSE)
+  }
+  quantity <- interaction(results[c("task", measured[!number])], drop = TRUE)
+  if (anyDuplicated(data.frame(quantity, results$dataset))) {
+    stop(
+      "A dataset has several numbers for one mean: add a column to `measured` that says ",
+      "what each belongs to",
+      call. = FALSE
+    )
+  }
+  unlist(lapply(results[measured[number]], function(column) {
+    tapply(column, quantity, function(x) {
+      if (is.logical(x)) mcse_proportion(x) else stats::sd(x) / sqrt(length(x))
+    })
+  }))
 }
 
 ## What a task is asked for next: in whole batches, and at least one more
 more_datasets <- function(task, now, rule) {
   lacking <- rule(now$precision, now$target, task$wanted) - task$wanted
   if (!is.numeric(lacking) || length(lacking) != 1 || !is.finite(lacking)) {
-    stop(task$row$sample_size_rule, "() did not give one number", call. = FALSE)
+    stop("The sample size rule did not give one number", call. = FALSE)
   }
   task$wanted + task$batch * max(1, ceiling(lacking / task$batch))
 }
@@ -162,7 +184,6 @@ batches_missing <- function(run, id) {
   datasets <- datasets_missing(task)
   parts <- unname(split(datasets, ceiling(seq_along(datasets) / task$batch)))
   files <- batch_file(task$folder, free_numbers(task$folder, length(parts)))
-  functions <- run$studies[[dirname(task$folder)]]$functions
   Map(
     function(datasets, file) {
       list(
@@ -172,9 +193,8 @@ batches_missing <- function(run, id) {
         file = file,
         lost = 0,
         work = list(
-          generate = functions[[task$condition$generate]],
-          analyse = functions$analyse,
-          condition = task$condition,
+          fn = task$fn,
+          arguments = task$arguments,
           datasets = datasets,
           seeds = seeds_of(run$seed, task$study, task$name, datasets)
         )

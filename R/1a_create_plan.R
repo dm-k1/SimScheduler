@@ -6,64 +6,75 @@
 #' one to look at and change.
 #'
 #' @section The plan:
-#' Make it with [create_plan()], or write the CSV yourself. A row is one
-#' condition: a new row for every kind of dataset. Methods that are compared on
-#' the same datasets do not need rows of their own: `analyse()` runs them all.
+#' Make it with [create_plan()], or write the CSV yourself. A row is one kind of
+#' dataset. Methods that are compared on the same datasets do not get rows of
+#' their own: the function runs them all. Kinds of data that need other
+#' arguments are easier to read as two studies, each with its own plan.
 #'
-#' Every plan has these columns in this order, blank where
-#' not used. The columns of the condition, such as the sample size, go between
-#' `generate` and `precision_measure`, and are free.
+#' The beginning of a column's name says who uses it:
 #'
 #' | Column | Meaning |
 #' | --- | --- |
-#' | `generate` | The study's function that makes one dataset |
-#' | `precision_measure` | The study's function that measures how precise the results are now, such as `mcse`. `none`: exactly `first` datasets, nothing is measured |
-#' | `precision_target` | How precise is enough: the measure must be at most this |
-#' | `sample_size_rule` | The function that says how many datasets would reach the target, such as `square_root`. Blank where nothing is measured |
-#' | `first` | Datasets before the first measurement |
+#' | `function_name` | The study's function that does one dataset from start to finish |
+#' | `arg_...` | An argument of that function: `arg_n` is passed as `n` |
+#' | `target_type` | When is it enough? `count`: after `target` datasets. `mcse`: when the Monte Carlo standard error of every mean is at most `target`. Or a function of the study that measures something else |
+#' | `target` | The number of datasets, or how precise is enough |
+#' | `first` | Datasets before the first measurement. Blank for `count` |
 #' | `batch` | Datasets per batch: what one worker does at a time |
-#' | `measured_together` | Tasks with the same text here are measured as one group |
+#' | `label_...` | For the results tables only: `label_criterion` is the column `criterion` there. The function does not get it |
 #'
-#' The columns before `precision_measure` are the condition. The others only say
-#' how much to run, so a change there leaves saved results valid.
+#' Two more are only needed sometimes:
+#'
+#' | Column | Meaning |
+#' | --- | --- |
+#' | `measured_together` | Rows with the same text here are measured as one group, such as for a slope over several sample sizes |
+#' | `sample_size_rule` | Another function that says how many datasets would reach the target. Blank: `square_root` |
+#'
+#' A blank argument is not passed, so the function's default counts. Every
+#' value has a column of its own: two slopes are `arg_x1` and `arg_x2`.
+#'
+#' Only the function and its arguments decide what a dataset is. All other
+#' columns can change without making saved results invalid.
 #'
 #' @section The study:
-#' Its functions, in the order they are used:
+#' **The function in `function_name`** makes one dataset and analyses it. It gets
+#' the arguments of its row, and also `dataset`, the number of the dataset, if it has
+#' an argument with that name. It returns a list:
 #'
-#' * the one named in `generate`, called with `(condition, dataset)`: makes one
-#'   dataset. `condition` is a list with those columns of the row, without
-#'   the blank ones, and `dataset` the number of the dataset.
-#' * `analyse(condition, data, dataset)`: a data frame with the results.
-#' * the one named in `precision_measure`, called with `(results)`: a number per
-#'   quantity, smaller when more precise, such as a Monte Carlo standard error.
-#'   For a target that depends on the results: a data frame with columns
-#'   `precision` and `target`.
-#' * `summarise_study(results)`: the results tables, for [summarise_plan()].
+#' * `measured`: a data frame with what must become precise enough. Columns with
+#'   text, such as `method`, say what a number belongs to.
+#' * `other`: a data frame with as many rows, with what is only saved, such as
+#'   diagnostics. May be left out.
+#' * `data`: the dataset, or anything else to look at with [run_one()]. It is not
+#'   saved. May be left out.
 #'
-#' `results` has the rows of all datasets so far, with `dataset`, `task` and
-#' the columns of the plan.
+#' **The function in `target_type`**, when it is one of the study's own, is called with
+#' `(results)`. It returns a number per quantity, smaller when more precise, such as a
+#' Monte Carlo standard error. For a target that depends on the results: a data
+#' frame with columns `precision` and `target`.
 #'
-#' The names follow the package SimDesign, where a study also is a table of
-#' conditions and the steps generate, analyse and summarise. Two things differ:
-#' `generate` is a column of the plan, so one study can make its data in
-#' several ways, and `summarise_study()` gets the results of the whole study,
-#' not of one condition.
+#' **`summarise_study(results)`** makes the results tables, for [summarise_plan()].
+#'
+#' `results` has the rows of all datasets so far, with `dataset`, `task`, the
+#' arguments and the labels.
 #'
 #' @section When is it enough?:
-#' When the batches of a group are back, two functions named in the plan are
-#' asked in turn:
+#' When the batches of a group are back, two questions are asked:
 #'
-#' 1. `precision_measure`: how precise are the results now? The group is done
-#'    when every quantity is at most its target.
-#' 2. `sample_size_rule`: if not, how many datasets would reach the target? It
-#'    is called with `(precision, target, datasets)` for the quantity furthest
-#'    from its target, and its answer is rounded up to whole batches.
+#' 1. How precise are the results now (`target_type`)? The group is done when
+#'    every quantity is at most its target.
+#' 2. If not, how many datasets would reach the target (`sample_size_rule`)? The
+#'    function is called with `(precision, target, datasets)` for the quantity
+#'    furthest from its target, and its answer is rounded up to whole batches.
 #'
-#' The package has one rule, `square_root`: `datasets * (precision / target)^2`.
-#' An MCSE is the SD divided by the square root of the number of datasets, so
-#' half the MCSE takes four times the datasets. The SD is only an estimate, so
-#' the group is measured again when the new batches are back. For another rule,
-#' write a function in the study's file and name it in the plan.
+#' The usual rule is `square_root`: `datasets * (precision / target)^2`. An
+#' MCSE is the SD divided by the square root of the number of datasets, so half
+#' the MCSE takes four times the datasets. The SD is only an estimate, so the
+#' group is measured again when the new batches are back.
+#'
+#' With `mcse`, a mean's MCSE is `sd(x) / sqrt(length(x))`, and that of a column of
+#' `TRUE` and `FALSE` is [mcse_proportion()]. It is measured for every numeric column
+#' of `measured`, apart for every combination of its other columns.
 #'
 #' Stopping on the precision you measured has a small price: results that look
 #' precise by chance stop earlier. Take `first` large enough for a fair
@@ -71,14 +82,12 @@
 #'
 #' @section Seeds:
 #' Every dataset has one seed, made from the master seed of [run_plans()], the
-#' study, the task and the dataset's number. R's generator starts there before
-#' `generate`, so everything random in the dataset follows from it, in
-#' `analyse()` too. So the batch size, the order and the number
-#' of workers do not change the results, and any dataset can be made again with
-#' [run_one()]. A program outside R, such as Stan, needs a seed of its own: draw it
-#' in `analyse()`, as in `seed <- sample.int(1e9, 1)`. The functions can also use
-#' `master_seed`.
-#'
+#' study, the task and the dataset's number. R's generator starts there, so
+#' everything random in the dataset follows from it, whatever the size of the
+#' batches. So the same dataset always gives the same numbers, and can be made
+#' again on its own with [run_one()]. A program outside R, such as Stan, needs a
+#' seed of its own: draw it in the function, as in `seed <- sample.int(1e9, 1)`.
+#' The functions can also use `master_seed`.
 #' @name plans
 #' @family running
 NULL
@@ -86,15 +95,15 @@ NULL
 #' Make a plan in R
 #'
 #' `create_plan()` makes a row for every combination of the values you give it.
-#' For a study with several kinds of conditions, make a plan of each and put them
+#' For a study with several kinds of rows, make a plan of each and put them
 #' together with [dplyr::bind_rows()]. `write_plan()` checks a plan and saves it
 #' as the CSV file that [run_plans()] reads. Any data frame with the right
-#' columns will do; missing columns are added blank.
+#' columns will do.
 #'
-#' @param generate The study's function that makes one dataset, or several.
-#' @param ... The columns of the condition, each with one or more values, such
-#'   as `n = c(50, 200)`.
-#' @param precision_measure,precision_target,sample_size_rule,first,batch,measured_together
+#' @param function_name The study's function that does one dataset.
+#' @param ... The columns `arg_...` and `label_...`, each with one or more
+#'   values, such as `arg_n = c(50, 200)` for two rows.
+#' @param target_type,target,first,batch,sample_size_rule,measured_together
 #'   How much to run, the same for all these rows; see [plans].
 #' @returns `create_plan()`: a data frame. `write_plan()`: the name of the file,
 #'   invisibly.
@@ -102,11 +111,11 @@ NULL
 #' @export
 #' @examples
 #' plan <- create_plan(
-#'   generate = "sample_of",
-#'   shape = c("normal", "skewed"),
-#'   n = c(10, 50),
-#'   precision_measure = "mcse",
-#'   precision_target = 0.015,
+#'   function_name = "t_interval",
+#'   arg_shape = c("normal", "skewed"),
+#'   arg_n = c(10, 50),
+#'   target_type = "mcse",
+#'   target = 0.015,
 #'   first = 100,
 #'   batch = 50
 #' )
@@ -114,31 +123,32 @@ NULL
 #'
 #' write_plan(plan, file.path(tempdir(), "t_interval.csv"))
 create_plan <- function(
-  generate,
+  function_name,
   ...,
-  precision_measure = "none",
-  precision_target = NA,
-  sample_size_rule = if (precision_measure == "none") NA else "square_root",
-  first,
-  batch = first,
+  target_type = "count",
+  target,
+  first = NA,
+  batch = if (target_type == "count") target else first,
+  sample_size_rule = NA,
   measured_together = NA
 ) {
+  columns <- list(function_name = function_name, ...)
+  if (is.null(names(columns)) || !all(nzchar(names(columns)))) {
+    stop("Everything in `...` needs a name that begins with arg_ or label_", call. = FALSE)
+  }
   # the first column changes slowest
-  conditions <- rev(expand.grid(
-    rev(list(generate = generate, ...)),
-    KEEP.OUT.ATTRS = FALSE,
-    stringsAsFactors = FALSE
-  ))
-  data.frame(
-    conditions,
-    precision_measure,
-    precision_target,
+  rows <- rev(expand.grid(rev(columns), KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE))
+  rows <- data.frame(
+    rows,
+    target_type,
+    target,
     sample_size_rule,
     first,
     batch,
     measured_together,
     check.names = FALSE
   )
+  in_order(rows)
 }
 
 #' @rdname create_plan
@@ -146,10 +156,7 @@ create_plan <- function(
 #' @param file The CSV file: `plan/<study>.csv` in the project folder.
 #' @export
 write_plan <- function(plan, file) {
-  plan <- as.data.frame(plan)
-  plan[setdiff(how_much, names(plan))] <- NA
-  first <- intersect("generate", names(plan)) # check_plan() says so when it is not there
-  plan <- plan[c(first, setdiff(names(plan), c(first, how_much)), how_much)]
+  plan <- in_order(as.data.frame(plan))
   # quotes only around text that needs them, so the file stays easy to read
   plan[] <- lapply(plan, function(column) {
     if (is.numeric(column)) {
@@ -166,4 +173,17 @@ write_plan <- function(plan, file) {
     check_plan(read_columns(partial), file)
   })
   invisible(file)
+}
+
+## The function, its arguments, how much to run, the labels. Without the columns that
+## are blank in every row and not always needed
+in_order <- function(plan) {
+  names <- names(plan)
+  labels <- startsWith(names, "label_")
+  first <- names == "function_name"
+  target <- how_much[how_much %in% names]
+  sometimes <- c("first", "sample_size_rule", "measured_together")
+  blank <- Filter(function(name) all(is.na(plan[[name]])), intersect(sometimes, names))
+  middle <- names[!labels & !first & !names %in% how_much]
+  plan[setdiff(c(names[first], middle, target, names[labels]), blank)]
 }

@@ -1,6 +1,6 @@
 test_that("failed datasets do not count: others take their place, and the error is saved", {
   plan <- fake_project(
-    "n,precision_measure,first,batch\n1,none,6,3",
+    "arg_n,target_type,target,batch\n1,count,6,3",
     failing("dataset %in% c(2, 7)")
   )
   progress <- quiet_run(plan)
@@ -26,8 +26,8 @@ test_that("a task is not measured before it has its first number of successful d
 
 test_that("a task with too many failures is set aside and the others go on", {
   plan <- fake_project(
-    "n,precision_measure,first,batch\n1,none,20,2\n2,none,4,2",
-    failing("condition$n == 1")
+    "arg_n,target_type,target,batch\n1,count,20,2\n2,count,4,2",
+    failing("n == 1")
   )
   progress <- quiet_run(plan, max_failed = 3)
   expect_match(progress$status[1], "set aside: too many")
@@ -38,7 +38,7 @@ test_that("a task with too many failures is set aside and the others go on", {
 test_that("failed datasets are run again only when asked", {
   flag <- tempfile()
   code <- failing(sprintf("dataset == 2 && !file.exists('%s')", flag))
-  plan <- fake_project("n,precision_measure,first,batch\n1,none,4,2", code)
+  plan <- fake_project("arg_n,target_type,target,batch\n1,count,4,2", code)
   quiet_run(plan)
   expect_equal(read_results(plan)$dataset, c(1, 3, 4, 5))
   file.create(flag)
@@ -51,28 +51,14 @@ test_that("failed datasets are run again only when asked", {
 })
 
 test_that("results that do not fit in one table are saved, and only their group is set aside", {
-  code <- sub(
-    "value = data",
-    paste(
-      "value = if (condition$n == 1 && dataset == 3) 'text' else data"
-    ),
-    fake_code,
-    fixed = TRUE
+  code <- with_number(
+    "if (n == 1 && dataset == 3) return(list(measured = data.frame(value = 'text')))"
   )
   plan <- fake_project(code = code)
   progress <- quiet_run(plan)
   expect_match(progress$status[1], "set aside: .*combine")
   expect_identical(progress$status[2], "done")
   expect_length(read_batch(plan, "number_n1", 1)$results, 5)
-})
-
-test_that("a study cannot use the names of the columns SimScheduler adds", {
-  code <- sub("data.frame(n", "data.frame(dataset = 'iris', n", fake_code, fixed = TRUE)
-  plan <- fake_project(code = code)
-  expect_match(quiet_run(plan)$status, "too many datasets failed")
-  expect_match(read_batch(plan, "number_n1", 1)$datasets$error, "SimScheduler adds these")
-  # without any result, the study can still be read
-  expect_equal(nrow(suppressWarnings(read_results(plan))), 0)
 })
 
 test_that("a task whose folder was deleted starts again from its first datasets", {
@@ -100,8 +86,28 @@ test_that("a measuring function that fails or gives no MCSE never counts as done
   expect_match(status_with("'0.1'"), "no usable precision")
   expect_match(status_with("NULL"), "no usable precision")
   expect_match(status_with("data.frame(precision = 1)"), "no usable precision")
-  expect_match(
-    status_with("0.1", "n,precision_measure,first,batch\n1,mcse,2,2"),
-    "there is no target"
+})
+
+test_that("the package measures the MCSE of every mean itself", {
+  code <- "
+    number <- function(n) {
+      list(
+        measured = data.frame(method = c('a', 'b'), value = rnorm(2, sd = c(1, 3)), right = TRUE),
+        other = data.frame(noise = rnorm(2, sd = 100))
+      )
+    }"
+  plan <- fake_project("arg_n,target_type,target,first,batch\n1,mcse,0.5,10,5", code)
+  progress <- quiet_run(plan)
+  results <- read_results(plan)
+  sds <- tapply(results$value, results$method, sd)
+  expect_equal(progress$precision, max(sds) / sqrt(progress$asked_for)) # b's, and not the noise
+  expect_lte(progress$precision, 0.5)
+
+  results <- data.frame(task = "t", dataset = 1:20, covered = TRUE, value = 1:20)
+  expect_equal(
+    unname(mcse_of_means(results, c("covered", "value"))),
+    c(mcse_proportion(rep(TRUE, 20)), sd(1:20) / sqrt(20))
   )
+  expect_error(mcse_of_means(results, "task"), "no column with numbers")
+  expect_error(mcse_of_means(rbind(results, results), "value"), "several numbers for one mean")
 })

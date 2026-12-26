@@ -21,8 +21,8 @@ knitr::opts_chunk$set(
 <!-- badges: end -->
 
 SimScheduler runs simulation studies until each part is precise enough. You write
-a table with what to run and how precise you want it, and a few plain R
-functions that make and analyse one dataset. SimScheduler does the rest: the
+a table with what to run and how precise you want it, and a plain R function
+that does one dataset from start to finish. SimScheduler does the rest: the
 workers, the seeds, saving, and working out how many datasets it takes.
 
 It is made for studies where one dataset takes seconds or minutes, such as
@@ -58,13 +58,16 @@ library(SimScheduler)
 plan <- example_study()
 ```
 
-A study is two files. The plan, `plan/t_interval.csv`, has one row per task:
+A study is two files. The plan, `plan/t_interval.csv`, has one row per kind of
+dataset. Its columns say who uses them: `arg_` goes to your function, and the
+others say when there is enough.
 
 ```{r, echo = FALSE, comment = ""}
 cat(readLines(plan), sep = "\n")
 ```
 
-The functions it names are in `studies/t_interval.R`:
+The function it names is in `studies/t_interval.R`. `measured` is what must
+become precise enough, `other` is only saved, and `data` is there to look at:
 
 ```{r, echo = FALSE, comment = ""}
 cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")), sep = "\n")
@@ -74,11 +77,11 @@ You can write the plan by hand, or make it in R:
 
 ```{r create}
 create_plan(
-  generate = "sample_of",
-  shape = c("normal", "skewed"),
-  n = c(10, 50),
-  precision_measure = "mcse",
-  precision_target = 0.015,
+  function_name = "t_interval",
+  arg_shape = c("normal", "skewed"),
+  arg_n = c(10, 50),
+  target_type = "mcse",
+  target = 0.015,
   first = 100,
   batch = 50
 )
@@ -91,7 +94,7 @@ Run it, and look at how many datasets each task needed:
 
 ```{r run}
 progress <- run_plans(plan, workers = 2, budget = 1)
-progress[c("task", "status", "asked_for", "precision", "precision_target")]
+progress[c("task", "status", "asked_for", "precision", "target")]
 summarise_plan(plan)
 ```
 
@@ -99,16 +102,17 @@ Coverage near 95% is known sooner than lower coverage, so those tasks stop
 earlier. One dataset again, with its results:
 
 ```{r one}
-run_one(plan, "sample_of_skewed_n10", 7)
+run_one(plan, "t_interval_skewed_n10", 7)
 ```
 
-`?plans` explains the columns of a plan, the functions of a study, and how the
+`?plans` explains the columns of a plan, what a function returns, and how the
 number of datasets is worked out.
 
 ## What it does not do
 
 - It does not make data or compute bias and coverage for you: that is your own
-  R code. The only ready-made measure is `mcse_proportion()`.
+  R code. It only calculates the MCSE of means and proportions; for anything
+  else you name a function of your own in `target_type`.
 - It runs on one machine. For a cluster, start it in a job on one node.
 - Stopping on a measured precision has a small price: results that look precise
   by chance stop earlier. Start with enough datasets (`first`).
@@ -129,9 +133,6 @@ number of datasets is worked out.
 
 SimScheduler uses [crew](https://wlandau.github.io/crew/) for its workers and
 [cached](https://dm-k1.github.io/cached/) to see whether code has changed.
-
-The names of a study's parts (generate, analyse, summarise, condition) follow
-SimDesign.
 
 ## Citation
 

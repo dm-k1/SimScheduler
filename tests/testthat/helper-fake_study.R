@@ -2,13 +2,15 @@
 ## random number, so the MCSE is the SD of the numbers / sqrt(datasets).
 fake_code <- "
 draw <- function(n) rnorm(1, sd = n)
-number <- function(condition, dataset) draw(condition$n)
-analyse <- function(condition, data, dataset) data.frame(n = condition$n, value = data)
+number <- function(n) {
+  value <- draw(n)
+  list(measured = data.frame(value), data = value)
+}
 mcse <- function(results) sd(results$value) / sqrt(nrow(results))
 summarise_study <- function(results) aggregate(value ~ n, results, mean)
 "
 
-fake_plan <- "n,precision_measure,first,batch,precision_target\n1,mcse,10,5,0.2\n2,mcse,10,5,0.4"
+fake_plan <- "arg_n,target_type,first,batch,target\n1,mcse,10,5,0.2\n2,mcse,10,5,0.4"
 
 fake_project <- function(plan = fake_plan, code = fake_code, name = "fake", ...) {
   folder <- tempfile("project-")
@@ -23,28 +25,17 @@ write_code <- function(folder, code, name = "fake") {
   writeLines(code, file.path(folder, "studies", paste0(name, ".R")))
 }
 
-## A plan needs only the columns a test is about; the others are added, in the right
-## order: `generate` is number(), the rule square_root, and blanks. `complete = FALSE`
-## writes the plan as it is.
+## A plan needs only the columns a test is about; the function is number()
 write_fake_plan <- function(folder, plan, name = "fake", complete = TRUE) {
   file <- file.path(folder, "plan", paste0(name, ".csv"))
   writeLines(plan, file)
-  if (!complete) {
-    return(file)
+  if (complete) {
+    plan <- utils::read.csv(file, colClasses = "character", check.names = FALSE)
+    if (!"function_name" %in% names(plan)) {
+      plan <- cbind(function_name = "number", plan)
+    }
+    utils::write.csv(plan, file, row.names = FALSE, quote = FALSE)
   }
-  plan <- utils::read.csv(file, colClasses = "character", check.names = FALSE)
-  none <- plan$precision_measure == "none"
-  added <- list(
-    generate = "number",
-    sample_size_rule = ifelse(none, "", "square_root"),
-    precision_target = "",
-    measured_together = ""
-  )
-  for (column in setdiff(names(added), names(plan))) {
-    plan[[column]] <- added[[column]]
-  }
-  condition <- setdiff(names(plan), c("generate", how_much))
-  utils::write.csv(plan[c("generate", condition, how_much)], file, row.names = FALSE, quote = FALSE)
   file
 }
 
@@ -67,15 +58,14 @@ snapshot <- function(plan) {
   ))
 }
 
-## The made-up study, with an analyse() that fails when this is true
-failing <- function(when) {
+## The made-up study, with a function that fails when this is true
+failing <- function(when) with_number(paste0("if (", when, ") stop('no fit')"))
+
+## The made-up study, with this code at the start of its function
+with_number <- function(code) {
   sub(
-    "analyse <- function(condition, data, dataset) ",
-    paste0(
-      "analyse <- function(condition, data, dataset) if (",
-      when,
-      ") stop('no fit') else "
-    ),
+    "number <- function(n) {",
+    paste("number <- function(n, dataset) {", code),
     fake_code,
     fixed = TRUE
   )

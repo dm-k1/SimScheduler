@@ -29,15 +29,16 @@ plan_file_of <- function(study) {
   files
 }
 
-## A plan as a table. Text stays text (a column of only "true" too) and numbers
-## are doubles, because a study may make its seeds from these values.
+## A plan as a table, with the columns that may be left out. Text stays text (a column of
+## only "true" too) and numbers are doubles
 read_plan <- function(file) {
   plan <- read_columns(file)
   check_plan(plan, file)
-  plan$task <- vapply(seq_len(nrow(plan)), function(i) task_name(condition_of(plan, i)), "")
+  plan[setdiff(how_much, names(plan))] <- NA
+  plan$task <- vapply(seq_len(nrow(plan)), function(i) task_name(plan, i), "")
   same <- duplicated(tolower(plan$task))
   if (any(same)) {
-    stop(file, ": two rows have the same condition: ", toString(plan$task[same]))
+    stop(file, ": two rows have the same arguments: ", toString(plan$task[same]))
   }
   plan
 }
@@ -61,10 +62,10 @@ read_columns <- function(file) {
   plan
 }
 
-## The columns on how much to run: the last ones of every plan, blank where not used
+## The columns on how much to run. All others are the function, its arguments and labels
 how_much <- c(
-  "precision_measure",
-  "precision_target",
+  "target_type",
+  "target",
   "sample_size_rule",
   "first",
   "batch",
@@ -73,50 +74,60 @@ how_much <- c(
 
 check_plan <- function(plan, file) {
   wrong <- function(...) stop(file, ": ", ..., call. = FALSE)
-  start <- match("precision_measure", names(plan))
-  if (names(plan)[1] != "generate") {
-    wrong("the first column must be `generate`")
+  lacking <- setdiff(c("function_name", "target_type", "target", "batch"), names(plan))
+  if (length(lacking) > 0) {
+    wrong("has no column ", toString(lacking))
   }
-  if (is.na(start) || !identical(names(plan)[start:length(plan)], how_much)) {
-    wrong("the last columns must be ", toString(how_much), ", in this order")
+  known <- names(plan) %in% c("function_name", how_much) | grepl("^(arg|label)_.", names(plan))
+  if (!all(known)) {
+    wrong(
+      "the names of other columns must begin with arg_ or label_: ",
+      toString(names(plan)[!known])
+    )
+  }
+  short <- names(for_results(plan))
+  taken <- short[duplicated(short) | short %in% c("task", "dataset", "master_seed", how_much)]
+  if (length(taken) > 0) {
+    wrong("two columns would be called `", taken[1], "` in the results")
   }
   if (nrow(plan) == 0) {
     wrong("has no rows")
   }
-  if ("task" %in% names(plan)) {
-    wrong("a column cannot be called `task`")
+  if (anyNA(plan[c("function_name", "target_type", "target")])) {
+    wrong("`function_name`, `target_type` or `target` is blank in some rows")
   }
-  if (anyNA(plan[c("generate", "precision_measure")])) {
-    wrong("`generate` or `precision_measure` is blank in some rows")
+  if (!is.numeric(plan$target) || any(plan$target <= 0)) {
+    wrong("`target` must be a number above 0")
   }
-  if (any((plan$precision_measure == "none") != is.na(plan$sample_size_rule))) {
-    wrong("`sample_size_rule` must be blank where `precision_measure` is none, and only there")
+  plan[setdiff(how_much, names(plan))] <- NA
+  whole <- function(x) is.numeric(x) & !is.na(x) & x >= 1 & x %% 1 == 0
+  count <- plan$target_type == "count"
+  if (
+    !all(whole(plan$batch)) || !all(whole(plan$first[!count])) || !all(whole(plan$target[count]))
+  ) {
+    wrong("`first`, `batch` and a count's `target` must be whole numbers, 1 or more")
   }
-  whole <- vapply(
-    plan[c("first", "batch")],
-    function(x) {
-      is.numeric(x) && all(x >= 1 & x %% 1 == 0) %in% TRUE
-    },
-    NA
-  )
-  if (!all(whole)) {
-    wrong("`first` and `batch` must be whole numbers, 1 or more")
+  if (!all(is.na(plan$first[count]))) {
+    wrong("`first` must be blank for a count")
   }
-  how <- unique(plan[c("measured_together", "precision_measure", "sample_size_rule")])
+  how <- unique(plan[c("measured_together", "target_type", "sample_size_rule")])
   if (anyDuplicated(how$measured_together[!is.na(how$measured_together)])) {
-    wrong("tasks measured together need the same `precision_measure` and `sample_size_rule`")
+    wrong("tasks measured together need the same `target_type` and `sample_size_rule`")
   }
 }
 
-## The condition of a row, without its blank cells, so a new column for other rows
+## What the function of a row gets. Without the blank cells, so a new column for other rows
 ## leaves this one as it was
-condition_of <- function(plan, i) {
-  condition <- as.list(plan[i, seq_len(match("precision_measure", names(plan)) - 1), drop = FALSE])
-  Filter(Negate(is.na), condition)
+arguments_of <- function(plan, i) {
+  columns <- grep("^arg_", names(plan), value = TRUE)
+  arguments <- as.list(plan[i, columns, drop = FALSE])
+  names(arguments) <- sub("^arg_", "", columns)
+  Filter(Negate(is.na), arguments)
 }
 
-## flat_r_k3_n60: text as it is, numbers after their column's name
-task_name <- function(condition) {
+## t_interval_skewed_n10: text as it is, numbers after their argument's name
+task_name <- function(plan, i) {
+  arguments <- arguments_of(plan, i)
   parts <- Map(
     function(name, value) {
       if (is.character(value)) {
@@ -125,14 +136,37 @@ task_name <- function(condition) {
         paste0(name, format(value, digits = 15, scientific = FALSE))
       }
     },
-    names(condition),
-    condition
+    names(arguments),
+    arguments
   )
-  gsub("[^A-Za-z0-9._-]+", "-", paste(parts, collapse = "_"))
+  name <- paste(c(plan$function_name[i], parts), collapse = "_")
+  gsub("[^A-Za-z0-9._-]+", "-", name)
+}
+
+## A row as it is in the results: the function, its arguments and the labels, without the
+## beginnings of their names
+for_results <- function(row) {
+  row <- row[setdiff(names(row), c(how_much, "task"))]
+  names(row) <- sub("^(arg|label)_", "", names(row))
+  row
 }
 
 
 ## ---- The study's functions ---------------------------------------------------------------
+
+## Before anything runs: does the function take what the plan gives it?
+check_arguments <- function(fn, given, task) {
+  takes <- names(formals(fn))
+  extra <- if (!"..." %in% takes) setdiff(given, takes)
+  no_default <- vapply(formals(fn), function(x) is.name(x) && !nzchar(as.character(x)), NA)
+  lacking <- setdiff(takes[no_default], c(given, "dataset", "..."))
+  if (length(extra) > 0) {
+    stop(task, ": the function has no argument ", toString(extra), call. = FALSE)
+  }
+  if (length(lacking) > 0) {
+    stop(task, ": the plan has no value for the argument ", toString(lacking), call. = FALSE)
+  }
+}
 
 ## A study's functions, in an environment of their own. They find the master seed
 ## there as `master_seed`.
@@ -142,10 +176,14 @@ load_study <- function(plan_file, seed = 0) {
   functions$master_seed <- as.integer(seed)
   sys.source(file, functions, keep.source = FALSE)
   plan <- read_plan(plan_file)
-  for (name in c("analyse", unique(plan$generate), setdiff(plan$precision_measure, "none"))) {
+  own <- unique(c(plan$function_name, setdiff(plan$target_type, c("count", "mcse"))))
+  for (name in own) {
     if (!is.function(functions[[name]])) {
       stop(file, " needs a function ", name, "(), for ", plan_file, call. = FALSE)
     }
+  }
+  for (i in seq_len(nrow(plan))) {
+    check_arguments(functions[[plan$function_name[i]]], names(arguments_of(plan, i)), plan$task[i])
   }
   for (name in unique(stats::na.omit(plan$sample_size_rule))) {
     if (!is.function(sample_size_rule(functions, name))) {
@@ -173,4 +211,9 @@ sample_size_rules <- list(
 )
 
 ## A study's own sample size rule, or else the package's with that name
-sample_size_rule <- function(functions, name) functions[[name]] %||% sample_size_rules[[name]]
+sample_size_rule <- function(functions, name) {
+  if (is.na(name)) {
+    name <- "square_root"
+  }
+  functions[[name]] %||% sample_size_rules[[name]]
+}

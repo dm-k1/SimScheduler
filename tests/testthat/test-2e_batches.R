@@ -4,3 +4,33 @@ test_that("a saved batch is never overwritten", {
   expect_error(save_batch("new", file), "exists already")
   expect_identical(readRDS(file), "old")
 })
+
+test_that("what a function returns is checked, and a mistake is saved as the error", {
+  error <- function(returned) {
+    run_batch(function() returned, list(), 1, 1)$datasets$error
+  }
+  one <- data.frame(value = 1)
+  expect_identical(error(list(measured = one)), NA_character_)
+  expect_match(error(one), "list with a data frame `measured`")
+  expect_match(error(list(measured = 1)), "list with a data frame `measured`")
+  expect_match(error(list(measured = one, extra = 1)), "not extra")
+  expect_match(error(list(measured = one, other = data.frame(a = 1:2))), "as many rows")
+  expect_match(error(list(measured = one, other = one)), "same name")
+  expect_match(error(list(measured = data.frame(dataset = 1))), "SimScheduler adds these")
+})
+
+test_that("a dataset does not depend on its batch, and gets its number if it asks", {
+  fn <- function(n, dataset) list(measured = data.frame(value = rnorm(1), number = dataset))
+  seeds <- seeds_of(0, "study", "task", 1:4)
+  whole <- run_batch(fn, list(n = 1), 1:4, seeds)
+  part <- run_batch(fn, list(n = 1), 3:4, seeds[3:4])
+  expect_equal(whole$results$number, 1:4)
+  expect_equal(part$results$value, whole$results$value[3:4])
+  expect_identical(whole$measured, c("value", "number"))
+})
+
+test_that("a study without any result can still be read", {
+  plan <- fake_project(code = failing("TRUE"))
+  expect_match(quiet_run(plan)$status, "too many datasets failed")
+  expect_equal(nrow(suppressWarnings(read_results(plan))), 0)
+})

@@ -3,7 +3,7 @@ test_that("one dataset can be run again, from the final table's task and dataset
   quiet_run(plan, seed = 3)
   table <- read.csv(file.path(project_of(plan), "results", "per_dataset", "fake.csv"))
   expect_equal(table$value, read_results(plan)$value)
-  expect_named(table, c("master_seed", "task", "dataset", "generate", "n", "value"))
+  expect_named(table, c("master_seed", "task", "dataset", "function_name", "n", "value"))
   row <- table[nrow(table) - 1, ]
   one <- run_one(plan, row$task, row$dataset)
   expect_equal(one$results$value, row$value)

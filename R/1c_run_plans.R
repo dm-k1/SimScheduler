@@ -12,7 +12,7 @@
 #' final table in `results/per_dataset/` (see [save_results()]).
 #'
 #' @section When the code changes:
-#' Before anything runs, the code of each task, its condition and the versions of
+#' Before anything runs, the code of each task, its arguments and the versions of
 #' the packages it uses are compared with those its saved batches were made
 #' with. If they differ the run stops, says what changed, and leaves the batches
 #' alone. What is compared, and what is not, is in the help of
@@ -47,7 +47,7 @@
 #' @examples
 #' plan <- example_study()
 #' progress <- run_plans(plan, workers = 0, budget = 1)
-#' progress[c("task", "status", "asked_for", "precision", "precision_target")]
+#' progress[c("task", "status", "asked_for", "precision", "target")]
 #' summarise_plan(plan)
 run_plans <- function(
   ...,

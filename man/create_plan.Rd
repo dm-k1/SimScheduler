@@ -6,25 +6,25 @@
 \title{Make a plan in R}
 \usage{
 create_plan(
-  generate,
+  function_name,
   ...,
-  precision_measure = "none",
-  precision_target = NA,
-  sample_size_rule = if (precision_measure == "none") NA else "square_root",
-  first,
-  batch = first,
+  target_type = "count",
+  target,
+  first = NA,
+  batch = if (target_type == "count") target else first,
+  sample_size_rule = NA,
   measured_together = NA
 )
 
 write_plan(plan, file)
 }
 \arguments{
-\item{generate}{The study's function that makes one dataset, or several.}
+\item{function_name}{The study's function that does one dataset.}
 
-\item{...}{The columns of the condition, each with one or more values, such
-as \code{n = c(50, 200)}.}
+\item{...}{The columns \code{arg_...} and \code{label_...}, each with one or more
+values, such as \code{arg_n = c(50, 200)} for two rows.}
 
-\item{precision_measure, precision_target, sample_size_rule, first, batch, measured_together}{How much to run, the same for all these rows; see \link{plans}.}
+\item{target_type, target, first, batch, sample_size_rule, measured_together}{How much to run, the same for all these rows; see \link{plans}.}
 
 \item{plan}{A data frame.}
 
@@ -36,18 +36,18 @@ invisibly.
 }
 \description{
 \code{create_plan()} makes a row for every combination of the values you give it.
-For a study with several kinds of conditions, make a plan of each and put them
+For a study with several kinds of rows, make a plan of each and put them
 together with \code{\link[dplyr:bind_rows]{dplyr::bind_rows()}}. \code{write_plan()} checks a plan and saves it
 as the CSV file that \code{\link[=run_plans]{run_plans()}} reads. Any data frame with the right
-columns will do; missing columns are added blank.
+columns will do.
 }
 \examples{
 plan <- create_plan(
-  generate = "sample_of",
-  shape = c("normal", "skewed"),
-  n = c(10, 50),
-  precision_measure = "mcse",
-  precision_target = 0.015,
+  function_name = "t_interval",
+  arg_shape = c("normal", "skewed"),
+  arg_n = c(10, 50),
+  target_type = "mcse",
+  target = 0.015,
   first = 100,
   batch = 50
 )

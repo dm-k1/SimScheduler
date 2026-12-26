@@ -3,8 +3,9 @@
 ##
 ##  <project>/batches/<study>/
 ##    asked_for.csv         how many datasets each task has been given so far
-##    <task>/task.rds       what cached() compares the code and condition with
-##    <task>/batch_001.rds  list(results, datasets, master_seed): and per
+##    <task>/task.rds       what cached() compares the code and arguments with
+##    <task>/batch_001.rds  list(results, measured, datasets, master_seed): `measured` are
+##                          the names of the columns to measure, `datasets` has per
 ##                          dataset its seed, seconds and error (NA: it succeeded)
 ##
 ##  A task's datasets are numbered 1, 2, 3, ... It uses the first ones that
@@ -37,10 +38,11 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
   asked_file <- file.path(folder, "asked_for.csv")
   asked <- if (file.exists(asked_file)) utils::read.csv(asked_file, colClasses = c("character", NA))
 
+  functions <- load_study(plan_file, seed)
   tasks <- lapply(seq_len(nrow(plan)), function(i) {
     row <- plan[i, ]
     started <- length(batch_files(file.path(folder, row$task))) > 0
-    before <- if (row$precision_measure != "none" && started) {
+    before <- if (row$target_type != "count" && started) {
       asked$datasets[match(row$task, asked$task)]
     }
     group <- if (is.na(row$measured_together)) row$task else row$measured_together
@@ -49,10 +51,11 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
       study = name,
       folder = file.path(folder, row$task),
       row = row,
-      condition = condition_of(plan, i),
+      fn = functions[[row$function_name]],
+      arguments = arguments_of(plan, i),
       group = paste0(name, "/", group),
       batch = row$batch,
-      wanted = max(row$first, before, na.rm = TRUE)
+      wanted = max(if (row$target_type == "count") row$target else row$first, before, na.rm = TRUE)
     )
     task$datasets <- datasets_so_far(task$folder, retry_failed)
     task
@@ -63,7 +66,7 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
     plan_file = plan_file,
     seed = seed,
     folder = folder,
-    functions = load_study(plan_file, seed),
+    functions = functions,
     tasks = tasks,
     progress_file = file.path(project, "progress", paste0(name, ".csv")),
     results_file = file.path(project, "results", "per_dataset", paste0(name, ".csv"))
@@ -117,7 +120,8 @@ results_of <- function(opened) {
   dplyr::bind_rows(lapply(opened$tasks, results_of_task))
 }
 
-## A task's results: the rows of its datasets, with the columns of its plan row
+## A task's results: the rows of its datasets, with its arguments and labels, its target and
+## its name
 results_of_task <- function(task) {
   results <- dplyr::bind_rows(lapply(batch_files(task$folder), function(file) {
     readRDS(file)$results
@@ -127,6 +131,12 @@ results_of_task <- function(task) {
   }
   results <- results[results$dataset %in% datasets_used(task), ]
   results <- results[order(results$dataset), ]
-  from_plan <- task$row[setdiff(names(task$row), names(results))]
+  from_plan <- cbind(for_results(task$row), task$row[c("target", "measured_together", "task")])
+  from_plan <- from_plan[setdiff(names(from_plan), names(results))]
   cbind(results, from_plan[rep(1, nrow(results)), , drop = FALSE], row.names = NULL)
+}
+
+## The names of the columns its function gave as `measured`
+measured_columns <- function(task) {
+  unique(unlist(lapply(batch_files(task$folder), function(file) readRDS(file)$measured)))
 }

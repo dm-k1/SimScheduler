@@ -21,13 +21,13 @@ progress_of <- function(run) {
       study = task$study,
       task = task$name,
       group = sub("^[^/]*/", "", task$group),
-      precision_measure = task$row$precision_measure,
+      target_type = task$row$target_type,
       status = status$state,
       asked_for = task$wanted,
       still_needed = length(datasets_missing(task)),
       failed = length(failed_datasets(task)),
       precision = status$precision %||% NA,
-      precision_target = status$target %||% NA,
+      target = status$target %||% NA,
       core_hours = in_hours(run, sum(task$datasets$seconds))
     )
   })

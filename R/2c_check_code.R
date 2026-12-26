@@ -2,19 +2,12 @@
 ##  Does the code still belong to the saved batches?
 ## =====================================================================
 
-## Before anything runs: stops if the code, condition, packages or `extra` of a task
+## Before anything runs: stops if the code, arguments, packages or `extra` of a task
 ## with saved batches changed, and leaves those batches as they are
 check_code <- function(run, extra) {
   changed <- lapply(run$tasks, function(task) {
-    functions <- run$studies[[dirname(task$folder)]]$functions
     tryCatch(
-      check_task(
-        functions[[task$condition$generate]],
-        functions$analyse,
-        task$condition,
-        task$folder,
-        extra
-      ),
+      check_task(task$fn, task$arguments, task$folder, extra),
       cached_stop = function(e) e$changed %||% "task.rds cannot be read"
     )
   })
@@ -23,7 +16,7 @@ check_code <- function(run, extra) {
     return(invisible())
   }
   stop(
-    "Nothing was run: saved batches belong to other code or another condition.\n",
+    "Nothing was run: saved batches belong to other code or arguments.\n",
     paste0("  ", names(changed), ": ", vapply(changed, toString, ""), "\n"),
     "To run a task again, delete its folder in batches/. If the change cannot affect the\n",
     "results, delete only its task.rds, and the batches are kept.",
@@ -31,15 +24,14 @@ check_code <- function(run, extra) {
   )
 }
 
-## cached() reads what the two functions call; this block itself computes nothing
-check_task <- function(generate, analyse, condition, folder, extra) {
+## cached() reads what the function calls; this block itself computes nothing
+check_task <- function(fn, arguments, folder, extra) {
   withr::with_preserve_seed(suppressMessages(cached::cached(
     "task",
     {
       set.seed(1) # so the random state does not count
-      generate
-      analyse
-      condition
+      fn
+      arguments
     },
     extra = extra,
     dir = folder,
