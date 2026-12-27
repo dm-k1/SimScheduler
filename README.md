@@ -180,8 +180,8 @@ Before a long run, `mode` tries things out, from quick to slow:
 - `mode = "smoke"`: do the real functions work too? The same, without
   stand-ins.
 - `mode = "estimate"`: how long will it take? Runs the first round of
-  every task and says what is still needed. The full run goes on from
-  there.
+  every task and says what is still needed, and how long the longest
+  batches take. The full run goes on from there.
 
 ``` r
 run_plans(plan, mode = "dry", replace = list(

@@ -77,7 +77,8 @@ in_words <- function(hours, about = "") {
   if (hours > 0 && hours < 0.05) "less than 0.1" else sprintf("%s%.1f", about, hours)
 }
 
-## After an estimate: what each study still needs, and what that number is worth
+## After an estimate: what each study still needs, how long the batches take, and what the numbers
+## are worth
 report_estimate <- function(run) {
   if (length(run$studies) > 1) {
     expected <- hours_expected(run)
@@ -86,8 +87,42 @@ report_estimate <- function(run) {
       message("  ", name, ": ", expected_in_words(run, expected[study == name]))
     }
   }
+  longest <- longest_batches(run)
+  if (length(longest) > 0) {
+    message(
+      "The longest batches, if you want to change `batch` in the plan before the full run:\n",
+      paste0("  ", longest, collapse = "\n")
+    )
+  }
   message(
     "This is an estimate: a group may need more once its next datasets are back. ",
     "What ran is kept for the full run."
   )
+}
+
+## The tasks that need more and have the longest batches, at most `most` of them: a line for each
+longest_batches <- function(run, most = 5) {
+  needs_more <- vapply(run$tasks, function(task) length(datasets_missing(task, run$tasks)) > 0, NA)
+  each <- vapply(run$tasks[needs_more], seconds_per_dataset, 1)
+  batch <- vapply(run$tasks[needs_more], `[[`, 1, "batch")
+  first <- utils::head(order(each * batch, decreasing = TRUE, na.last = NA), most)
+  sprintf(
+    "%s: %s per dataset, so a batch of %.0f takes %s",
+    names(each)[first],
+    vapply(each[first], seconds_in_words, ""),
+    batch[first],
+    vapply((each * batch)[first], seconds_in_words, "")
+  )
+}
+
+seconds_in_words <- function(seconds) {
+  if (seconds < 1) {
+    "less than a second"
+  } else if (seconds < 100) {
+    sprintf("about %.0f seconds", seconds)
+  } else if (seconds < 100 * 60) {
+    sprintf("about %.0f minutes", seconds / 60)
+  } else {
+    sprintf("about %.1f hours", seconds / 3600)
+  }
 }

@@ -23,6 +23,27 @@ test_that("a batch takes its datasets times the median of its task, and is unkno
   expect_equal(expected_seconds(run, batches), c(3 * 20, Inf, 20))
 })
 
+test_that("the longest batches come first, of tasks that need more and have run", {
+  run <- part_of_a_run()
+  run$tasks$a$batch <- 25
+  one <- run$tasks$a
+  run$tasks$short <- replace(one, c("same_datasets", "batch"), list("short", 2))
+  run$tasks$complete <- replace(one, c("same_datasets", "wanted"), list("complete", 3))
+  run$tasks$not_run <- replace(
+    one,
+    c("same_datasets", "datasets"),
+    list("not_run", one$datasets[0, ])
+  )
+  lines <- c(
+    "a: about 20 seconds per dataset, so a batch of 25 takes about 8 minutes",
+    "short: about 20 seconds per dataset, so a batch of 2 takes about 40 seconds"
+  )
+  expect_identical(longest_batches(run), lines)
+  expect_identical(longest_batches(run, most = 1), lines[1])
+  expect_identical(seconds_in_words(0.2), "less than a second")
+  expect_identical(seconds_in_words(9000), "about 2.5 hours")
+})
+
 test_that("the report gives the time on the workers, and says what is not known yet", {
   run <- part_of_a_run()
   run$settings <- list(workers = 5)
@@ -55,4 +76,5 @@ test_that("an estimate says per study what is left", {
   said <- capture_messages(run_plans(plans, mode = "estimate", workers = 0, budget = 1))
   expect_match(said, "  a: .* more expected", all = FALSE)
   expect_match(said, "  b: .* more expected", all = FALSE)
+  expect_match(said, "a/number_n1: .* per dataset, so a batch of 5 takes", all = FALSE)
 })

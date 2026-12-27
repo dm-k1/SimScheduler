@@ -26,6 +26,9 @@
 #'   plan, or one batch when the number of datasets is fixed), works out what is still needed,
 #'   and stops. Nothing is lost: the full run goes on from there. When the first round
 #'   is there already nothing runs, so you can also ask what is left of a run that stopped.
+#'   It also says how long the longest batches take. Start with a small `batch` in the plan if
+#'   you do not know that yet, and change it before the full run if needed. Then leave it as it
+#'   is: datasets come in whole batches, so another `batch` can give a few more or less of them.
 #' * `"full"`: until every group is precise enough.
 #'
 #' `"dry"` and `"smoke"` work in a temporary folder, so nothing in your project changes. The
