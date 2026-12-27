@@ -114,6 +114,21 @@ run_plans <- function(
   invisible(progress)
 }
 
+## The files to run; a plan that is a data frame becomes one first
+plan_files_of <- function(plans, study) {
+  if (!any(vapply(plans, is.data.frame, NA))) {
+    if (length(plans) == 0) {
+      stop("Give at least one plan", call. = FALSE)
+    }
+    return(vapply(unlist(plans), plan_file_of, "", USE.NAMES = FALSE))
+  }
+  if (length(plans) > 1 || is.null(study) || !file.exists(study)) {
+    stop("A plan that is a data frame runs alone, with its R file in `study`", call. = FALSE)
+  }
+  name <- sub("[.]R$", ".csv", basename(study))
+  write_plan(plans[[1]], file.path(dirname(dirname(study)), "plan", name))
+}
+
 ## Everything about a run, in an environment that the queue changes as it goes
 new_run <- function(plan_files, seed, retry_failed, cores_per_batch, settings) {
   run <- new.env()
