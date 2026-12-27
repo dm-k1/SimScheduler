@@ -7,7 +7,7 @@
 ##    <task>/task.rds       what cached() compares the code and arguments with
 ##    <task>/batch_001.rds  list(results, measured, datasets, master_seed, seeds_made_with):
 ##                          `measured` are the names of the columns to measure, `datasets` has per
-##                          dataset its seed, seconds and error (NA: it succeeded)
+##                          dataset its seed, seconds, error (NA: it succeeded) and warning
 ##
 ##  A row of the plan with `methods` is a task per method, each with its own folder:
 ##  <task>/<method>/. They have the same datasets, because a dataset's seed is made from the
@@ -155,7 +155,13 @@ find_task <- function(opened, task, method) {
 ## as succeeded. With retry_failed, the failed ones count as not run.
 datasets_so_far <- function(folder, retry_failed) {
   datasets <- dplyr::bind_rows(
-    data.frame(dataset = numeric(), seed = numeric(), seconds = numeric(), error = character()),
+    data.frame(
+      dataset = numeric(),
+      seed = numeric(),
+      seconds = numeric(),
+      error = character(),
+      warning = character()
+    ),
     lapply(batch_files(folder), function(file) readRDS(file)$datasets)
   )
   datasets <- datasets[order(datasets$dataset, !is.na(datasets$error)), ]

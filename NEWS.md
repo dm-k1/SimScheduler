@@ -14,3 +14,8 @@
   and so the same data. All random numbers are other ones now. Results of an older version can be
   read, but such a study is not continued: run it from the start.
 * A target function and `summarise_study()` give the same random numbers whatever `RNGkind()` is.
+* Warnings of a study's functions are saved per dataset, and `run_plans()` counts them.
+* `max_minutes` in `run_plans()` stops a batch that takes too long.
+* A missing label in `measured` is measured like any other. Before, its rows were left out.
+* A run leaves the settings for threads in your session as they were.
+* A study with a helper called `mcse()` that is not a target function gives a clear error.

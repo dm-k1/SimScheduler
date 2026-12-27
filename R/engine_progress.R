@@ -30,6 +30,7 @@ progress_of <- function(run) {
     asked_for = per_task(function(task) task$wanted, 1),
     still_needed = per_task(function(task) length(datasets_missing(task, run$tasks)), 1L),
     failed = per_task(function(task) length(failed_datasets(task)), 1L),
+    warned = per_task(function(task) sum(!is.na(task$datasets$warning)), 1L),
     precision = unname(vapply(status, function(one) as.numeric(one$precision %||% NA), 1)),
     target = unname(vapply(status, function(one) as.numeric(one$target %||% NA), 1)),
     core_hours = per_task(function(task) in_hours(run, sum(task$datasets$seconds)), 1)

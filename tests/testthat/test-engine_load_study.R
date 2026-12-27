@@ -90,3 +90,10 @@ test_that("an mcse needs two datasets before it can be measured", {
   plan <- "arg_n,target_type,target,first,batch\n1,mcse,1,1,1"
   expect_error(open_study(fake_project(plan)), "`first` must be 2 or more")
 })
+
+test_that("a helper called mcse() is not taken for a target function", {
+  code <- paste(fake_code, "mcse <- function(x) sd(x) / sqrt(length(x))")
+  expect_error(quiet_run(fake_project(code = code)), "give your function another name")
+  count <- "arg_n,target_type,target,batch\n1,count,2,2"
+  expect_identical(quiet_run(fake_project(count, code))$status, "done")
+})

@@ -14,6 +14,7 @@ run_plans(
   extra = NULL,
   max_failed = 5,
   max_lost = 3,
+  max_minutes = Inf,
   retry_failed = FALSE,
   first_round_only = FALSE,
   log_folder = NULL
@@ -44,8 +45,12 @@ as a program's version.}
 \item{max_failed}{A task with more failed datasets than this is set aside.
 Failed datasets do not count: others take their place.}
 
-\item{max_lost}{How often a batch may lose its worker (a crash) before its
+\item{max_lost}{How often a batch may lose its worker (a crash) or take too long before its
 group is set aside.}
+
+\item{max_minutes}{How long one batch may take, for a fit that never ends. Then it is stopped
+and counts as lost. Take it much longer than a batch needs: a dataset that is only slow
+should not be left out. Not used with \code{workers = 0}.}
 
 \item{retry_failed}{Run the datasets that failed in earlier runs again?}
 
@@ -56,7 +61,8 @@ still needs? Useful to see what a study will cost.}
 }
 \value{
 The progress table, invisibly: a row per task (and method) with its status, how
-many datasets it was given and how precise it is.
+many datasets it was given, how many failed or gave a warning, and how precise it is.
+\code{\link[=read_batch]{read_batch()}} has the errors and warnings themselves.
 }
 \description{
 Runs the tasks of one or more plans on several workers. A task is a row of a

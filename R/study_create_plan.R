@@ -115,7 +115,8 @@
 #' With `mcse`, a mean's MCSE is `sd(x) / sqrt(length(x))`, and that of a column of
 #' `TRUE` and `FALSE`, or 1 and 0, is [mcse_proportion()]. It is measured for every numeric column
 #' of `measured`, apart for every combination of its other columns. With `count`, nothing is
-#' measured: `target` is the number that is needed.
+#' measured: `target` is the number that is needed. A function `mcse(results, target)` in the
+#' study is used instead of the usual one, so give a helper another name.
 #'
 #' Stopping on the precision you measured has a small price: results that look
 #' precise by chance stop earlier. Take `first` large enough for a fair
@@ -130,6 +131,10 @@
 #' seed of its own: draw it in the function, as in `seed <- sample.int(1e9, 1)`.
 #' The analysis starts at a seed of its own, made from the dataset's and the method's name.
 #' The functions can also use `master_seed`.
+#'
+#' @references Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation studies to
+#'   evaluate statistical methods. *Statistics in Medicine, 38*(11), 2074-2102.
+#'   \doi{10.1002/sim.8086}
 #' @name plans
 #' @family running
 NULL

@@ -183,8 +183,8 @@ for_results <- function(row) {
 
 ## ---- The study's functions ---------------------------------------------------------------
 
-## What one task runs: list(generate, analyse, method). `method` is only there with `methods`. A method in the list is a function of its own, so a change in one of
-## them says nothing about the others.
+## What one task runs: list(generate, analyse, method), `method` only with `methods`. A method in
+## the list is a function of its own, so a change in one says nothing about the others.
 functions_of <- function(row, functions) {
   list(
     generate = functions[[row$generate]],
@@ -274,9 +274,21 @@ load_study <- function(plan_file, seed = 0) {
       stop(file, " needs a function ", name, "(), for ", plan_file, call. = FALSE)
     }
   }
+  # a study's own mcse() comes before the one of this package
+  if ("mcse" %in% plan$target_type && is.function(functions$mcse)) {
+    own_targets <- c(own_targets, "mcse")
+  }
   for (name in own_targets) {
     if (length(formals(functions[[name]])) != 2) {
-      stop(file, ": ", name, "() must take (results, target)", call. = FALSE)
+      stop(
+        file,
+        ": ",
+        name,
+        "() must take (results, target), because the plan has `target_type` ",
+        name,
+        if (name == "mcse") ". For the usual MCSE, give your function another name",
+        call. = FALSE
+      )
     }
   }
   each <- with_methods(plan, functions)

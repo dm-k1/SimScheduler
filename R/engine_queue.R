@@ -6,11 +6,12 @@
 ## ---- The loop ----------------------------------------------------------------------------
 
 work <- function(run, workers, budget) {
-  # before the workers start, so they inherit it
-  one_thread_each()
-  # the workers find packages where this process does, also after .libPaths()
-  withr::local_envvar(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
-  pool <- start_workers(workers, run$settings$log_folder)
+  # before the workers start, so they inherit it. They find packages where this process does,
+  # also after .libPaths()
+  withr::local_envvar(
+    c(one_thread_each(), R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
+  )
+  pool <- start_workers(workers, run$settings$log_folder, run$settings$max_minutes)
   on.exit(pool$stop(), add = TRUE)
   last_report <- Sys.time()
   over <- FALSE
@@ -47,12 +48,16 @@ work <- function(run, workers, budget) {
   }
 }
 
-## Linear algebra on one thread: a thread per core in every worker overloads the
+## The settings for linear algebra on one thread: a thread per core in every worker overloads the
 ## machine. A value set from outside is kept.
 one_thread_each <- function() {
-  threads <- c(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "1", MKL_NUM_THREADS = "1")
-  unset <- threads[!nzchar(Sys.getenv(names(threads)))]
-  if (length(unset) > 0) do.call(Sys.setenv, as.list(unset))
+  threads <- c(
+    OPENBLAS_NUM_THREADS = "1",
+    OMP_NUM_THREADS = "1",
+    MKL_NUM_THREADS = "1",
+    VECLIB_MAXIMUM_THREADS = "1" # macOS
+  )
+  threads[!nzchar(Sys.getenv(names(threads)))]
 }
 
 
@@ -194,7 +199,9 @@ mcse_of_means <- function(results, target, measured) {
       stop("`measured` has missing or infinite values in the column ", name, call. = FALSE)
     }
   }
-  quantity <- interaction(results[belongs_to], drop = TRUE)
+  # a number for each combination; a missing label is one like any other
+  numbered <- lapply(results[belongs_to], function(column) match(column, unique(column)))
+  quantity <- do.call(paste, unname(numbered))
   if (anyDuplicated(data.frame(quantity, results$dataset))) {
     stop(
       "A dataset has several numbers for one mean: add a column to `measured` that says ",
@@ -227,7 +234,16 @@ finish <- function(run, group) {
   tasks <- run$tasks[run$groups[[group]]]
   once <- !duplicated(vapply(tasks, `[[`, "", "name")) # methods share their datasets
   datasets <- sum(vapply(tasks[once], `[[`, 1, "wanted"))
-  message(group, ": done, ", datasets, " datasets")
+  warned <- stats::na.omit(unlist(lapply(tasks, function(task) task$datasets$warning)))
+  message(
+    group,
+    ": done, ",
+    datasets,
+    " datasets",
+    if (length(warned) > 0) {
+      c("; ", length(warned), " with a warning, the first: ", sub("\n.*", "", warned[[1]]))
+    }
+  )
 }
 
 ## With the first line of the first error, so it is clear at once what to look at
@@ -303,7 +319,11 @@ take_back <- function(run, back) {
     batch$lost <- batch$lost + 1
     message(batch$id, ": lost, ", back$lost)
     if (batch$lost >= run$settings$max_lost && !over()) {
-      set_aside(run, batch$group, paste("a batch was lost", batch$lost, "times"))
+      set_aside(
+        run,
+        batch$group,
+        paste0("a batch was lost ", batch$lost, " times, now: ", back$lost)
+      )
     }
     if (!over()) {
       run$queue <- c(list(batch), run$queue)

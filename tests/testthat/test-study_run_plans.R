@@ -125,7 +125,7 @@ test_that("the order in which batches come back, lost batches and stops change n
   # three batches at the same time, back in any order; some are lost, some runs stop
   start <- start_workers
   local_mocked_bindings(
-    start_workers = function(workers, log_folder) {
+    start_workers = function(workers, ...) {
       here <- start(0)
       out <- list()
       list(

@@ -22,7 +22,7 @@ folder around it, or else its plan file.}
 \value{
 A list with \code{results}, \code{measured} (which of its columns were in
 \code{measured}), and \code{datasets}: per dataset its
-seed, seconds and error (\code{NA}: it succeeded). \code{read_batch()} also gives the
+seed, seconds, error (\code{NA}: it succeeded) and warnings (\code{NA}: none). \code{read_batch()} also gives the
 \code{master_seed} and \code{seeds_made_with}, how seeds were made from it.
 }
 \description{

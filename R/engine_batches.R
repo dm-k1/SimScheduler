@@ -10,17 +10,31 @@ run_batch <- function(fns, arguments, datasets, seeds) {
   finished <- Map(
     function(dataset, seed) {
       started <- proc.time()[["elapsed"]]
+      warned <- character()
       one <- tryCatch(
-        {
-          one <- run_dataset(fns, arguments, dataset, seed)
-          results <- results_in(one$returned)
-          results$dataset <- rep(dataset, nrow(results))
-          list(results = results, measured = names(one$returned$measured), error = NA_character_)
-        },
+        withCallingHandlers(
+          {
+            one <- run_dataset(fns, arguments, dataset, seed)
+            results <- results_in(one$returned)
+            results$dataset <- rep(dataset, nrow(results))
+            list(results = results, measured = names(one$returned$measured), error = NA_character_)
+          },
+          # a worker's warnings are seen by nobody, so they are saved
+          warning = function(w) {
+            warned <<- c(warned, rlang::cnd_message(w))
+            tryInvokeRestart("muffleWarning")
+          }
+        ),
         error = function(e) list(error = rlang::cnd_message(e))
       )
       seconds <- proc.time()[["elapsed"]] - started
-      one$info <- data.frame(dataset, seed, seconds, error = one$error)
+      one$info <- data.frame(
+        dataset,
+        seed,
+        seconds,
+        error = one$error,
+        warning = if (length(warned) > 0) paste(unique(warned), collapse = "\n") else NA_character_
+      )
       one
     },
     datasets,

@@ -38,14 +38,18 @@
 #'   as a program's version.
 #' @param max_failed A task with more failed datasets than this is set aside.
 #'   Failed datasets do not count: others take their place.
-#' @param max_lost How often a batch may lose its worker (a crash) before its
+#' @param max_lost How often a batch may lose its worker (a crash) or take too long before its
 #'   group is set aside.
+#' @param max_minutes How long one batch may take, for a fit that never ends. Then it is stopped
+#'   and counts as lost. Take it much longer than a batch needs: a dataset that is only slow
+#'   should not be left out. Not used with `workers = 0`.
 #' @param retry_failed Run the datasets that failed in earlier runs again?
 #' @param first_round_only Measure every group once and only report what it
 #'   still needs? Useful to see what a study will cost.
 #' @param log_folder Folder for what the workers print. `NULL`: not kept.
 #' @returns The progress table, invisibly: a row per task (and method) with its status, how
-#'   many datasets it was given and how precise it is.
+#'   many datasets it was given, how many failed or gave a warning, and how precise it is.
+#'   [read_batch()] has the errors and warnings themselves.
 #' @family running
 #' @export
 #' @examples
@@ -63,11 +67,15 @@ run_plans <- function(
   extra = NULL,
   max_failed = 5,
   max_lost = 3,
+  max_minutes = Inf,
   retry_failed = FALSE,
   first_round_only = FALSE,
   log_folder = NULL
 ) {
   check_master_seed(seed)
+  if (!is.numeric(max_minutes) || length(max_minutes) != 1 || !(max_minutes > 0) %in% TRUE) {
+    stop("`max_minutes` must be one number above 0", call. = FALSE)
+  }
   plan_files <- plan_files_of(list(...), study)
   run <- new.env()
   run$seed <- seed
@@ -100,6 +108,7 @@ run_plans <- function(
   run$settings <- list(
     max_failed = max_failed,
     max_lost = max_lost,
+    max_minutes = max_minutes,
     first_round_only = first_round_only,
     log_folder = log_folder
   )

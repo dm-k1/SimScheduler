@@ -48,3 +48,29 @@ test_that("data that are R code are passed on, not run", {
   quiet_run(plan)
   expect_equal(read_results(plan)$names, 2)
 })
+
+test_that("warnings are saved per dataset and counted, and the results stay the same", {
+  noisy <- function(warn) {
+    code <- sprintf("if (dataset %%%% 2 == 0) { %s }", warn)
+    fake_project("arg_n,target_type,target,batch\n1,count,6,3", with_number(code))
+  }
+  quiet <- noisy("NULL")
+  quiet_run(quiet)
+  plan <- noisy("for (i in 1:2) warning('did not converge'); warning('check it')")
+  for (workers in 0:1) {
+    unlink(file.path(project_of(plan), "batches"), recursive = TRUE)
+    expect_no_warning(progress <- quiet_run(plan, workers = workers))
+    expect_equal(progress$warned, 3)
+    datasets <- read_batch(plan, "number_n1", 1)$datasets
+    expect_identical(datasets$warning, c(NA, "did not converge\ncheck it", NA))
+    expect_identical(datasets$error, rep(NA_character_, 3))
+    expect_equal(read_results(plan)$value, read_results(quiet)$value)
+  }
+  unlink(file.path(project_of(plan), "batches"), recursive = TRUE)
+  expect_message(
+    run_plans(plan, workers = 0, budget = 1),
+    "6 datasets; 3 with a warning, the first: did not converge\n"
+  ) |>
+    suppressMessages()
+  expect_warning(run_one(plan, "number_n1", 2), "check it") |> suppressWarnings()
+})

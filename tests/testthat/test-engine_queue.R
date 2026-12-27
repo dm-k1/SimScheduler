@@ -141,3 +141,31 @@ test_that("it says which column has missing values", {
   plan <- "arg_n,target_type,target,first,batch\n1,mcse,0.1,10,5"
   expect_match(quiet_run(fake_project(plan, code))$status, "missing .* in the column value")
 })
+
+test_that("a row with a missing label is measured too, and labels are not mixed up", {
+  results <- data.frame(
+    task = "a",
+    dataset = rep(1:50, each = 3),
+    term = rep(c("x", NA, "NA"), 50),
+    value = rep(c(0.5, 1, 10), 50) * rep(c(-1, 1), each = 3, length.out = 150)
+  )
+  now <- mcse_of_means(results, 0.1, c("term", "value"))
+  sds <- vapply(c(0.5, 1, 10), function(x) sd(rep(c(-x, x), 25)), 1)
+  expect_equal(sort(now$precision), sds / sqrt(50))
+  # "a.b" with "c", and "a" with "b.c"
+  results <- data.frame(task = "a", dataset = 1, x = c("a.b", "a"), y = c("c", "b.c"), value = 1:2)
+  expect_equal(nrow(mcse_of_means(results, 0.1, c("x", "y", "value"))), 2)
+})
+
+test_that("a run leaves the settings of the session as they were", {
+  names <- c("OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
+  withr::local_envvar(OMP_NUM_THREADS = "3", VECLIB_MAXIMUM_THREADS = NA)
+  code <- "
+    number <- function(n) Sys.getenv(c('OMP_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS'))
+    as_it_is <- function(data) list(measured = data.frame(omp = data[1], veclib = data[2]))
+  "
+  plan <- fake_project("arg_n,target_type,target,batch\n1,count,1,1", code)
+  quiet_run(plan, workers = 1)
+  expect_equal(unlist(read_results(plan)[c("omp", "veclib")], use.names = FALSE), c("3", "1"))
+  expect_identical(Sys.getenv(names, NA, names = FALSE), c("3", NA))
+})

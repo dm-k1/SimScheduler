@@ -42,3 +42,18 @@ test_that("workers find packages where this process does", {
   expect_identical(read_results(plan)$folder, .libPaths()[1])
   expect_identical(Sys.getenv("R_LIBS"), before)
 })
+
+test_that("a batch that takes too long is stopped, and the other groups are finished", {
+  plan <- fake_project(
+    "arg_n,target_type,target,batch\n1,count,2,1\n2,count,2,2",
+    with_number("if (n == 1 && dataset == 2) Sys.sleep(60)")
+  )
+  started <- Sys.time()
+  progress <- quiet_run(plan, workers = 2, max_lost = 2, max_minutes = 0.05)
+  expect_lt(as.numeric(difftime(Sys.time(), started, units = "secs")), 40)
+  expect_match(progress$status[1], "lost 2 times, now: it took more than 0.05 minutes")
+  expect_identical(progress$status[2], "done")
+  expect_equal(progress$still_needed, c(1, 0))
+  expect_error(quiet_run(plan, max_minutes = 0), "one number above 0")
+  expect_error(quiet_run(plan, max_minutes = NA), "one number above 0")
+})

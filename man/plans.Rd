@@ -125,7 +125,8 @@ more. Then it is measured again. For an MCSE, \code{\link[=datasets_needed]{data
 With \code{mcse}, a mean's MCSE is \code{sd(x) / sqrt(length(x))}, and that of a column of
 \code{TRUE} and \code{FALSE}, or 1 and 0, is \code{\link[=mcse_proportion]{mcse_proportion()}}. It is measured for every numeric column
 of \code{measured}, apart for every combination of its other columns. With \code{count}, nothing is
-measured: \code{target} is the number that is needed.
+measured: \code{target} is the number that is needed. A function \code{mcse(results, target)} in the
+study is used instead of the usual one, so give a helper another name.
 
 Stopping on the precision you measured has a small price: results that look
 precise by chance stop earlier. Take \code{first} large enough for a fair
@@ -144,6 +145,11 @@ The analysis starts at a seed of its own, made from the dataset's and the method
 The functions can also use \code{master_seed}.
 }
 
+\references{
+Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation studies to
+evaluate statistical methods. \emph{Statistics in Medicine, 38}(11), 2074-2102.
+\doi{10.1002/sim.8086}
+}
 \seealso{
 Other running:
 \code{\link[=create_plan]{create_plan()}},

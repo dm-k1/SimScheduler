@@ -43,7 +43,7 @@ run_one <- function(study, task, dataset, method = NULL) {
 #' @param method For a plan with `methods`: which of them.
 #' @returns A list with `results`, `measured` (which of its columns were in
 #'   `measured`), and `datasets`: per dataset its
-#'   seed, seconds and error (`NA`: it succeeded). `read_batch()` also gives the
+#'   seed, seconds, error (`NA`: it succeeded) and warnings (`NA`: none). `read_batch()` also gives the
 #'   `master_seed` and `seeds_made_with`, how seeds were made from it.
 #' @family results
 #' @export
