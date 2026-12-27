@@ -118,3 +118,32 @@ test_that("it checks its arguments", {
     "Not used.*no_such"
   )
 })
+
+test_that("empty results tables and numbers that are none are found, wherever they are", {
+  odd <- data.frame(a = c(1, NaN, NaN), b = c(Inf, 1, -Inf), text = "NaN")
+  expect_identical(
+    odd_in_tables(odd),
+    c("the table has NaN in `a` (2 of 3 rows)", "the table has Inf, -Inf in `b` (2 of 3 rows)")
+  )
+  expect_identical(
+    odd_in_tables(list(good = data.frame(a = 1), bias = odd[0, ], list(deep = odd["a"]))),
+    c("the table bias is empty", "the table 3$deep has NaN in `a` (2 of 3 rows)")
+  )
+  expect_identical(odd_in_tables(NULL), "the table is empty")
+  # an empty cell can be on purpose
+  expect_null(odd_in_tables(data.frame(a = c(1, NA), b = NA)))
+})
+
+test_that("a dry run and a smoke test warn about them, and are no error", {
+  table <- "summarise_study <- function(results) data.frame(n = 1:2, bias = c(0.1, 0 / 0))"
+  plan <- fake_project(code = paste0(fake_code, table))
+  good <- fake_project(name = "good")
+  expect_warning(
+    said <- says(progress <- run_plans(good, plan, mode = "smoke")),
+    "fake: the table has NaN in `bias` [(]1 of 2 rows[)]"
+  )
+  expect_identical(progress$status, rep("done", 4))
+  expect_match(said, "good: fine.*fake: no errors, but see the warning")
+  expect_warning(quiet_dry(plan, replace = list(draw = random)), "from a stand-in")
+  expect_no_warning(quiet_smoke(good))
+})

@@ -33,7 +33,8 @@
 #' fails, that the precision can be measured, that `summarise_study()` makes its tables, and
 #' that a dataset gives the same results when it is run again. The folder stays until you close
 #' R, and they say how to look at the tables in it. It is an error when a study has a problem;
-#' the other studies are tried first.
+#' the other studies are tried first. You get a warning when a results table is empty or has
+#' `NaN` or `Inf`; with so few datasets that is not always a mistake.
 #'
 #' @section When the code changes:
 #' Before anything runs, the code of each task, its arguments and the versions of

@@ -114,7 +114,8 @@ numbers mean nothing. They check that the plan and its functions fit together, t
 fails, that the precision can be measured, that \code{summarise_study()} makes its tables, and
 that a dataset gives the same results when it is run again. The folder stays until you close
 R, and they say how to look at the tables in it. It is an error when a study has a problem;
-the other studies are tried first.
+the other studies are tried first. You get a warning when a results table is empty or has
+\code{NaN} or \code{Inf}; with so few datasets that is not always a mistake.
 }
 
 \section{When the code changes}{

@@ -26,3 +26,25 @@ test_that("the report gives the time on the workers, and says what is not known 
   run$settings$workers <- 0
   expect_match(expected_in_words(run, 0.01), "^less than 0.1 more.*on 1 worker[)]")
 })
+
+test_that("an estimate goes on when the whole run is over the budget, not when it is itself", {
+  plan <- fake_project(
+    "arg_n,target_type,target,batch\n1,count,5000,2\n2,count,5000,2",
+    with_number("Sys.sleep(0.02)")
+  )
+  expect_message(
+    progress <- run_plans(plan, mode = "estimate", workers = 0, budget = 5 / 3600),
+    "This is an estimate"
+  )
+  expect_identical(progress$status, c("needs more", "needs more"))
+  expect_gt(sum(progress$core_hours_left), 5 / 3600)
+  plan <- fake_project(code = with_number("Sys.sleep(0.02)"))
+  expect_identical(quiet_run(plan, mode = "estimate", budget = 0)$status[2], "stopped")
+})
+
+test_that("an estimate says per study what is left", {
+  plans <- c(fake_project(name = "a"), fake_project(name = "b"))
+  said <- capture_messages(run_plans(plans, mode = "estimate", workers = 0, budget = 1))
+  expect_match(said, "  a: .* more expected", all = FALSE)
+  expect_match(said, "  b: .* more expected", all = FALSE)
+})

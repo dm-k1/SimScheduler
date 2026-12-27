@@ -9,6 +9,7 @@
   quick stand-ins for their slow functions, and `"smoke"` tries them with the real ones.
   `"estimate"` says how long the full run will take. These replace `dry_run()` and
   `first_round_only`.
+* `"dry"` and `"smoke"` warn about results tables that are empty or have `NaN` or `Inf`.
 * The run time that is reported is also given in hours on your workers and per task
   (`core_hours_left`), and tasks of which none has run yet are no longer counted as 0.
 * When you change a target, the next run measures again and runs only what the new target needs.
