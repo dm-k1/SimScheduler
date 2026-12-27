@@ -78,6 +78,9 @@ run_plans <- function(
     retry_failed = retry_failed,
     to_run = TRUE
   )
+  for (study in run$studies) {
+    check_seeds_made_with(study)
+  }
   names(run$studies) <- vapply(run$studies, `[[`, "", "folder")
   run$tasks <- do.call(c, unname(lapply(run$studies, `[[`, "tasks")))
   run$groups <- split(

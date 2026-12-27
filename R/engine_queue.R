@@ -311,7 +311,10 @@ take_back <- function(run, back) {
     return(invisible())
   }
 
-  save_batch(c(back$result, master_seed = run$seed), batch$file)
+  save_batch(
+    c(back$result, master_seed = run$seed, seeds_made_with = seeds_made_with),
+    batch$file
+  )
   run$tasks[[batch$task]]$datasets <- rbind(run$tasks[[batch$task]]$datasets, back$result$datasets)
   failed <- length(failed_datasets(run$tasks[[batch$task]]))
   if (failed > run$settings$max_failed && !over()) {

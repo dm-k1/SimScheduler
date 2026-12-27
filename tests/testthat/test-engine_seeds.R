@@ -1,9 +1,40 @@
 test_that("the seeds stay what they are: other ones change the results of every study", {
-  expect_equal(dataset_seeds(0, "study", "task", 1:3), c(2101939711, 1916031228, 1469334166))
-  expect_equal(analysis_seed(5, NULL, 1), 1952658053)
-  expect_equal(analysis_seed(5, "t_test", 1), 1073187719)
-  expect_equal(group_seed(0, "study", "study/task"), 1358804634)
-  expect_equal(summary_seed(0, "study"), 2123043062)
+  # when these must change, change `seeds_made_with` too
+  expect_equal(dataset_seeds(0, "study", "task", 1:3), c(949923801, 994123843, 2085040967))
+  expect_equal(analysis_seed(5, NULL, 1), 1475832874)
+  expect_equal(analysis_seed(5, "t_test", 1), 130025848)
+  expect_equal(group_seed(0, "study", "study/task"), 2077526895)
+  expect_equal(summary_seed(0, "study"), 834093816)
+})
+
+test_that("a number gives the same seed as an integer and as a double", {
+  expect_identical(dataset_seeds(1e5, "s", "t", 1e5), dataset_seeds(100000L, "s", "t", 100000L))
+})
+
+test_that("names that look alike do not share seeds", {
+  # these two had 42 and 222 repeated seeds with digest2int(); by chance there are 0 or 1
+  repeats <- function(...) sum(duplicated(dataset_seeds(..., 1:20000)))
+  expect_lt(repeats(20, "study", "task_n10"), 5)
+  expect_lt(repeats(147, "study", "coverage_n100"), 5)
+})
+
+test_that("batches with seeds that were made in another way are read, but not continued", {
+  plan <- fake_project()
+  quiet_run(plan)
+  results <- read_results(plan)
+  folder <- file.path(project_of(plan), "batches")
+  for (file in list.files(folder, "^batch_", recursive = TRUE, full.names = TRUE)) {
+    batch <- readRDS(file)
+    expect_identical(batch$seeds_made_with, "md5")
+    saveRDS(batch[names(batch) != "seeds_made_with"], file)
+  }
+  before <- snapshot(plan)
+  expect_error(quiet_run(plan), "older SimScheduler")
+  expect_error(run_one(plan, "number_n1", 1), "older SimScheduler")
+  expect_error(rerun_batch(plan, "number_n1", 1), "older SimScheduler")
+  expect_identical(read_results(plan), results)
+  expect_s3_class(summarise_plan(plan), "data.frame")
+  expect_identical(snapshot(plan), before)
 })
 
 test_that("a seed gives the same numbers with other generators, and leaves the random state", {

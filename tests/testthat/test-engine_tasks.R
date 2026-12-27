@@ -134,11 +134,12 @@ test_that("the next round starts when one method is back, and the results stay t
     code <- sub("first = data[1]", "started, ended = as.numeric(Sys.time())", code, fixed = TRUE)
     sub("median(x) +", sprintf("{ Sys.sleep(%s); median(x) } +", seconds), code, fixed = TRUE)
   }
-  plan_file <- sub("mcse,0.1,10,5", "mcse,0.1,15,5", compare_plan)
+  plan_file <- sub("mcse,0.1,10,5", "mcse,0.05,15,5", compare_plan)
   plan <- compare(with_time(0.1), plan_file)
   progress <- quiet_run(plan, workers = 2)
   expect_identical(progress$status, c("done", "done"))
   results <- read_results(plan)
+  expect_gt(max(results$dataset), 15) # there was a second round
   first_round <- results$dataset <= 15
   early <- min(results$started[!first_round & results$method == "mean"])
   expect_lt(early, max(results$ended[first_round & results$method != "mean"]))

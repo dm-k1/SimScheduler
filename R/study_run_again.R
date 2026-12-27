@@ -18,6 +18,7 @@
 #' one$results
 run_one <- function(study, task, dataset, method = NULL) {
   opened <- open_study(plan_file_of(study))
+  check_seeds_made_with(opened)
   seed <- dataset_seeds(opened$seed, opened$name, task, dataset)
   each <- lapply(find_tasks(opened, task, method), function(task) {
     one <- run_dataset(task$fns, task$arguments, dataset, seed)
@@ -43,7 +44,7 @@ run_one <- function(study, task, dataset, method = NULL) {
 #' @returns A list with `results`, `measured` (which of its columns were in
 #'   `measured`), and `datasets`: per dataset its
 #'   seed, seconds and error (`NA`: it succeeded). `read_batch()` also gives the
-#'   `master_seed`.
+#'   `master_seed` and `seeds_made_with`, how seeds were made from it.
 #' @family results
 #' @export
 #' @examples
@@ -60,6 +61,7 @@ read_batch <- function(study, task, number, method = NULL) {
 #' @export
 rerun_batch <- function(study, task, number, method = NULL) {
   opened <- open_study(plan_file_of(study))
+  check_seeds_made_with(opened)
   datasets <- read_batch(study, task, number, method)$datasets
   task <- find_task(opened, task, method)
   run_batch(task$fns, task$arguments, datasets$dataset, datasets$seed)
