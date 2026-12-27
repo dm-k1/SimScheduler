@@ -67,10 +67,7 @@ run_plans <- function(
   first_round_only = FALSE,
   log_folder = NULL
 ) {
-  whole <- is.numeric(seed) && length(seed) == 1 && (seed %% 1 == 0) %in% TRUE
-  if (!whole || abs(seed) > .Machine$integer.max) {
-    stop("`seed` must be one whole number, at most ", .Machine$integer.max, call. = FALSE)
-  }
+  check_master_seed(seed)
   plan_files <- plan_files_of(list(...), study)
   run <- new.env()
   run$seed <- seed
@@ -81,6 +78,9 @@ run_plans <- function(
     retry_failed = retry_failed,
     to_run = TRUE
   )
+  for (study in run$studies) {
+    check_seeds_made_with(study)
+  }
   names(run$studies) <- vapply(run$studies, `[[`, "", "folder")
   run$tasks <- do.call(c, unname(lapply(run$studies, `[[`, "tasks")))
   run$groups <- split(

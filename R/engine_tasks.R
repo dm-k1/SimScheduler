@@ -5,8 +5,8 @@
 ##    asked_for.csv         how many datasets each task has been given so far, and for which
 ##                          target
 ##    <task>/task.rds       what cached() compares the code and arguments with
-##    <task>/batch_001.rds  list(results, measured, datasets, master_seed): `measured` are
-##                          the names of the columns to measure, `datasets` has per
+##    <task>/batch_001.rds  list(results, measured, datasets, master_seed, seeds_made_with):
+##                          `measured` are the names of the columns to measure, `datasets` has per
 ##                          dataset its seed, seconds and error (NA: it succeeded)
 ##
 ##  A row of the plan with `methods` is a task per method, each with its own folder:
@@ -28,7 +28,8 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE, to_run = FA
   project <- dirname(dirname(plan_file))
   folder <- file.path(project, "batches", name)
   plan <- read_plan(plan_file)
-  saved <- saved_seed(folder)
+  first <- first_saved_batch(folder)
+  saved <- first$master_seed
   seed <- seed %||% saved %||% 0
   if (!is.null(saved) && saved != seed) {
     stop(
@@ -83,6 +84,7 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE, to_run = FA
     name = name,
     plan_file = plan_file,
     seed = seed,
+    old_seeds = !is.null(first) && !identical(first$seeds_made_with, seeds_made_with),
     folder = folder,
     functions = functions,
     tasks = tasks,
@@ -91,10 +93,10 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE, to_run = FA
   )
 }
 
-## The master seed of a study's saved batches (NULL: there are none)
-saved_seed <- function(folder) {
+## One of a study's saved batches, for what they all share (NULL: there are none)
+first_saved_batch <- function(folder) {
   files <- list.files(folder, "^batch_[0-9]+[.]rds$", recursive = TRUE, full.names = TRUE)
-  if (length(files) > 0) readRDS(files[1])$master_seed
+  if (length(files) > 0) readRDS(files[1])
 }
 
 ## asked_for.csv as a table, without rows when there is none. A file from before the target

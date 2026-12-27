@@ -23,7 +23,7 @@ folder around it, or else its plan file.}
 A list with \code{results}, \code{measured} (which of its columns were in
 \code{measured}), and \code{datasets}: per dataset its
 seed, seconds and error (\code{NA}: it succeeded). \code{read_batch()} also gives the
-\code{master_seed}.
+\code{master_seed} and \code{seeds_made_with}, how seeds were made from it.
 }
 \description{
 \code{read_batch()} gives a batch as it was saved. \code{rerun_batch()} runs the same

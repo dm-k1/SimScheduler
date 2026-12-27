@@ -159,7 +159,7 @@ measure <- function(run, tasks) {
   results <- dplyr::bind_rows(lapply(tasks, results_of_task, run$tasks))
   own <- study$functions[[name]]
   now <- if (is.function(own)) {
-    withr::with_seed(seeds_of(run$seed, study$name, tasks[[1]]$group, 0), own(results, target))
+    from_seed(group_seed(run$seed, study$name, tasks[[1]]$group), own(results, target))
   } else {
     mcse_of_means(results, target, unique(unlist(lapply(tasks, measured_columns))))
   }
@@ -282,7 +282,7 @@ batches_of <- function(run, id, datasets) {
           fns = task$fns,
           arguments = task$arguments,
           datasets = datasets,
-          seeds = seeds_of(run$seed, task$study, task$name, datasets)
+          seeds = dataset_seeds(run$seed, task$study, task$name, datasets)
         )
       )
     },
@@ -311,7 +311,10 @@ take_back <- function(run, back) {
     return(invisible())
   }
 
-  save_batch(c(back$result, master_seed = run$seed), batch$file)
+  save_batch(
+    c(back$result, master_seed = run$seed, seeds_made_with = seeds_made_with),
+    batch$file
+  )
   run$tasks[[batch$task]]$datasets <- rbind(run$tasks[[batch$task]]$datasets, back$result$datasets)
   failed <- length(failed_datasets(run$tasks[[batch$task]]))
   if (failed > run$settings$max_failed && !over()) {
