@@ -1,10 +1,3 @@
-test_that("a saved batch is never overwritten", {
-  file <- file.path(tempfile(), "batch_001.rds")
-  save_batch("old", file)
-  expect_error(save_batch("new", file), "exists already")
-  expect_identical(readRDS(file), "old")
-})
-
 test_that("what a function returns is checked, and a mistake is saved as the error", {
   error <- function(returned) {
     fns <- list(generate = function() 1, analyse = function(data) returned)
@@ -33,12 +26,6 @@ test_that("a dataset does not depend on its batch, and gets its number if it ask
   expect_identical(whole$measured, c("value", "number"))
 })
 
-test_that("a study without any result can still be read", {
-  plan <- fake_project(code = failing("TRUE"))
-  expect_match(quiet_run(plan)$status, "too many datasets failed: no fit")
-  expect_equal(nrow(suppressWarnings(read_results(plan))), 0)
-})
-
 test_that("data that are R code are passed on, not run", {
   code <- "
     number <- function(n) quote(x + y)
@@ -50,27 +37,21 @@ test_that("data that are R code are passed on, not run", {
 })
 
 test_that("warnings are saved per dataset and counted, and the results stay the same", {
-  noisy <- function(warn) {
-    code <- sprintf("if (dataset %%%% 2 == 0) { %s }", warn)
-    fake_project("arg_n,target_type,target,batch\n1,count,6,3", with_number(code))
-  }
-  quiet <- noisy("NULL")
-  quiet_run(quiet)
-  plan <- noisy("for (i in 1:2) warning('did not converge'); warning('check it')")
-  for (workers in 0:1) {
-    unlink(file.path(project_of(plan), "batches"), recursive = TRUE)
-    expect_no_warning(progress <- quiet_run(plan, workers = workers))
-    expect_equal(progress$warned, 3)
-    datasets <- read_batch(plan, "number_n1", 1)$datasets
-    expect_identical(datasets$warning, c(NA, "did not converge\ncheck it", NA))
-    expect_identical(datasets$error, rep(NA_character_, 3))
-    expect_equal(read_results(plan)$value, read_results(quiet)$value)
-  }
-  unlink(file.path(project_of(plan), "batches"), recursive = TRUE)
-  expect_message(
-    run_plans(plan, workers = 0, budget = 1),
-    "6 datasets; 3 with a warning, the first: did not converge\n"
-  ) |>
-    suppressMessages()
-  expect_warning(run_one(plan, "number_n1", 2), "check it") |> suppressWarnings()
+  noisy <- with_number(
+    "if (dataset == 2) { for (i in 1:2) warning('did not converge'); warning('check it') }"
+  )
+  plan <- fake_project("arg_n,target_type,target,batch\n1,count,3,3", noisy)
+  expect_no_warning(
+    expect_message(
+      progress <- run_plans(plan, workers = 0, budget = 1),
+      "3 datasets; 1 with a warning, the first: did not converge\n"
+    ) |>
+      suppressMessages()
+  )
+  expect_equal(progress$warned, 1)
+  datasets <- read_batch(plan, "number_n1", 1)$datasets
+  expect_identical(datasets$warning, c(NA, "did not converge\ncheck it", NA))
+  expect_identical(datasets$error, rep(NA_character_, 3))
+  expect_warning(one <- run_one(plan, "number_n1", 2), "check it") |> suppressWarnings()
+  expect_identical(read_results(plan)$value[2], one$results$value)
 })

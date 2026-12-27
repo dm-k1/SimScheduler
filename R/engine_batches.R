@@ -1,5 +1,5 @@
 ## =====================================================================
-##  One batch: running its datasets, and its file
+##  Running the datasets of one batch
 ## =====================================================================
 
 ## ---- Running datasets --------------------------------------------------------------------
@@ -95,33 +95,4 @@ results_in <- function(one) {
     stop("`measured` and `other` have a column with the same name", call. = FALSE)
   }
   results
-}
-
-
-## ---- Files -------------------------------------------------------------------------------
-
-batch_file <- function(folder, number) file.path(folder, sprintf("batch_%03d.rds", number))
-
-batch_files <- function(folder) list.files(folder, "^batch_[0-9]+[.]rds$", full.names = TRUE)
-
-## The files of new batches: the smallest numbers that are not there, and not `promised` to a
-## batch that is still to come
-free_files <- function(folder, how_many, promised) {
-  taken <- c(batch_files(folder), promised)
-  utils::head(setdiff(batch_file(folder, seq_len(length(taken) + how_many)), taken), how_many)
-}
-
-save_batch <- function(batch, file) {
-  if (file.exists(file)) {
-    stop(file, " exists already: is another run using this study?")
-  }
-  write_whole(file, function(partial) saveRDS(batch, partial))
-}
-
-## Write under another name, then rename: a run that stops leaves no half files
-write_whole <- function(file, write) {
-  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
-  partial <- tempfile(tmpdir = dirname(file), fileext = ".partial")
-  write(partial)
-  if (!file.rename(partial, file)) stop("Could not write ", file)
 }

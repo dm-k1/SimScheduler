@@ -1,13 +1,5 @@
 ## =====================================================================
-##  Tasks and their batches
-##
-##  <project>/batches/<study>/
-##    asked_for.csv         how many datasets each task has been given so far, and for which
-##                          target
-##    <task>/task.rds       what cached() compares the code and arguments with
-##    <task>/batch_001.rds  list(results, measured, datasets, master_seed, seeds_made_with):
-##                          `measured` are the names of the columns to measure, `datasets` has per
-##                          dataset its seed, seconds, error (NA: it succeeded) and warning
+##  Tasks: what each has and what it still needs
 ##
 ##  A row of the plan with `methods` is a task per method, each with its own folder:
 ##  <task>/<method>/. They have the same datasets, because a dataset's seed is made from the
@@ -29,7 +21,24 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE, to_run = FA
   folder <- file.path(project, "batches", name)
   plan <- read_plan(plan_file)
   first <- first_saved_batch(folder)
-  saved <- first$master_seed
+  seed <- same_master_seed(seed, first$master_seed, folder)
+  functions <- load_study(plan_file, seed)
+  plan <- with_methods(plan, functions)
+  list(
+    name = name,
+    plan_file = plan_file,
+    seed = seed,
+    old_seeds = !is.null(first) && !identical(first$seeds_made_with, seeds_made_with),
+    folder = folder,
+    functions = functions,
+    tasks = tasks_of(plan, functions, folder, retry_failed, to_run),
+    progress_file = file.path(project, "progress", paste0(name, ".csv")),
+    results_file = file.path(project, "results", "per_dataset", paste0(name, ".csv"))
+  )
+}
+
+## The master seed to use: batches of two master seeds are not mixed
+same_master_seed <- function(seed, saved, folder) {
   seed <- seed %||% saved %||% 0
   if (!is.null(saved) && saved != seed) {
     stop(
@@ -42,80 +51,56 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE, to_run = FA
       call. = FALSE
     )
   }
-  asked <- read_asked_for(folder)
+  seed
+}
 
-  functions <- load_study(plan_file, seed)
-  plan <- with_methods(plan, functions)
+## Every task of a study, by its name. `plan`: with a row per method
+tasks_of <- function(plan, functions, folder, retry_failed, to_run) {
+  asked <- read_asked_for(folder)
   tasks <- lapply(seq_len(nrow(plan)), function(i) {
-    row <- plan[i, ]
-    started <- length(batch_files(file.path(folder, row$id))) > 0
-    before <- asked[match(row$id, asked$task), ]
-    counts <- row$target_type != "count" && started && !(to_run && other_target(before, row))
-    group <- if (is.na(row$measured_together)) row$task else row$measured_together
-    task <- list(
-      name = row$task,
-      id = row$id,
-      study = name,
-      study_folder = folder,
-      folder = file.path(folder, row$id),
-      same_datasets = paste0(name, "/", plan$id[plan$task == row$task]),
-      row = row,
-      fns = functions_of(row, functions),
-      arguments = arguments_of(plan, i),
-      group = paste0(name, "/", group),
-      batch = row$batch,
-      wanted = max(
-        if (row$target_type == "count") row$target else row$first,
-        if (counts) before$datasets,
-        na.rm = TRUE
-      )
-    )
+    task <- task_of(plan, i, functions, folder)
     task$datasets <- datasets_so_far(task$folder, retry_failed)
+    task$wanted <- wanted_so_far(task, asked[match(task$id, asked$task), ], to_run)
     task
   })
-  names(tasks) <- paste0(name, "/", plan$id)
+  names(tasks) <- paste0(basename(folder), "/", plan$id)
   # a method that is new gets as many datasets as the others have
   wanted <- vapply(tasks, `[[`, 1, "wanted")
-  tasks <- lapply(tasks, function(task) {
+  lapply(tasks, function(task) {
     task$wanted <- task$round <- max(wanted[task$same_datasets])
     task
   })
+}
+
+## What a row of the plan says about a task
+task_of <- function(plan, i, functions, folder) {
+  row <- plan[i, ]
+  study <- basename(folder)
+  group <- if (is.na(row$measured_together)) row$task else row$measured_together
   list(
-    name = name,
-    plan_file = plan_file,
-    seed = seed,
-    old_seeds = !is.null(first) && !identical(first$seeds_made_with, seeds_made_with),
-    folder = folder,
-    functions = functions,
-    tasks = tasks,
-    progress_file = file.path(project, "progress", paste0(name, ".csv")),
-    results_file = file.path(project, "results", "per_dataset", paste0(name, ".csv"))
+    name = row$task,
+    id = row$id,
+    study = study,
+    study_folder = folder,
+    folder = file.path(folder, row$id),
+    same_datasets = paste0(study, "/", plan$id[plan$task == row$task]),
+    row = row,
+    fns = functions_of(row, functions),
+    arguments = arguments_of(plan, i),
+    group = paste0(study, "/", group),
+    batch = row$batch
   )
 }
 
-## One of a study's saved batches, for what they all share (NULL: there are none)
-first_saved_batch <- function(folder) {
-  files <- list.files(folder, "^batch_[0-9]+[.]rds$", recursive = TRUE, full.names = TRUE)
-  if (length(files) > 0) readRDS(files[1])
-}
-
-## asked_for.csv as a table, without rows when there is none. A file from before the target
-## was saved in it has NA there
-read_asked_for <- function(folder) {
-  file <- file.path(folder, "asked_for.csv")
-  asked <- data.frame(
-    task = character(),
-    datasets = numeric(),
-    target_type = character(),
-    target = numeric()
-  )
-  if (file.exists(file)) {
-    asked <- dplyr::bind_rows(
-      asked,
-      utils::read.csv(file, colClasses = c(task = "character", datasets = "numeric"))
-    )
+## How many datasets a task gets for now: what the plan says, or what it was `asked` for before
+wanted_so_far <- function(task, asked, to_run) {
+  row <- task$row
+  if (row$target_type == "count") {
+    return(row$target)
   }
-  asked
+  started <- length(batch_files(task$folder)) > 0
+  counts <- started && !(to_run && other_target(asked, row))
+  max(row$first, if (counts) asked$datasets, na.rm = TRUE)
 }
 
 ## Was a task given its datasets for another target than the one in the plan now?
@@ -162,7 +147,7 @@ datasets_so_far <- function(folder, retry_failed) {
       error = character(),
       warning = character()
     ),
-    lapply(batch_files(folder), function(file) readRDS(file)$datasets)
+    from_batches(folder, "datasets")
   )
   datasets <- datasets[order(datasets$dataset, !is.na(datasets$error)), ]
   datasets <- datasets[!duplicated(datasets$dataset), ]
@@ -200,9 +185,7 @@ results_of <- function(opened) {
 ## A task's results: the rows of its datasets, with its arguments and labels, its target and
 ## its name
 results_of_task <- function(task, tasks) {
-  results <- dplyr::bind_rows(lapply(batch_files(task$folder), function(file) {
-    readRDS(file)$results
-  }))
+  results <- dplyr::bind_rows(from_batches(task$folder, "results"))
   if (nrow(results) == 0) {
     return(NULL)
   }
@@ -215,5 +198,5 @@ results_of_task <- function(task, tasks) {
 
 ## The names of the columns its function gave as `measured`
 measured_columns <- function(task) {
-  unique(unlist(lapply(batch_files(task$folder), function(file) readRDS(file)$measured)))
+  unique(unlist(from_batches(task$folder, "measured")))
 }
