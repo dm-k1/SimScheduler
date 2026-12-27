@@ -1,8 +1,8 @@
 ## =====================================================================
 ##  The modes of run_plans()
 ##
-##    full       a run until everything is precise enough: run_start.R
-##    estimate   the same run, that stops after the first round: run_estimate.R
+##    full       a run until everything is precise enough: run_scheduler.R
+##    estimate   the same run, that stops after the first round: run_estimate_time.R
 ##    smoke      a run of a small copy of each plan in a temporary folder, and then its results
 ##               tables: below
 ##    dry        the same, with stand-ins for the slow functions: below
