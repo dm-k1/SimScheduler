@@ -5,7 +5,7 @@
 #' together (most often one). With `methods` in the plan, every method is a task of
 #' its own, and those of a row are always measured together. When the last batch of a group is back, its
 #' precision is measured. If that is not enough, the datasets it still lacks
-#' join the end of the queue. No group waits for another.
+#' join the queue, where the longest batch goes first. No group waits for another.
 #'
 #' When you change a target, the next run measures again from `first` datasets on. It uses the
 #' saved batches, so nothing runs twice.

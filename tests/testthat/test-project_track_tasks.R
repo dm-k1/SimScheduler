@@ -119,8 +119,7 @@ test_that("the next round starts when one method is back, and the results stay t
   results <- read_results(plan)
   expect_gt(max(results$dataset), 15) # there was a second round
   first_round <- results$dataset <= 15
-  early <- min(results$started[!first_round & results$method == "mean"])
-  expect_lt(early, max(results$ended[first_round & results$method != "mean"]))
+  expect_lt(min(results$started[!first_round]), max(results$ended[first_round]))
 
   one_by_one <- compare(with_time(0), plan_file)
   expect_equal(quiet_run(one_by_one)$asked_for, progress$asked_for)
@@ -170,9 +169,10 @@ test_that("the data and the analysis each get their own arguments", {
 })
 
 test_that("datasets that were asked for early do not run when they are not needed", {
-  # per method 0.1, which is not enough; with both 0.05
+  # per method 0.1, which is not enough; with both 0.05. The first method takes longest, but its
+  # early batch waits for the last one of the second method
   code <- paste(
-    compare_code,
+    sub("mean(x)", "{ Sys.sleep(0.02); mean(x) }", compare_code, fixed = TRUE),
     "pooled <- function(results, target) {
       data.frame(precision = 1 / nrow(results), target, needed = 15)
     }"

@@ -23,6 +23,7 @@
 * Warnings of a study's functions are saved per dataset, and `run_plans()` counts them.
 * `max_minutes` in `run_plans()` stops a batch that takes too long.
 * A missing label in `measured` is measured like any other. Before, its rows were left out.
+* Of the batches that wait, the one that is expected to take longest starts first.
 * A run leaves the settings for threads in your session as they were.
 * A study with a helper called `mcse()` that is not a target function gives a clear error.
 * `run_plans()` refuses wrong settings, such as `workers = 1.5`, and misspelled arguments.

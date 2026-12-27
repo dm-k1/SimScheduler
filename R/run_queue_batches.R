@@ -23,8 +23,9 @@ work <- function(run) {
       run$queue <- list()
     }
     while (length(run$queue) > 0 && length(run$running) < pool$size) {
-      batch <- run$queue[[1]]
-      run$queue <- run$queue[-1]
+      first <- first_to_start(run)
+      batch <- run$queue[[first]]
+      run$queue <- run$queue[-first]
       run$running[[batch$id]] <- batch
       pool$start(batch)
     }
@@ -46,6 +47,25 @@ work <- function(run) {
       if (run$status[[group]]$state == "running") run$status[[group]]$state <- "stopped"
     }
   }
+}
+
+## Which waiting batch starts now: the longest, so that no long one is left when the others are
+## done. Of equal ones the first in the queue. What a group asked for early may turn out not to be
+## needed, so it waits until the group's batches of this round have started
+first_to_start <- function(run) {
+  seconds <- expected_seconds(run, run$queue)
+  group <- vapply(run$queue, `[[`, "", "group")
+  early <- vapply(run$queue, asked_early, NA, run = run)
+  seconds[early & group %in% group[!early]] <- -1
+  which.max(seconds)
+}
+
+asked_early <- function(batch, run) {
+  if (is.null(run$status[[batch$group]]$measured_early)) {
+    return(FALSE)
+  }
+  this_round <- datasets_missing(in_this_round(run$tasks[[batch$task]]), run$tasks)
+  !any(batch$work$datasets %in% this_round)
 }
 
 ## The settings for linear algebra on one thread: a thread per core in every worker overloads the
