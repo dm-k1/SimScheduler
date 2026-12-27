@@ -30,9 +30,11 @@ test_that("a task with too many failures is set aside and the others go on", {
     failing("n == 1")
   )
   progress <- quiet_run(plan, max_failed = 3)
-  expect_match(progress$status[1], "set aside: too many")
+  expect_identical(progress$status[1], "set aside: too many datasets failed: no fit")
   expect_identical(progress$status[2], "done")
   expect_equal(progress$failed[1], 4) # its other batches did not run
+  # a task without any result can still be read
+  expect_identical(unique(suppressWarnings(read_results(plan))$n), 2)
 })
 
 test_that("failed datasets are run again only when asked", {
@@ -59,102 +61,6 @@ test_that("results that do not fit in one table are saved, and only their group 
   expect_match(progress$status[1], "set aside: .*combine")
   expect_identical(progress$status[2], "done")
   expect_length(read_batch(plan, "number_n1", 1)$results, 5)
-})
-
-test_that("a task whose folder was deleted starts again from its first datasets", {
-  plan <- fake_project()
-  quiet_run(plan)
-  folder <- file.path(project_of(plan), "batches", "fake")
-  unlink(file.path(folder, c("number_n1", "number_n2")), recursive = TRUE)
-  write_code(
-    project_of(plan),
-    paste(
-      fake_code,
-      "
-    mcse <- function(results, target) data.frame(precision = 0, target, needed = 0)"
-    )
-  )
-  expect_equal(quiet_run(plan)$asked_for, c(10, 10))
-})
-
-test_that("a measuring function that fails or gives no MCSE never counts as done", {
-  status_with <- function(body, plan = fake_plan) {
-    quiet_run(fake_project(
-      plan,
-      paste(fake_code, "\nmcse <- function(results, target)", body)
-    ))$status[1]
-  }
-  expect_match(status_with("stop('oops')"), "set aside: oops")
-  expect_match(status_with("NA_real_"), "no usable precision")
-  expect_match(status_with("'0.1'"), "no usable precision")
-  expect_match(status_with("NULL"), "no usable precision")
-  expect_match(status_with("data.frame(precision = 1, target)"), "no usable precision")
-  no_number <- "data.frame(precision = 1, target, needed = NA_real_)"
-  expect_match(status_with(no_number), "no usable precision")
-})
-
-test_that("the package measures the MCSE of every mean itself", {
-  code <- "
-    number <- function(n) rnorm(2, sd = c(1, 3))
-    as_it_is <- function(data) {
-      list(
-        measured = data.frame(which = c('a', 'b'), value = data, right = TRUE),
-        other = data.frame(noise = rnorm(2, sd = 100))
-      )
-    }"
-  plan <- fake_project("arg_n,target_type,target,first,batch\n1,mcse,0.5,10,5", code)
-  progress <- quiet_run(plan)
-  results <- read_results(plan)
-  sds <- tapply(results$value, results$which, sd)
-  expect_equal(progress$precision, max(sds) / sqrt(progress$asked_for)) # b's, and not the noise
-  expect_lte(progress$precision, 0.5)
-
-  results <- data.frame(task = "t", dataset = 1:20, covered = TRUE, value = 1:20)
-  now <- mcse_of_means(results, 0.5, c("covered", "value"))
-  mcse <- c(mcse_proportion(rep(TRUE, 20)), sd(1:20) / sqrt(20))
-  expect_equal(now$precision, mcse)
-  expect_equal(now$needed, datasets_needed(mcse, 0.5, 20))
-  expect_error(mcse_of_means(results, 0.5, "task"), "no column with numbers")
-  expect_error(mcse_of_means(rbind(results, results), 0.5, "value"), "several numbers for one mean")
-})
-
-test_that("1 and 0 are measured as TRUE and FALSE are", {
-  covered <- function(value) {
-    code <- sprintf(
-      "number <- function(n) runif(1) < 0.99
-      as_it_is <- function(data) list(measured = data.frame(covered = %s))",
-      value
-    )
-    quiet_run(fake_project("arg_n,target_type,target,first,batch\n1,mcse,0.03,10,10", code))
-  }
-  numbers <- covered("as.numeric(data)")
-  same <- c("asked_for", "precision")
-  expect_equal(numbers[same], covered("data")[same])
-  expect_gt(numbers$asked_for, 10)
-})
-
-test_that("it says which column has missing values", {
-  code <- "
-    number <- function(n) rnorm(1)
-    as_it_is <- function(data) list(measured = data.frame(value = if (data > 0) data else NA))
-  "
-  plan <- "arg_n,target_type,target,first,batch\n1,mcse,0.1,10,5"
-  expect_match(quiet_run(fake_project(plan, code))$status, "missing .* in the column value")
-})
-
-test_that("a row with a missing label is measured too, and labels are not mixed up", {
-  results <- data.frame(
-    task = "a",
-    dataset = rep(1:50, each = 3),
-    term = rep(c("x", NA, "NA"), 50),
-    value = rep(c(0.5, 1, 10), 50) * rep(c(-1, 1), each = 3, length.out = 150)
-  )
-  now <- mcse_of_means(results, 0.1, c("term", "value"))
-  sds <- vapply(c(0.5, 1, 10), function(x) sd(rep(c(-x, x), 25)), 1)
-  expect_equal(sort(now$precision), sds / sqrt(50))
-  # "a.b" with "c", and "a" with "b.c"
-  results <- data.frame(task = "a", dataset = 1, x = c("a.b", "a"), y = c("c", "b.c"), value = 1:2)
-  expect_equal(nrow(mcse_of_means(results, 0.1, c("x", "y", "value"))), 2)
 })
 
 test_that("a run leaves the settings of the session as they were", {

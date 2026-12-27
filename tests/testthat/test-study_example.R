@@ -13,6 +13,7 @@ test_that("the example study runs until its targets, and gives known coverage", 
 test_that("a study can be named from its project folder and from the folder around it", {
   plan <- example_study(file.path(tempfile(), "project"))
   project <- dirname(dirname(plan))
+  dir.create(file.path(project, "t_interval")) # not taken for the study
   same <- run_one(plan, "sample_of_normal_n10", 1)
   for (folder in c(project, dirname(project))) {
     withr::with_dir(

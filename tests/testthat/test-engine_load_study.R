@@ -31,6 +31,7 @@ test_that("a plan with a mistake is refused", {
   refused(paste0(start, "1,mcse,0.1,1"), "whole numbers") # no `first`
   refused("arg_n,target_type,target,first,batch\n1,count,5,5,1", "`first` must be blank")
   refused("arg_n,target_type,target,first,batch\n1,mcsse,1,1,1", "needs a function mcsse")
+  refused("arg_n,target_type,target,first,batch\n1,mcse,1,1,1", "`first` must be 2 or more")
   refused(paste0("generate,", start, "numbr,1,count,1,1"), "needs a function numbr")
   refused(paste0("generate,", start, ",1,count,1,1"), "blank")
   refused(paste0("label_task,", start, "1,1,count,1,1"), "called `task`")
@@ -56,6 +57,11 @@ test_that("a target function must take the results and the target", {
   code <- paste(fake_code, "\nown <- function(results) 0")
   plan <- "arg_n,target_type,target,first,batch\n1,own,1,2,1"
   expect_error(open_study(fake_project(plan, code)), "own\\(\\) must take \\(results, target\\)")
+  # a helper that is called mcse() is a mistake only when the plan has that target
+  helper <- paste(fake_code, "mcse <- function(x) sd(x) / sqrt(length(x))")
+  expect_error(open_study(fake_project(code = helper)), "give your function another name")
+  count <- "arg_n,target_type,target,batch\n1,count,2,2"
+  expect_length(open_study(fake_project(count, helper))$tasks, 1)
 })
 
 test_that("TRUE and FALSE are passed as such", {
@@ -84,18 +90,6 @@ test_that("a group cannot have the name of a task outside it", {
   )
   own <- fake_project(paste0(start, "1,count,1,1,number_n2\n2,count,1,1,number_n2"))
   expect_length(open_study(own)$tasks, 2)
-})
-
-test_that("an mcse needs two datasets before it can be measured", {
-  plan <- "arg_n,target_type,target,first,batch\n1,mcse,1,1,1"
-  expect_error(open_study(fake_project(plan)), "`first` must be 2 or more")
-})
-
-test_that("a helper called mcse() is not taken for a target function", {
-  code <- paste(fake_code, "mcse <- function(x) sd(x) / sqrt(length(x))")
-  expect_error(quiet_run(fake_project(code = code)), "give your function another name")
-  count <- "arg_n,target_type,target,batch\n1,count,2,2"
-  expect_identical(quiet_run(fake_project(count, code))$status, "done")
 })
 
 test_that("numbers in a task's name are complete, and names that differ in capitals are refused", {

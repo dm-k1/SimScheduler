@@ -60,3 +60,16 @@ test_that("a target function and summarise_study() do not depend on RNGkind()", 
   withr::local_seed(1, .rng_kind = "L'Ecuyer-CMRG")
   expect_identical(both(), usual)
 })
+
+test_that("the master seed is one that R can use, and that of the saved batches", {
+  expect_error(check_master_seed(1.5), "whole number")
+  expect_error(check_master_seed(3e9), "at most 2147483647")
+  expect_error(check_master_seed(-3e9), "at most 2147483647")
+  expect_equal(same_master_seed(NULL, NULL, "folder"), 0)
+  expect_equal(same_master_seed(NULL, 3, "folder"), 3)
+  plan <- fake_project()
+  quiet_run(plan, seed = 1, first_round_only = TRUE)
+  before <- snapshot(plan)
+  expect_error(quiet_run(plan, seed = 2), "master seed 1, not 2")
+  expect_identical(snapshot(plan), before)
+})

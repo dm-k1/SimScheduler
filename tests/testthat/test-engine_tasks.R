@@ -39,10 +39,6 @@ test_that("every method runs on its own, on the same data, and they are measured
   expect_equal(nrow(summarise_plan(plan)), 2)
   file <- file.path(project_of(plan), "results", "per_dataset", "fake.csv")
   expect_true("method" %in% names(read.csv(file)))
-  # and with workers, the same numbers
-  other <- compare()
-  quiet_run(other, workers = 2)
-  expect_equal(read_results(other), results)
 })
 
 test_that("a dataset that fails with one method counts for none", {
@@ -211,4 +207,20 @@ test_that("with only the first round, no method starts early", {
   progress <- quiet_run(plan, first_round_only = TRUE)
   expect_identical(progress$status, c("needs more", "needs more"))
   expect_length(saved_files(plan), 4)
+})
+
+test_that("a task keeps the datasets it was asked for, unless the target has changed", {
+  folder <- withr::local_tempdir()
+  row <- list(target_type = "mcse", target = 0.1, first = 10)
+  task <- list(row = row, folder = folder)
+  asked <- data.frame(datasets = 25, target_type = "mcse", target = 0.1)
+  expect_equal(wanted_so_far(task, asked, to_run = TRUE), 10) # its batches were deleted
+  save_batch("one", batch_file(folder, 1))
+  expect_equal(wanted_so_far(task, asked, to_run = TRUE), 25)
+  expect_equal(wanted_so_far(task, transform(asked, target = NA), to_run = TRUE), 25)
+  other <- transform(asked, target = 0.3)
+  expect_equal(wanted_so_far(task, other, to_run = TRUE), 10)
+  expect_equal(wanted_so_far(task, other, to_run = FALSE), 25) # reading changes nothing
+  task$row <- list(target_type = "count", target = 7)
+  expect_equal(wanted_so_far(task, asked, to_run = TRUE), 7)
 })

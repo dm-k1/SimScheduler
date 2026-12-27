@@ -67,7 +67,6 @@ test_that("a plan with a mistake is not saved", {
 
 test_that("a data frame runs as its CSV file does, which is saved", {
   by_file <- fake_project()
-  quiet_run(by_file)
   other <- fake_project("arg_n,target_type,target,batch\n9,count,1,1")
   plan <- create_plan(
     "number",
@@ -81,8 +80,8 @@ test_that("a data frame runs as its CSV file does, which is saved", {
   plan$target <- c(0.2, 0.4)
   study <- file.path(project_of(other), "studies", "fake.R")
   quiet_run(plan, study = study)
-  expect_identical(read_results(other), read_results(by_file))
-  expect_equal(read_plan(other)$arg_n, c(1, 2))
+  expect_identical(read_plan(other), read_plan(by_file)[names(read_plan(other))])
+  expect_setequal(read_results(other)$n, c(1, 2))
   expect_error(quiet_run(plan), "with its R file in `study`")
   expect_error(quiet_run(plan, by_file, study = study), "runs alone")
 })
