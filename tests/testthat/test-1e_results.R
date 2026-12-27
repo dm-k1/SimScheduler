@@ -10,3 +10,8 @@ test_that("a results table with random numbers in it is the same every time", {
   quiet_run(plan)
   expect_identical(summarise_plan(plan), summarise_plan(plan))
 })
+
+test_that("it says so when a study has no function for its tables", {
+  code <- sub("summarise_study", "other_name", fake_code)
+  expect_error(summarise_plan(fake_project(code = code)), "no function summarise_study")
+})

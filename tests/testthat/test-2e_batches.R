@@ -38,3 +38,13 @@ test_that("a study without any result can still be read", {
   expect_match(quiet_run(plan)$status, "too many datasets failed: no fit")
   expect_equal(nrow(suppressWarnings(read_results(plan))), 0)
 })
+
+test_that("data that are R code are passed on, not run", {
+  code <- "
+    number <- function(n) quote(x + y)
+    as_it_is <- function(data) list(measured = data.frame(names = length(all.vars(data))))
+  "
+  plan <- fake_project("arg_n,target_type,target,batch\n1,count,1,1", code)
+  quiet_run(plan)
+  expect_equal(read_results(plan)$names, 2)
+})

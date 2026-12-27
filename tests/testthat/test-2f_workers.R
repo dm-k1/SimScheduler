@@ -28,3 +28,17 @@ test_that("a batch whose worker crashed is run again; one that keeps crashing is
   results <- read_results(plan) |> suppressWarnings()
   expect_equal(results$dataset[results$n == 1], 1:6)
 })
+
+test_that("workers find packages where this process does", {
+  folder <- withr::local_tempdir()
+  withr::local_libpaths(folder, action = "prefix")
+  code <- "
+    number <- function(n) .libPaths()[1]
+    as_it_is <- function(data) list(measured = data.frame(folder = data))
+  "
+  plan <- fake_project("arg_n,target_type,target,batch\n1,count,1,1", code)
+  before <- Sys.getenv("R_LIBS")
+  quiet_run(plan, workers = 1)
+  expect_identical(read_results(plan)$folder, .libPaths()[1])
+  expect_identical(Sys.getenv("R_LIBS"), before)
+})

@@ -238,3 +238,64 @@ test_that("batches of another master seed are not mixed", {
   quiet_run(plan, seed = 1)
   expect_identical(snapshot(plan), before)
 })
+
+test_that("the saved master seed is found in a folder with brackets in its name", {
+  plan <- fake_project()
+  folder <- file.path(tempfile("project-"), "study [v2]")
+  dir.create(dirname(folder))
+  file.rename(project_of(plan), folder)
+  plan <- file.path(folder, "plan", "fake.csv")
+  quiet_run(plan, seed = 1)
+  expect_error(quiet_run(plan, seed = 2), "master seed 1, not 2")
+  expect_equal(run_one(plan, "number_n1", 1)$results$value, read_results(plan)$value[1])
+})
+
+test_that("a seed that R cannot use is refused", {
+  expect_error(quiet_run(fake_project(), seed = 3e9), "at most 2147483647")
+  expect_error(quiet_run(fake_project(), seed = -3e9), "at most 2147483647")
+})
+
+test_that("after a change of target, only what the new one needs is run", {
+  with_target <- function(target) {
+    paste0("arg_n,target_type,first,batch,target\n1,mcse,10,5,", target)
+  }
+  loose <- fake_project(with_target(0.3))
+  quiet_run(loose)
+  strict <- fake_project(with_target(0.1))
+  quiet_run(strict)
+
+  plan <- fake_project(with_target(0.1))
+  asked <- quiet_run(plan, first_round_only = TRUE)$asked_for
+  write_fake_plan(project_of(plan), with_target(0.3))
+  expect_equal(suppressWarnings(nrow(read_results(plan))), 10) # reading changes nothing
+  expect_lt(quiet_run(plan)$asked_for, asked)
+  expect_identical(read_results(plan), read_results(loose))
+
+  write_fake_plan(project_of(plan), with_target(0.1))
+  expect_identical(nrow(read_results(plan)), nrow(read_results(loose)))
+  quiet_run(plan)
+  expect_identical(read_results(plan), read_results(strict))
+})
+
+test_that("asked_for.csv from before it had the target still counts", {
+  plan <- fake_project()
+  quiet_run(plan, first_round_only = TRUE)
+  file <- file.path(project_of(plan), "batches", "fake", "asked_for.csv")
+  asked <- utils::read.csv(file)
+  utils::write.csv(asked[c("task", "datasets")], file, row.names = FALSE)
+  opened <- open_study(plan, to_run = TRUE)
+  expect_equal(unname(vapply(opened$tasks, `[[`, 1, "wanted")), asked$datasets)
+  whole <- fake_project()
+  quiet_run(whole)
+  quiet_run(plan)
+  expect_identical(read_results(plan), read_results(whole))
+})
+
+test_that("a study can be run by its name, also next to a folder with that name", {
+  plan <- fake_project()
+  withr::local_dir(project_of(plan))
+  dir.create("fake")
+  expect_identical(quiet_run("fake")$status, c("done", "done"))
+  expect_error(quiet_run("other"), "0 plans are called other")
+  expect_error(run_plans(workers = 0, budget = 1), "at least one plan")
+})

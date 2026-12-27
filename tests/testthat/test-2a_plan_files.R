@@ -57,3 +57,36 @@ test_that("a target function must take the results and the target", {
   plan <- "arg_n,target_type,target,first,batch\n1,own,1,2,1"
   expect_error(open_study(fake_project(plan, code)), "own\\(\\) must take \\(results, target\\)")
 })
+
+test_that("TRUE and FALSE are passed as such", {
+  plan <- create_plan("number", "as_it_is", arg_big = c(TRUE, FALSE), target = 1)
+  file <- tempfile(fileext = ".csv")
+  write_plan(plan, file)
+  plan <- read_plan(file)
+  expect_identical(arguments_of(plan, 1), list(big = TRUE))
+  expect_identical(plan$task, c("number_bigTRUE", "number_bigFALSE"))
+})
+
+test_that("a plan saved by Excel, with a mark at its start, can be read", {
+  plan <- fake_project()
+  mark <- as.raw(c(0xef, 0xbb, 0xbf))
+  content <- readBin(plan, "raw", file.size(plan))
+  marked <- tempfile(fileext = ".csv")
+  writeBin(c(mark, content), marked)
+  expect_identical(read_plan(marked), read_plan(plan))
+})
+
+test_that("a group cannot have the name of a task outside it", {
+  start <- "arg_n,target_type,target,batch,measured_together\n"
+  expect_error(
+    open_study(fake_project(paste0(start, "1,count,1,1,number_n2\n2,count,1,1,"))),
+    "name of another task: number_n2"
+  )
+  own <- fake_project(paste0(start, "1,count,1,1,number_n2\n2,count,1,1,number_n2"))
+  expect_length(open_study(own)$tasks, 2)
+})
+
+test_that("an mcse needs two datasets before it can be measured", {
+  plan <- "arg_n,target_type,target,first,batch\n1,mcse,1,1,1"
+  expect_error(open_study(fake_project(plan)), "`first` must be 2 or more")
+})

@@ -7,6 +7,9 @@
 #' precision is measured. If that is not enough, the datasets it still lacks
 #' join the end of the queue. No group waits for another.
 #'
+#' When you change a target, the next run measures again from `first` datasets on. It uses the
+#' saved batches, so nothing runs twice.
+#'
 #' Every batch is saved in `batches/` in the project folder, so a run that
 #' stopped goes on where it was when you call `run_plans()` again. `progress/`
 #' shows how far each task is, and a study whose tasks are all done gets its
@@ -19,8 +22,8 @@
 #' alone. What is compared, and what is not, is in the help of
 #' [cached::cached()].
 #'
-#' @param ... Plan files (CSV); see [plans]. Or one plan as a data frame, with
-#'   `study`.
+#' @param ... The studies: plan files (CSV), or names as in [run_one()]; see [plans]. Or
+#'   one plan as a data frame, with `study`.
 #' @param study For a plan that is a data frame: the study's R file,
 #'   `studies/<study>.R`. The plan is saved as `plan/<study>.csv` next to it,
 #'   over the one that is there, and that file is what runs.
@@ -64,13 +67,20 @@ run_plans <- function(
   first_round_only = FALSE,
   log_folder = NULL
 ) {
-  if (!is.numeric(seed) || length(seed) != 1 || !(seed %% 1 == 0) %in% TRUE) {
-    stop("`seed` must be one whole number", call. = FALSE)
+  whole <- is.numeric(seed) && length(seed) == 1 && (seed %% 1 == 0) %in% TRUE
+  if (!whole || abs(seed) > .Machine$integer.max) {
+    stop("`seed` must be one whole number, at most ", .Machine$integer.max, call. = FALSE)
   }
   plan_files <- plan_files_of(list(...), study)
   run <- new.env()
   run$seed <- seed
-  run$studies <- lapply(plan_files, open_study, seed = seed, retry_failed = retry_failed)
+  run$studies <- lapply(
+    plan_files,
+    open_study,
+    seed = seed,
+    retry_failed = retry_failed,
+    to_run = TRUE
+  )
   names(run$studies) <- vapply(run$studies, `[[`, "", "folder")
   run$tasks <- do.call(c, unname(lapply(run$studies, `[[`, "tasks")))
   run$groups <- split(

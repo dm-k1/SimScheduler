@@ -31,7 +31,8 @@
 #' | `measured_together` | Rows with the same text here are measured as one group, such as for a slope over several sample sizes |
 #'
 #' A blank argument is not passed, so the function's default counts. Every
-#' value has a column of its own: two slopes are `arg_x1` and `arg_x2`.
+#' value has a column of its own: two slopes are `arg_x1` and `arg_x2`. `TRUE` and `FALSE`
+#' in capitals are passed as such; all other text stays text.
 #'
 #' Only the functions and their arguments decide what a dataset is. All other
 #' columns can change without making saved results invalid.
@@ -112,7 +113,7 @@
 #' ```
 #'
 #' With `mcse`, a mean's MCSE is `sd(x) / sqrt(length(x))`, and that of a column of
-#' `TRUE` and `FALSE` is [mcse_proportion()]. It is measured for every numeric column
+#' `TRUE` and `FALSE`, or 1 and 0, is [mcse_proportion()]. It is measured for every numeric column
 #' of `measured`, apart for every combination of its other columns. With `count`, nothing is
 #' measured: `target` is the number that is needed.
 #'
