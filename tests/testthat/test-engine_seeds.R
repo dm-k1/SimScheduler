@@ -68,7 +68,7 @@ test_that("the master seed is one that R can use, and that of the saved batches"
   expect_equal(same_master_seed(NULL, NULL, "folder"), 0)
   expect_equal(same_master_seed(NULL, 3, "folder"), 3)
   plan <- fake_project()
-  quiet_run(plan, seed = 1, first_round_only = TRUE)
+  quiet_run(plan, seed = 1, mode = "estimate")
   before <- snapshot(plan)
   expect_error(quiet_run(plan, seed = 2), "master seed 1, not 2")
   expect_identical(snapshot(plan), before)

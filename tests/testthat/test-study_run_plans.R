@@ -129,16 +129,60 @@ test_that("a group whose last batches come back during a budget stop is still me
   expect_identical(quiet_run(plan, budget = 0.01 / 3600)$status, "done")
 })
 
-test_that("only the first round: measured, what it lacks is remembered, not run", {
+test_that("an estimate runs the first round, and what is lacking is remembered", {
   plan <- fake_project()
-  progress <- quiet_run(plan, first_round_only = TRUE)
+  progress <- quiet_run(plan, mode = "estimate")
   expect_identical(progress$status, c("needs more", "needs more"))
   expect_length(saved_files(plan), 4)
   expect_true(all(progress$still_needed > 0))
+  expect_false(anyNA(progress$core_hours_left))
+  # again: nothing more runs, and it says the same
+  expect_identical(quiet_run(plan, mode = "estimate"), progress)
+  expect_length(saved_files(plan), 4)
   whole <- fake_project()
   quiet_run(whole)
   quiet_run(plan)
   expect_identical(read_results(plan), read_results(whole))
+  finished <- quiet_run(plan, mode = "estimate")
+  expect_identical(finished$status, c("done", "done"))
+  expect_equal(finished$core_hours_left, c(0, 0))
+})
+
+test_that("an estimate of a run that stopped says what is left, and runs nothing", {
+  slow <- with_number("Sys.sleep(0.02)")
+  plan <- fake_project(code = slow)
+  quiet_run(plan, mode = "estimate")
+  stopped <- quiet_run(plan, budget = 0.6 / 3600)
+  expect_true("stopped" %in% stopped$status)
+  run_so_far <- stopped$asked_for - stopped$still_needed
+  before <- snapshot(plan)
+  left <- quiet_run(plan, mode = "estimate")
+  batches <- function(files) files[grepl("batch_", names(files))]
+  expect_identical(batches(snapshot(plan)), batches(before))
+  expect_equal(left$still_needed, left$asked_for - run_so_far)
+})
+
+test_that("an estimate runs one batch of a fixed number of datasets", {
+  plan <- fake_project("arg_n,target_type,target,batch\n1,count,500,5\n2,count,3,5")
+  progress <- quiet_run(plan, mode = "estimate")
+  expect_identical(progress$status, c("needs more", "done"))
+  expect_equal(progress$asked_for, c(500, 3))
+  expect_equal(progress$still_needed, c(495, 0))
+})
+
+test_that("an estimate goes on when the whole run is over the budget, not when it is itself", {
+  plan <- fake_project(
+    "arg_n,target_type,target,batch\n1,count,5000,2\n2,count,5000,2",
+    with_number("Sys.sleep(0.02)")
+  )
+  expect_message(
+    progress <- run_plans(plan, mode = "estimate", workers = 0, budget = 5 / 3600),
+    "This is an estimate"
+  )
+  expect_identical(progress$status, c("needs more", "needs more"))
+  expect_gt(sum(progress$core_hours_left), 5 / 3600)
+  plan <- fake_project(code = with_number("Sys.sleep(0.02)"))
+  expect_identical(quiet_run(plan, mode = "estimate", budget = 0)$status[2], "stopped")
 })
 
 test_that("over its budget the run stops, keeps its batches, and goes on with a larger one", {
@@ -195,7 +239,7 @@ test_that("after a change of target, only what the new one needs is run", {
   quiet_run(strict)
 
   plan <- fake_project(with_target(0.1))
-  asked <- quiet_run(plan, first_round_only = TRUE)$asked_for
+  asked <- quiet_run(plan, mode = "estimate")$asked_for
   write_fake_plan(project_of(plan), with_target(0.3))
   expect_equal(suppressWarnings(nrow(read_results(plan))), 10) # reading changes nothing
   expect_lt(quiet_run(plan)$asked_for, asked)
@@ -223,10 +267,14 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   refused("`max_lost` must be", max_lost = 0)
   refused("`max_minutes` must be", max_minutes = 0)
   refused("`retry_failed` must be TRUE or FALSE", retry_failed = NA)
-  refused("`first_round_only` must be TRUE or FALSE", first_round_only = "yes")
+  refused("`mode` must be one of \"full\"", mode = "quick")
+  refused("`mode` must be one of", mode = NULL)
+  refused("`replace` is only for", replace = list(draw = function(n) 1))
+  refused("`replace` is only for", mode = "smoke", replace = list(draw = function(n) 1))
+  refused("`datasets` is only for", datasets = 4)
+  refused("`datasets` is only for", mode = "estimate", datasets = 10)
   refused("no argument `max_minute`", max_minute = 1)
   expect_error(run_plans(plan, worker = 1, budget = 1), "no argument `worker`")
-  expect_error(dry_run(plan, worker = 1), "no argument `worker`")
   expect_error(run_plans(workers = 0, budget = 1), "at least one plan")
   expect_length(saved_files(plan), 0)
   progress <- quiet_run(plan, budget = Inf, max_failed = Inf, max_lost = Inf)

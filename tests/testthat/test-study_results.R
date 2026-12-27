@@ -1,6 +1,6 @@
 test_that("there is no final table before every task is done", {
   plan <- fake_project()
-  quiet_run(plan, first_round_only = TRUE)
+  quiet_run(plan, mode = "estimate")
   expect_false(dir.exists(file.path(project_of(plan), "results")))
 })
 
@@ -18,7 +18,7 @@ test_that("it says so when a study has no function for its tables", {
 
 test_that("results of tasks that are not finished come with a warning", {
   plan <- fake_project()
-  quiet_run(plan, first_round_only = TRUE)
+  quiet_run(plan, mode = "estimate")
   expect_warning(read_results(plan), "2 tasks do not have all their datasets")
   quiet_run(plan)
   expect_no_warning(read_results(plan))

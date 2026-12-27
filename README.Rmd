@@ -112,14 +112,22 @@ earlier. One dataset again, with its results:
 run_one(plan, "sample_of_skewed_n10", 7)
 ```
 
-Before a long run, try the whole study in seconds. `dry_run()` gives every task four
-datasets, with quick stand-ins for the slow functions. It finds errors in your own
-code, in a temporary folder:
+Before a long run, `mode` tries things out, from quick to slow:
 
-```{r dry}
-tables <- dry_run(plan, replace = list(
+- `mode = "dry"`: does your own code work? Four datasets per task, with quick stand-ins
+  for the slow functions, in a temporary folder.
+- `mode = "smoke"`: do the real functions work too? The same, without stand-ins.
+- `mode = "estimate"`: how long will it take? Runs the first round of every task and says what
+  is still needed. The full run goes on from there.
+
+```{r dry, message = FALSE}
+run_plans(plan, mode = "dry", replace = list(
   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 ))
+```
+
+```{r estimate, eval = FALSE}
+run_plans(plan, mode = "estimate", workers = 2, budget = 1)
 ```
 
 `?plans` explains the columns of a plan, what the functions return, and how the

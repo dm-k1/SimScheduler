@@ -116,8 +116,7 @@ test_that("a plan with methods that do not fit the study is refused", {
 })
 
 test_that("a dry run goes through every method", {
-  expect_message(tables <- dry_run(compare()), "fake: fine")
-  expect_equal(nrow(tables$fake), 2)
+  expect_message(run_plans(compare(), mode = "smoke"), "fake: fine")
 })
 
 test_that("the next round starts when one method is back, and the results stay the same", {
@@ -202,9 +201,9 @@ test_that("datasets that were asked for early do not run when they are not neede
   expect_length(saved_files(plan), 4)
 })
 
-test_that("with only the first round, no method starts early", {
+test_that("in an estimate, no method starts early", {
   plan <- compare(plan = sub("mcse,0.1", "mcse,0.01", compare_plan))
-  progress <- quiet_run(plan, first_round_only = TRUE)
+  progress <- quiet_run(plan, mode = "estimate")
   expect_identical(progress$status, c("needs more", "needs more"))
   expect_length(saved_files(plan), 4)
 })

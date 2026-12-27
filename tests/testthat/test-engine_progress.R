@@ -11,6 +11,25 @@ test_that("core hours are the seconds times the cores of a batch", {
 
 test_that("what a task still costs is what it lacks, times its median dataset", {
   expect_equal(hours_expected(part_of_a_run()), c(a = 2 * 20 * 4 / 3600))
-  expect_equal(hours_expected(part_of_a_run(seconds = numeric())), c(a = 0))
+  expect_equal(hours_expected(part_of_a_run(seconds = numeric())), c(a = NA_real_))
   expect_equal(hours_expected(part_of_a_run("set aside: why")), c(a = 0))
+})
+
+test_that("the report gives the time on the workers, and says what is not known yet", {
+  run <- part_of_a_run()
+  run$settings <- list(workers = 5)
+  expect_identical(
+    expected_in_words(run, c(10, 30)),
+    "about 40.0 more expected (2.0 hours on 5 workers)."
+  )
+  expect_match(expected_in_words(run, c(10, NA, NA)), "without 2 tasks")
+  run$settings$workers <- 0
+  expect_match(expected_in_words(run, 0.01), "^less than 0.1 more.*on 1 worker[)]")
+})
+
+test_that("an estimate says per study what is left", {
+  plans <- c(fake_project(name = "a"), fake_project(name = "b"))
+  said <- capture_messages(run_plans(plans, mode = "estimate", workers = 0, budget = 1))
+  expect_match(said, "  a: .* more expected", all = FALSE)
+  expect_match(said, "  b: .* more expected", all = FALSE)
 })
