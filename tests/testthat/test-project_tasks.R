@@ -1,20 +1,3 @@
-## Two methods on the same made-up data. The second draws random numbers of its own
-compare_code <- "
-compared <- list(
-  mean = function(x) mean(x),
-  `the median` = function(x) median(x) + rnorm(1, sd = 0.01)
-)
-sample_of <- function(n) rnorm(n)
-centre <- function(data, method) {
-  value <- method(data)
-  list(measured = data.frame(value), other = data.frame(first = data[1]))
-}
-summarise_study <- function(results) aggregate(value ~ method, results, mean)
-"
-compare_plan <- "generate,analyse,arg_n,methods,target_type,target,first,batch
-sample_of,centre,5,compared,mcse,0.1,10,5"
-
-compare <- function(code = compare_code, plan = compare_plan) fake_project(plan, code)
 change <- function(from, to) sub(from, to, compare_code, fixed = TRUE)
 
 test_that("every method runs on its own, on the same data, and they are measured together", {
@@ -198,13 +181,6 @@ test_that("datasets that were asked for early do not run when they are not neede
   progress <- quiet_run(plan)
   expect_identical(progress$status, c("done", "done"))
   expect_equal(progress$asked_for, c(10, 10))
-  expect_length(saved_files(plan), 4)
-})
-
-test_that("in an estimate, no method starts early", {
-  plan <- compare(plan = sub("mcse,0.1", "mcse,0.01", compare_plan))
-  progress <- quiet_run(plan, mode = "estimate")
-  expect_identical(progress$status, c("needs more", "needs more"))
   expect_length(saved_files(plan), 4)
 })
 

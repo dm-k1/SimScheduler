@@ -14,21 +14,6 @@ report <- function(run) {
   ))
 }
 
-## After an estimate: what each study still needs, and what that number is worth
-report_estimate <- function(run) {
-  if (length(run$studies) > 1) {
-    expected <- hours_expected(run)
-    study <- vapply(run$tasks, `[[`, "", "study")
-    for (name in unique(study)) {
-      message("  ", name, ": ", expected_in_words(run, expected[study == name]))
-    }
-  }
-  message(
-    "This is an estimate: a group may need more once its next datasets are back. ",
-    "What ran is kept for the full run."
-  )
-}
-
 expected_in_words <- function(run, expected) {
   unknown <- sum(is.na(expected))
   hours <- sum(expected, na.rm = TRUE)
@@ -91,13 +76,17 @@ hours_spent <- function(run) {
 }
 
 ## Per task: the datasets it lacks, times its median seconds per dataset. NA while
-## none is back, 0 for a task that is set aside. `now`: only what this run may run
-hours_expected <- function(run, ids = names(run$tasks), now = FALSE) {
+## none is back, 0 for a task that is set aside. `lacks`: which datasets a task lacks
+hours_expected <- function(
+  run,
+  ids = names(run$tasks),
+  lacks = function(task) datasets_missing(task, run$tasks)
+) {
   vapply(
     run$tasks[ids],
     function(task) {
       aside <- startsWith(run$status[[task$group]]$state, "set aside")
-      missing <- if (now) to_run_now(task, run) else datasets_missing(task, run$tasks)
+      missing <- lacks(task)
       if (aside || length(missing) == 0) {
         return(0)
       }

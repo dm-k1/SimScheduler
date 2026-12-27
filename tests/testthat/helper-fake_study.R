@@ -77,3 +77,21 @@ with_number <- function(code) {
 
 ## A new file, to name inside code: a \ of a Windows path would begin an escape there
 file_for_code <- function() gsub("\\", "/", tempfile(), fixed = TRUE)
+
+## Two methods on the same made-up data. The second draws random numbers of its own
+compare_code <- "
+compared <- list(
+  mean = function(x) mean(x),
+  `the median` = function(x) median(x) + rnorm(1, sd = 0.01)
+)
+sample_of <- function(n) rnorm(n)
+centre <- function(data, method) {
+  value <- method(data)
+  list(measured = data.frame(value), other = data.frame(first = data[1]))
+}
+summarise_study <- function(results) aggregate(value ~ method, results, mean)
+"
+compare_plan <- "generate,analyse,arg_n,methods,target_type,target,first,batch
+sample_of,centre,5,compared,mcse,0.1,10,5"
+
+compare <- function(code = compare_code, plan = compare_plan) fake_project(plan, code)

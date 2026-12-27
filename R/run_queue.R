@@ -16,7 +16,7 @@ work <- function(run) {
   on.exit(pool$stop(), add = TRUE)
   last_report <- Sys.time()
   over <- FALSE
-  expected <- hours_expected(run, now = TRUE)
+  expected <- hours_to_run_now(run)
   repeat {
     over <- over || hours_spent(run) + sum(expected, na.rm = TRUE) > budget
     # nothing new starts; what is running comes back
@@ -35,7 +35,7 @@ work <- function(run) {
     back <- pool$next_back()
     changed <- run$groups[[run$running[[back$id]]$group]]
     take_back(run, back)
-    expected[changed] <- hours_expected(run, changed, now = TRUE)
+    expected[changed] <- hours_to_run_now(run, changed)
     if (difftime(Sys.time(), last_report, units = "mins") > 10) {
       report(run)
       last_report <- Sys.time()
@@ -106,16 +106,6 @@ next_step <- function(run, group) {
     run$status[[group]]$measured_early <- NULL
     save_asked_for(run, tasks[[1]]$study_folder)
   }
-}
-
-## For an estimate of a run that stopped in a later round: how precise what is there is. Not
-## when it was measured just now
-precision_so_far <- function(run, group, tasks) {
-  if (!is.null(run$status[[group]]$precision) || tasks[[1]]$row$target_type == "count") {
-    return(invisible())
-  }
-  now <- tryCatch(measure(run, tasks), error = function(e) NULL)
-  run$status[[group]][c("precision", "target")] <- now[c("precision", "target")]
 }
 
 ## With `methods`: some have the datasets of this round, others not yet. When one of those is
@@ -207,21 +197,6 @@ drop_waiting <- function(run, group) {
 
 
 ## ---- Batches in the queue ----------------------------------------------------------------
-
-estimating <- function(run) identical(run$settings$mode, "estimate")
-
-## The datasets a task lacks and that may run. For an estimate only those of its first round
-## (with a fixed number of datasets: one batch), however many it was asked for
-to_run_now <- function(task, run) {
-  if (estimating(run)) {
-    task$wanted <- min(task$wanted, first_round_of(task$row))
-  }
-  datasets_missing(task, run$tasks)
-}
-
-first_round_of <- function(row) {
-  if (row$target_type == "count") min(row$batch, row$target) else row$first
-}
 
 ## The datasets the group's tasks lack, that are not in a batch already, join the queue
 queue_missing <- function(run, group) {

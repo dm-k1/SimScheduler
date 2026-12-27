@@ -125,10 +125,5 @@ run_plans <- function(
     log_folder = log_folder
   )
   check_settings(settings)
-  progress <- if (trying) {
-    try_studies(list(...), study, replace, datasets, settings)
-  } else {
-    run_studies(plan_files_of(list(...), study), settings)
-  }
-  invisible(progress)
+  invisible(run_in_mode(list(...), study, replace, datasets, settings))
 }

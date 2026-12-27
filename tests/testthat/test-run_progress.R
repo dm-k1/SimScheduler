@@ -26,10 +26,3 @@ test_that("the report gives the time on the workers, and says what is not known 
   run$settings$workers <- 0
   expect_match(expected_in_words(run, 0.01), "^less than 0.1 more.*on 1 worker[)]")
 })
-
-test_that("an estimate says per study what is left", {
-  plans <- c(fake_project(name = "a"), fake_project(name = "b"))
-  said <- capture_messages(run_plans(plans, mode = "estimate", workers = 0, budget = 1))
-  expect_match(said, "  a: .* more expected", all = FALSE)
-  expect_match(said, "  b: .* more expected", all = FALSE)
-})

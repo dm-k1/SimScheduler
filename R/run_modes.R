@@ -1,7 +1,25 @@
 ## =====================================================================
-##  Trying studies in a temporary folder (mode "dry" and "smoke"): a run of a small
-##  copy of each plan, and then its results tables
+##  The modes of run_plans()
+##
+##    full       a run until everything is precise enough: run_start.R
+##    estimate   the same run, that stops after the first round: run_estimate.R
+##    smoke      a run of a small copy of each plan in a temporary folder, and then its results
+##               tables: below
+##    dry        the same, with stand-ins for the slow functions: below
 ## =====================================================================
+
+run_in_mode <- function(plans, study, replace, datasets, settings) {
+  switch(
+    settings$mode,
+    full = ,
+    estimate = run_studies(plan_files_of(plans, study), settings),
+    smoke = ,
+    dry = try_studies(plans, study, replace, datasets, settings)
+  )
+}
+
+
+## ---- Smoke and dry -----------------------------------------------------------------------
 
 ## Every study is tried, also after a problem in another. Gives the progress table
 try_studies <- function(plans, study, replace, datasets, settings) {
