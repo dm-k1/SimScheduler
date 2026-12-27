@@ -1,37 +1,68 @@
 ## =====================================================================
-##  Mode "estimate": a run that does not go beyond the first round of each task, and then says
-##  what is still needed. The queue asks here what may run now; in every other mode that is
-##  all that is lacking
+##  How much time a run has taken and still needs, in core hours and on the clock. In every mode:
+##  the budget needs it, the messages, and the progress table
 ## =====================================================================
 
-estimating <- function(run) identical(run$settings$mode, "estimate")
-
-## The datasets a task lacks and that may run. For an estimate only those of its first round
-## (with a fixed number of datasets: one batch), however many it was asked for
-to_run_now <- function(task, run) {
-  if (estimating(run)) {
-    task$wanted <- min(task$wanted, first_round_of(task$row))
-  }
-  datasets_missing(task, run$tasks)
+hours_spent <- function(run) {
+  in_hours(run, sum(vapply(run$tasks, function(task) sum(task$datasets$seconds), 1)))
 }
 
-first_round_of <- function(row) {
-  if (row$target_type == "count") min(row$batch, row$target) else row$first
+## Per task: the datasets it lacks, times its median seconds per dataset. NA while
+## none is back, 0 for a task that is set aside. `lacks`: which datasets a task lacks
+hours_expected <- function(
+  run,
+  ids = names(run$tasks),
+  lacks = function(task) datasets_missing(task, run$tasks)
+) {
+  vapply(
+    run$tasks[ids],
+    function(task) {
+      aside <- startsWith(run$status[[task$group]]$state, "set aside")
+      missing <- lacks(task)
+      if (aside || length(missing) == 0) {
+        return(0)
+      }
+      if (nrow(task$datasets) == 0) {
+        return(NA_real_)
+      }
+      in_hours(run, length(missing) * stats::median(task$datasets$seconds))
+    },
+    1
+  )
 }
+
+in_hours <- function(run, seconds) seconds * run$cores_per_batch / 3600
 
 ## What this run itself still costs, for its budget
 hours_to_run_now <- function(run, ids = names(run$tasks)) {
   hours_expected(run, ids, function(task) to_run_now(task, run))
 }
 
-## For an estimate of a run that stopped in a later round: how precise what is there is. Not
-## when it was measured just now
-precision_so_far <- function(run, group, tasks) {
-  if (!is.null(run$status[[group]]$precision) || tasks[[1]]$row$target_type == "count") {
-    return(invisible())
-  }
-  now <- tryCatch(measure(run, tasks), error = function(e) NULL)
-  run$status[[group]][c("precision", "target")] <- now[c("precision", "target")]
+
+## ---- In words ----------------------------------------------------------------------------
+
+expected_in_words <- function(run, expected) {
+  unknown <- sum(is.na(expected))
+  hours <- sum(expected, na.rm = TRUE)
+  paste0(
+    in_words(hours, "about "),
+    " more expected (",
+    time_in_words(run, hours),
+    ")",
+    if (unknown > 0) paste0(", without ", unknown, " tasks of which none has run yet"),
+    "."
+  )
+}
+
+## Core hours as time on the clock, when no worker ever waits
+time_in_words <- function(run, hours) {
+  workers <- max(1, run$settings$workers)
+  hours <- hours / (workers * run$cores_per_batch)
+  paste0(in_words(hours), " hours on ", workers, if (workers == 1) " worker" else " workers")
+}
+
+in_words <- function(hours, about = "") {
+  if (hours > 0 && hours < 0.05) "less than 0.1" else sprintf("%s%.1f", about, hours)
 }
 
 ## After an estimate: what each study still needs, and what that number is worth

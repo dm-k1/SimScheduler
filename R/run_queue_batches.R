@@ -1,5 +1,6 @@
 ## =====================================================================
-##  The queue: hands its batches to free workers, and takes them back.
+##  The queue: makes the batches a group needs, with a seed for each dataset, hands them to free
+##  workers, and takes them back.
 ##  Everything about the run is in `run`, an environment that new_run() makes
 ## =====================================================================
 
@@ -63,8 +64,8 @@ one_thread_each <- function() {
 take_back <- function(run, back) {
   batch <- run$running[[back$id]]
   run$running[[back$id]] <- NULL
-  # set aside, or done: then this batch is only saved
-  over <- function() !run$status[[batch$group]]$state %in% c("waiting", "running")
+  # then this batch is only saved
+  over <- function() is_over(run, batch$group)
 
   if (!is.null(back$lost)) {
     batch$lost <- batch$lost + 1
@@ -75,6 +76,7 @@ take_back <- function(run, back) {
         batch$group,
         paste0("a batch was lost ", batch$lost, " times, now: ", back$lost)
       )
+      drop_waiting(run, batch$group)
     }
     if (!over()) {
       run$queue <- c(list(batch), run$queue)
@@ -87,12 +89,8 @@ take_back <- function(run, back) {
     batch$file
   )
   run$tasks[[batch$task]]$datasets <- rbind(run$tasks[[batch$task]]$datasets, back$result$datasets)
-  failed <- length(failed_datasets(run$tasks[[batch$task]]))
-  if (failed > run$settings$max_failed && !over()) {
-    set_aside(run, batch$group, too_many_failed(run$tasks[batch$task]))
-  }
   if (!over()) {
-    next_step(run, batch$group)
+    go_on(run, batch$group)
   }
   # a table with every task takes a while to write, and some batches take no time
   if (
@@ -101,4 +99,62 @@ take_back <- function(run, back) {
     write_progress(run)
     run$progress_written <- Sys.time()
   }
+}
+
+
+## ---- The batches of a group --------------------------------------------------------------
+
+## At the start, and when a batch of the group is back: decide what the group does, and do it
+go_on <- function(run, group) {
+  next_step(run, group)
+  if (is_over(run, group)) drop_waiting(run, group) else queue_missing(run, group)
+}
+
+## Done or set aside, or with `only_first_round` all that it may do has run
+is_over <- function(run, group) !run$status[[group]]$state %in% c("waiting", "running")
+
+## The datasets the group's tasks lack, that are not in a batch already, join the queue
+queue_missing <- function(run, group) {
+  for (id in run$groups[[group]]) {
+    task <- run$tasks[[id]]
+    datasets <- setdiff(to_run_now(task, run), task$in_batches)
+    if (length(datasets) == 0) {
+      next
+    }
+    batches <- batches_of(run, id, datasets)
+    run$tasks[[id]]$in_batches <- c(task$in_batches, datasets)
+    run$tasks[[id]]$files <- c(task$files, vapply(batches, `[[`, "", "file"))
+    run$queue <- c(run$queue, batches)
+    run$status[[group]]$state <- "running"
+  }
+}
+
+batches_of <- function(run, id, datasets) {
+  task <- run$tasks[[id]]
+  parts <- unname(split(datasets, ceiling(seq_along(datasets) / task$batch)))
+  files <- free_files(task$folder, length(parts), task$files)
+  Map(
+    function(datasets, file) {
+      list(
+        id = file,
+        task = id,
+        group = task$group,
+        file = file,
+        lost = 0,
+        work = list(
+          fns = task$fns,
+          arguments = task$arguments,
+          datasets = datasets,
+          seeds = dataset_seeds(run$seed, task$study, task$name, datasets)
+        )
+      )
+    },
+    parts,
+    files,
+    USE.NAMES = FALSE
+  )
+}
+
+drop_waiting <- function(run, group) {
+  run$queue <- Filter(function(batch) batch$group != group, run$queue)
 }

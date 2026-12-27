@@ -10,14 +10,14 @@ run_studies <- function(plan_files, settings) {
     save_asked_for(run, study$folder)
   }
   for (group in names(run$groups)) {
-    next_step(run, group)
+    go_on(run, group)
   }
   if (length(run$queue) > 0) {
     work(run)
   }
   write_progress(run)
   report(run)
-  if (estimating(run)) {
+  if (run$settings$only_first_round) {
     report_estimate(run)
   }
   progress <- progress_of(run)

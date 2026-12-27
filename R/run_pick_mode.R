@@ -2,13 +2,14 @@
 ##  The modes of run_plans()
 ##
 ##    full       a run until everything is precise enough: run_scheduler.R
-##    estimate   the same run, that stops after the first round: run_estimate_time.R
+##    estimate   the same run, with `only_first_round`: run_decide_next.R stops after it
 ##    smoke      a run of a small copy of each plan in a temporary folder, and then its results
 ##               tables: below
 ##    dry        the same, with stand-ins for the slow functions: below
 ## =====================================================================
 
 run_in_mode <- function(plans, study, replace, datasets, settings) {
+  settings$only_first_round <- settings$mode == "estimate"
   switch(
     settings$mode,
     full = ,
