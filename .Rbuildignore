@@ -8,6 +8,7 @@
 ^\.lintr$
 ^\.github$
 ^codecov\.yml$
+^notes$
 ^scratch$
 ^cache$
 ^CITATION\.cff$
