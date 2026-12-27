@@ -36,32 +36,22 @@ run_batch <- function(fns, arguments, datasets, seeds) {
 }
 
 ## One dataset of one task, once, from start to finish. The seed is all that differs from
-## calling the study's functions yourself. The analysis has a seed of its own, made from the
-## dataset's and the method's name. Gives list(data, returned).
+## calling the study's functions yourself. The analysis has a seed of its own.
+## Gives list(data, returned).
 run_dataset <- function(fns, arguments, dataset, seed) {
   arguments$dataset <- dataset
   data <- from_seed(seed, call_with(fns$generate, arguments_for(fns$generate, arguments)))
-  analysis_seed <- seeds_of(seed, "analysis", arguments$method %||% "", dataset)
+  seed <- analysis_seed(seed, arguments$method, dataset)
   arguments <- arguments_for(fns$analyse, arguments)
   arguments$data <- data
   if (!is.null(fns$method)) {
     arguments$method <- fns$method
   }
-  list(data = data, returned = from_seed(analysis_seed, call_with(fns$analyse, arguments)))
+  list(data = data, returned = from_seed(seed, call_with(fns$analyse, arguments)))
 }
 
 ## With quote: data that are R code themselves, such as a call, are passed and not run
 call_with <- function(fn, arguments) do.call(fn, arguments, quote = TRUE)
-
-from_seed <- function(seed, code) {
-  withr::with_seed(
-    seed,
-    code,
-    .rng_kind = "Mersenne-Twister",
-    .rng_normal_kind = "Inversion",
-    .rng_sample_kind = "Rejection"
-  )
-}
 
 ## What the function in `analyse` returned, as one table: `measured` with the columns of `other`
 results_in <- function(one) {
@@ -91,20 +81,6 @@ results_in <- function(one) {
     stop("`measured` and `other` have a column with the same name", call. = FALSE)
   }
   results
-}
-
-## The seed R starts each dataset with, from the master seed and the dataset's name.
-## Not one per batch, so the batch size does not change the results.
-seeds_of <- function(master_seed, study, task, datasets) {
-  seeds <- vapply(
-    paste(study, task, datasets),
-    function(name) {
-      digest::digest2int(name, seed = as.integer(master_seed))
-    },
-    1L,
-    USE.NAMES = FALSE
-  )
-  abs(seeds) %% .Machine$integer.max
 }
 
 

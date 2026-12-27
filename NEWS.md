@@ -10,3 +10,4 @@
 * `target_type` `mcse` treats a column of 1 and 0 as one of `TRUE` and `FALSE`.
 * `TRUE` and `FALSE` in a plan are passed to the study's functions as logical values.
 * `run_plans()` also takes the name of a study, and workers use the libraries of your session.
+* A target function and `summarise_study()` give the same random numbers whatever `RNGkind()` is.

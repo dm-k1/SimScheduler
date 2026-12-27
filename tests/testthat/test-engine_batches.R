@@ -25,7 +25,7 @@ test_that("a dataset does not depend on its batch, and gets its number if it ask
     generate = function(n) rnorm(n),
     analyse = function(data, dataset) list(measured = data.frame(value = data, number = dataset))
   )
-  seeds <- seeds_of(0, "study", "task", 1:4)
+  seeds <- dataset_seeds(0, "study", "task", 1:4)
   whole <- run_batch(fns, list(n = 1), 1:4, seeds)
   part <- run_batch(fns, list(n = 1), 3:4, seeds[3:4])
   expect_equal(whole$results$number, 1:4)

@@ -50,8 +50,8 @@ summarise_plan <- function(study, ...) {
   }
   results <- results_of(opened)
   # a seed, for a study that draws random numbers here (a bootstrap)
-  withr::with_seed(
-    seeds_of(opened$seed, opened$name, "summarise_study", 0),
+  from_seed(
+    summary_seed(opened$seed, opened$name),
     opened$functions$summarise_study(results, ...)
   )
 }

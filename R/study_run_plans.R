@@ -67,10 +67,7 @@ run_plans <- function(
   first_round_only = FALSE,
   log_folder = NULL
 ) {
-  whole <- is.numeric(seed) && length(seed) == 1 && (seed %% 1 == 0) %in% TRUE
-  if (!whole || abs(seed) > .Machine$integer.max) {
-    stop("`seed` must be one whole number, at most ", .Machine$integer.max, call. = FALSE)
-  }
+  check_master_seed(seed)
   plan_files <- plan_files_of(list(...), study)
   run <- new.env()
   run$seed <- seed

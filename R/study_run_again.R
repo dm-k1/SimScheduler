@@ -18,7 +18,7 @@
 #' one$results
 run_one <- function(study, task, dataset, method = NULL) {
   opened <- open_study(plan_file_of(study))
-  seed <- seeds_of(opened$seed, opened$name, task, dataset)
+  seed <- dataset_seeds(opened$seed, opened$name, task, dataset)
   each <- lapply(find_tasks(opened, task, method), function(task) {
     one <- run_dataset(task$fns, task$arguments, dataset, seed)
     results <- results_in(one$returned)
