@@ -84,42 +84,14 @@ run_plans <- function(
     retry_failed = retry_failed,
     first_round_only = first_round_only
   )
-  plan_files <- plan_files_of(list(...), study)
-  run <- new.env()
-  run$seed <- seed
-  run$studies <- lapply(
-    plan_files,
-    open_study,
-    seed = seed,
-    retry_failed = retry_failed,
-    to_run = TRUE
-  )
-  for (study in run$studies) {
-    check_seeds_made_with(study)
-  }
-  names(run$studies) <- vapply(run$studies, `[[`, "", "folder")
-  run$tasks <- do.call(c, unname(lapply(run$studies, `[[`, "tasks")))
-  run$groups <- split(
-    names(run$tasks),
-    factor(
-      vapply(run$tasks, `[[`, "", "group"),
-      unique(vapply(run$tasks, `[[`, "", "group"))
-    )
-  )
-  if (anyDuplicated(names(run$tasks))) {
-    stop("Two plans have the same name", call. = FALSE)
-  }
-  run$status <- lapply(run$groups, function(ids) list(state = "waiting"))
-  run$queue <- list() # batches waiting for a worker
-  run$running <- list() # batches at a worker
-  run$cores_per_batch <- cores_per_batch
-  run$settings <- list(
+  settings <- list(
     max_failed = max_failed,
     max_lost = max_lost,
     max_minutes = max_minutes,
     first_round_only = first_round_only,
     log_folder = log_folder
   )
+  run <- new_run(plan_files_of(list(...), study), seed, retry_failed, cores_per_batch, settings)
 
   check_code(run, extra)
   for (study in run$studies) {
@@ -140,6 +112,35 @@ run_plans <- function(
     }
   }
   invisible(progress)
+}
+
+## Everything about a run, in an environment that the queue changes as it goes
+new_run <- function(plan_files, seed, retry_failed, cores_per_batch, settings) {
+  run <- new.env()
+  run$seed <- seed
+  run$cores_per_batch <- cores_per_batch
+  run$settings <- settings
+  run$studies <- lapply(
+    plan_files,
+    open_study,
+    seed = seed,
+    retry_failed = retry_failed,
+    to_run = TRUE
+  )
+  for (study in run$studies) {
+    check_seeds_made_with(study)
+  }
+  names(run$studies) <- vapply(run$studies, `[[`, "", "folder")
+  run$tasks <- do.call(c, unname(lapply(run$studies, `[[`, "tasks")))
+  if (anyDuplicated(names(run$tasks))) {
+    stop("Two plans have the same name", call. = FALSE)
+  }
+  group <- vapply(run$tasks, `[[`, "", "group")
+  run$groups <- split(names(run$tasks), factor(group, unique(group)))
+  run$status <- lapply(run$groups, function(ids) list(state = "waiting"))
+  run$queue <- list() # batches waiting for a worker
+  run$running <- list() # batches at a worker
+  run
 }
 
 ## A wrong setting is an error before anything runs. `Inf` is allowed: no limit
