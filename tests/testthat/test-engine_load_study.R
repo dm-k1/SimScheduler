@@ -97,3 +97,18 @@ test_that("a helper called mcse() is not taken for a target function", {
   count <- "arg_n,target_type,target,batch\n1,count,2,2"
   expect_identical(quiet_run(fake_project(count, code))$status, "done")
 })
+
+test_that("numbers in a task's name are complete, and names that differ in capitals are refused", {
+  read <- function(...) {
+    file <- withr::local_tempfile(fileext = ".csv")
+    writeLines(c("generate,analyse,arg_a,target_type,target,batch", ...), file)
+    read_plan(file)
+  }
+  expect_identical(
+    read("f,g,0.12345,count,1,1", "f,g,0.12346,count,1,1")$task,
+    c("f_a0.12345", "f_a0.12346")
+  )
+  # on a Mac and on Windows these would share a folder
+  expect_error(read("f,g,x,count,1,1", "f,g,X,count,1,1"), "the same arguments")
+  expect_identical(read("f,g, x ,count,1,1")$arg_a, "x")
+})

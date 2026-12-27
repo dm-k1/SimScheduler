@@ -42,6 +42,7 @@
 #'   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 #' ))
 dry_run <- function(..., replace = list(), datasets = 4, workers = 0) {
+  check_no_names(...)
   plan_files <- vapply(c(...), plan_file_of, "")
   if (length(plan_files) == 0) {
     stop("Give at least one study", call. = FALSE)

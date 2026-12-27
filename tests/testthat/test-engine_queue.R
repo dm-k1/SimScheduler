@@ -36,7 +36,7 @@ test_that("a task with too many failures is set aside and the others go on", {
 })
 
 test_that("failed datasets are run again only when asked", {
-  flag <- tempfile()
+  flag <- file_for_code()
   code <- failing(sprintf("dataset == 2 && !file.exists('%s')", flag))
   plan <- fake_project("arg_n,target_type,target,batch\n1,count,4,2", code)
   quiet_run(plan)

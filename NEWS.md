@@ -19,3 +19,4 @@
 * A missing label in `measured` is measured like any other. Before, its rows were left out.
 * A run leaves the settings for threads in your session as they were.
 * A study with a helper called `mcse()` that is not a target function gives a clear error.
+* `run_plans()` refuses wrong settings, such as `workers = 1.5`, and misspelled arguments.

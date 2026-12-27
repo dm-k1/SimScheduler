@@ -190,3 +190,25 @@ test_that("the data and the analysis each get their own arguments", {
   refused("function(data, method", "function(x, method", "needs an argument data")
   refused(", times)", ")", "neither function has an argument times")
 })
+
+test_that("datasets that were asked for early do not run when they are not needed", {
+  # per method 0.1, which is not enough; with both 0.05
+  code <- paste(
+    compare_code,
+    "pooled <- function(results, target) {
+      data.frame(precision = 1 / nrow(results), target, needed = 15)
+    }"
+  )
+  plan <- compare(code, sub("mcse,0.1", "pooled,0.07", compare_plan))
+  progress <- quiet_run(plan)
+  expect_identical(progress$status, c("done", "done"))
+  expect_equal(progress$asked_for, c(10, 10))
+  expect_length(saved_files(plan), 4)
+})
+
+test_that("with only the first round, no method starts early", {
+  plan <- compare(plan = sub("mcse,0.1", "mcse,0.01", compare_plan))
+  progress <- quiet_run(plan, first_round_only = TRUE)
+  expect_identical(progress$status, c("needs more", "needs more"))
+  expect_length(saved_files(plan), 4)
+})

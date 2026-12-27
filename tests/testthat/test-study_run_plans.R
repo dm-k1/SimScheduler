@@ -299,3 +299,36 @@ test_that("a study can be run by its name, also next to a folder with that name"
   expect_error(quiet_run("other"), "0 plans are called other")
   expect_error(run_plans(workers = 0, budget = 1), "at least one plan")
 })
+
+test_that("wrong settings and misspelled arguments are refused before anything runs", {
+  plan <- fake_project()
+  refused <- function(why, ..., workers = 0, budget = 1) {
+    expect_error(run_plans(plan, ..., workers = workers, budget = budget), why)
+  }
+  for (wrong in list(-1, 1.5, "a", NA, 1:2, Inf, NULL)) {
+    refused("`workers` must be a whole number", workers = wrong)
+  }
+  for (wrong in list(-1, "1", NA, NULL)) {
+    refused("`budget` must be one number", budget = wrong)
+  }
+  refused("`cores_per_batch` must be", cores_per_batch = 0)
+  refused("`max_failed` must be", max_failed = NA)
+  refused("`max_lost` must be", max_lost = 0)
+  refused("`max_minutes` must be", max_minutes = 0)
+  refused("`retry_failed` must be TRUE or FALSE", retry_failed = NA)
+  refused("`first_round_only` must be TRUE or FALSE", first_round_only = "yes")
+  refused("no argument `max_minute`", max_minute = 1)
+  expect_error(run_plans(plan, worker = 1, budget = 1), "no argument `worker`")
+  expect_error(dry_run(plan, worker = 1), "no argument `worker`")
+  expect_length(saved_files(plan), 0)
+  progress <- quiet_run(plan, budget = Inf, max_failed = Inf, max_lost = Inf)
+  expect_identical(progress$status, c("done", "done"))
+})
+
+test_that("a run stops when what it expects is over the budget, not only what it spent", {
+  code <- with_number("Sys.sleep(0.02)")
+  plan <- fake_project("arg_n,target_type,target,batch\n1,count,500,1", code)
+  progress <- quiet_run(plan, budget = 2 / 3600) # it needs 10 seconds
+  expect_identical(progress$status, "stopped")
+  expect_lt(progress$core_hours, 1 / 3600)
+})

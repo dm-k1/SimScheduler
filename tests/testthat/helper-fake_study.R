@@ -74,3 +74,6 @@ with_number <- function(code) {
     fixed = TRUE
   )
 }
+
+## A new file, to name inside code: a \ of a Windows path would begin an escape there
+file_for_code <- function() gsub("\\", "/", tempfile(), fixed = TRUE)

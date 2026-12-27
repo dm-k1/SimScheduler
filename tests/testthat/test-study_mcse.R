@@ -11,3 +11,7 @@ test_that("half the MCSE takes four times the datasets, and the answer is the to
   expect_equal(datasets_needed(c(0.3, 0.1), 0.1, c(10, 10)), c(90, 10))
   expect_equal(datasets_needed(0.11, 0.1, 10), 13) # whole datasets
 })
+
+test_that("a rounding error does not add a dataset", {
+  expect_equal(datasets_needed(0.07, 0.01, 1), 49)
+})

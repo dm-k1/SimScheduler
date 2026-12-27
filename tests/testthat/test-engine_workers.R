@@ -9,7 +9,7 @@ test_that("workers give the same results as this process", {
 })
 
 test_that("a batch whose worker crashed is run again; one that keeps crashing is set aside", {
-  flag <- tempfile()
+  flag <- file_for_code()
   code <- with_number(sprintf(
     "once <- n == 1 && dataset == 3 && file.create('%s.new') && file.link('%s.new', '%s')
      if (once || n == 2 && dataset == 1) tools::pskill(Sys.getpid(), 9)",
@@ -54,6 +54,15 @@ test_that("a batch that takes too long is stopped, and the other groups are fini
   expect_match(progress$status[1], "lost 2 times, now: it took more than 0.05 minutes")
   expect_identical(progress$status[2], "done")
   expect_equal(progress$still_needed, c(1, 0))
-  expect_error(quiet_run(plan, max_minutes = 0), "one number above 0")
-  expect_error(quiet_run(plan, max_minutes = NA), "one number above 0")
+})
+
+test_that("a worker has the packages that are attached here", {
+  withr::local_package("tools")
+  code <- "
+    number <- function(n) file_ext('data.csv')
+    as_it_is <- function(data) list(measured = data.frame(value = data))
+  "
+  plan <- fake_project("arg_n,target_type,target,batch\n1,count,1,1", code)
+  expect_identical(quiet_run(plan, workers = 1)$failed, 0L)
+  expect_identical(read_results(plan)$value, "csv")
 })

@@ -72,10 +72,18 @@ run_plans <- function(
   first_round_only = FALSE,
   log_folder = NULL
 ) {
+  check_no_names(...)
   check_master_seed(seed)
-  if (!is.numeric(max_minutes) || length(max_minutes) != 1 || !(max_minutes > 0) %in% TRUE) {
-    stop("`max_minutes` must be one number above 0", call. = FALSE)
-  }
+  check_settings(
+    workers = workers,
+    budget = budget,
+    cores_per_batch = cores_per_batch,
+    max_failed = max_failed,
+    max_lost = max_lost,
+    max_minutes = max_minutes,
+    retry_failed = retry_failed,
+    first_round_only = first_round_only
+  )
   plan_files <- plan_files_of(list(...), study)
   run <- new.env()
   run$seed <- seed
@@ -132,4 +140,48 @@ run_plans <- function(
     }
   }
   invisible(progress)
+}
+
+## A wrong setting is an error before anything runs. `Inf` is allowed: no limit
+check_settings <- function(
+  workers,
+  budget,
+  cores_per_batch,
+  max_failed,
+  max_lost,
+  max_minutes,
+  retry_failed,
+  first_round_only
+) {
+  must <- function(name, value, ok, what) {
+    if (!(is.numeric(value) && length(value) == 1 && ok(value) %in% TRUE)) {
+      stop("`", name, "` must be ", what, call. = FALSE)
+    }
+  }
+  whole <- function(x) x == round(x)
+  must("workers", workers, function(x) x >= 0 && x < Inf && whole(x), "a whole number, 0 or more")
+  must("budget", budget, function(x) x >= 0, "one number of core hours, 0 or more")
+  must("cores_per_batch", cores_per_batch, function(x) x > 0 && x < Inf, "one number above 0")
+  must("max_failed", max_failed, function(x) x >= 0 && whole(x), "a whole number, 0 or more")
+  must("max_lost", max_lost, function(x) x >= 1 && whole(x), "a whole number, 1 or more")
+  must("max_minutes", max_minutes, function(x) x > 0, "one number above 0")
+  yes_or_no <- list(retry_failed = retry_failed, first_round_only = first_round_only)
+  for (name in names(yes_or_no)) {
+    if (!isTRUE(yes_or_no[[name]]) && !isFALSE(yes_or_no[[name]])) {
+      stop("`", name, "` must be TRUE or FALSE", call. = FALSE)
+    }
+  }
+}
+
+## A misspelled argument ends up in `...`, where it would be taken for a study
+check_no_names <- function(...) {
+  names <- setdiff(names(list(...)), "")
+  if (length(names) > 0) {
+    stop(
+      "There is no argument `",
+      names[1],
+      "`. Is it misspelled? Studies are given without a name",
+      call. = FALSE
+    )
+  }
 }
