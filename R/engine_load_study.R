@@ -8,7 +8,10 @@
 ## The files to run; a plan that is a data frame becomes one first
 plan_files_of <- function(plans, study) {
   if (!any(vapply(plans, is.data.frame, NA))) {
-    return(unlist(plans))
+    if (length(plans) == 0) {
+      stop("Give at least one plan", call. = FALSE)
+    }
+    return(vapply(unlist(plans), plan_file_of, "", USE.NAMES = FALSE))
   }
   if (length(plans) > 1 || is.null(study) || !file.exists(study)) {
     stop("A plan that is a data frame runs alone, with its R file in `study`", call. = FALSE)
@@ -19,7 +22,7 @@ plan_files_of <- function(plans, study) {
 
 ## A study by its name, such as "1b_invariance", or by its plan file
 plan_file_of <- function(study) {
-  if (file.exists(study)) {
+  if (file.exists(study) && !dir.exists(study)) {
     return(study)
   }
   files <- Sys.glob(file.path(c(".", "*"), "plan", paste0(study, ".csv")))
@@ -30,7 +33,7 @@ plan_file_of <- function(study) {
 }
 
 ## A plan as a table, with the columns that may be left out. Text stays text (a column of
-## only "true" too) and numbers are doubles
+## only "true" too), numbers are doubles, and TRUE and FALSE are logical
 read_plan <- function(file) {
   plan <- read_columns(file)
   check_plan(plan, file)
@@ -39,6 +42,11 @@ read_plan <- function(file) {
   same <- duplicated(tolower(plan$task))
   if (any(same)) {
     stop(file, ": two rows have the same arguments: ", toString(plan$task[same]))
+  }
+  # a task on its own is a group with the task's name
+  both <- is.na(plan$measured_together) & plan$task %in% plan$measured_together
+  if (any(both)) {
+    stop(file, ": `measured_together` has the name of another task: ", toString(plan$task[both]))
   }
   plan
 }
@@ -51,10 +59,18 @@ read_columns <- function(file) {
     strip.white = TRUE,
     check.names = FALSE
   )
+  # Excel puts an invisible mark at the start of the file
+  first_name <- charToRaw(names(plan)[1])
+  if (identical(utils::head(first_name, 3), as.raw(c(0xef, 0xbb, 0xbf)))) {
+    names(plan)[1] <- rawToChar(first_name[-(1:3)])
+  }
   plan[] <- lapply(plan, function(column) {
     # NA alone fits with text and with numbers
     if (all(is.na(column))) {
       return(NA)
+    }
+    if (all(column %in% c("TRUE", "FALSE", NA))) {
+      return(as.logical(column))
     }
     number <- suppressWarnings(as.numeric(column))
     if (any(is.na(number) & !is.na(column))) column else number
@@ -115,6 +131,9 @@ check_plan <- function(plan, file) {
     !all(whole(plan$batch)) || !all(whole(plan$first[!count])) || !all(whole(plan$target[count]))
   ) {
     wrong("`first`, `batch` and a count's `target` must be whole numbers, 1 or more")
+  }
+  if (any(plan$first[plan$target_type == "mcse"] < 2)) {
+    wrong("`first` must be 2 or more for an mcse: one dataset has no spread")
   }
   if (!all(is.na(plan$first[count]))) {
     wrong("`first` must be blank for a count")

@@ -8,8 +8,10 @@
 work <- function(run, workers, budget) {
   # before the workers start, so they inherit it
   one_thread_each()
+  # the workers find packages where this process does, also after .libPaths()
+  withr::local_envvar(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
   pool <- start_workers(workers, run$settings$log_folder)
-  on.exit(pool$stop())
+  on.exit(pool$stop(), add = TRUE)
   last_report <- Sys.time()
   over <- FALSE
   expected <- hours_expected(run)
@@ -187,6 +189,11 @@ mcse_of_means <- function(results, target, measured) {
     stop("`measured` has no column with numbers", call. = FALSE)
   }
   belongs_to <- unique(c("task", intersect("method", names(results)), measured[!number]))
+  for (name in measured[number]) {
+    if (!all(is.finite(results[[name]]))) {
+      stop("`measured` has missing or infinite values in the column ", name, call. = FALSE)
+    }
+  }
   quantity <- interaction(results[belongs_to], drop = TRUE)
   if (anyDuplicated(data.frame(quantity, results$dataset))) {
     stop(
@@ -199,7 +206,7 @@ mcse_of_means <- function(results, target, measured) {
     each <- split(column, quantity)
     precision <- vapply(
       each,
-      function(x) if (is.logical(x)) mcse_proportion(x) else stats::sd(x) / sqrt(length(x)),
+      function(x) if (all(x %in% c(0, 1))) mcse_proportion(x) else stats::sd(x) / sqrt(length(x)),
       1
     )
     data.frame(
@@ -329,12 +336,12 @@ save_asked_for <- function(run, folder) {
   tasks <- run$studies[[folder]]$tasks
   now <- data.frame(
     task = vapply(tasks, `[[`, "", "id"),
-    datasets = vapply(run$tasks[names(tasks)], `[[`, 1, "round")
+    datasets = vapply(run$tasks[names(tasks)], `[[`, 1, "round"),
+    target_type = vapply(tasks, function(task) task$row$target_type, ""),
+    target = vapply(tasks, function(task) as.numeric(task$row$target), 1)
   )
-  if (file.exists(file)) {
-    # rows that are not in the plan now
-    before <- utils::read.csv(file, colClasses = c("character", NA))
-    now <- rbind(now, before[!before$task %in% now$task, ])
-  }
+  # rows that are not in the plan now
+  before <- read_asked_for(folder)
+  now <- rbind(now, before[!before$task %in% now$task, ])
   write_whole(file, function(partial) utils::write.csv(now, partial, row.names = FALSE))
 }

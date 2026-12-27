@@ -1,7 +1,7 @@
 #' Monte Carlo standard error of a proportion
 #'
 #' For a proportion, such as coverage, power or a type I error rate. A plan with
-#' `target_type` `mcse` uses it for every column of `TRUE` and `FALSE`; see [plans].
+#' `target_type` `mcse` uses it for every column of `TRUE` and `FALSE`, or 1 and 0; see [plans].
 #'
 #' The usual formula, `sqrt(p * (1 - p) / n)`, is 0 when all datasets agree. A
 #' study would then stop as if it knew the proportion exactly: with a true

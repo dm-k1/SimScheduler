@@ -117,3 +117,27 @@ test_that("the package measures the MCSE of every mean itself", {
   expect_error(mcse_of_means(results, 0.5, "task"), "no column with numbers")
   expect_error(mcse_of_means(rbind(results, results), 0.5, "value"), "several numbers for one mean")
 })
+
+test_that("1 and 0 are measured as TRUE and FALSE are", {
+  covered <- function(value) {
+    code <- sprintf(
+      "number <- function(n) runif(1) < 0.99
+      as_it_is <- function(data) list(measured = data.frame(covered = %s))",
+      value
+    )
+    quiet_run(fake_project("arg_n,target_type,target,first,batch\n1,mcse,0.03,10,10", code))
+  }
+  numbers <- covered("as.numeric(data)")
+  same <- c("asked_for", "precision")
+  expect_equal(numbers[same], covered("data")[same])
+  expect_gt(numbers$asked_for, 10)
+})
+
+test_that("it says which column has missing values", {
+  code <- "
+    number <- function(n) rnorm(1)
+    as_it_is <- function(data) list(measured = data.frame(value = if (data > 0) data else NA))
+  "
+  plan <- "arg_n,target_type,target,first,batch\n1,mcse,0.1,10,5"
+  expect_match(quiet_run(fake_project(plan, code))$status, "missing .* in the column value")
+})

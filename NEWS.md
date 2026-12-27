@@ -6,3 +6,7 @@
 * A target function says how precise the results are and how many datasets they need. It can
   use `datasets_needed()`.
 * `dry_run()` tries whole studies in seconds, with quick stand-ins for their slow functions.
+* When you change a target, the next run measures again and runs only what the new target needs.
+* `target_type` `mcse` treats a column of 1 and 0 as one of `TRUE` and `FALSE`.
+* `TRUE` and `FALSE` in a plan are passed to the study's functions as logical values.
+* `run_plans()` also takes the name of a study, and workers use the libraries of your session.

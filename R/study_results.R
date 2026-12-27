@@ -45,6 +45,9 @@ save_results <- function(study) {
 #' @export
 summarise_plan <- function(study, ...) {
   opened <- open_study(plan_file_of(study))
+  if (!is.function(opened$functions$summarise_study)) {
+    stop("The study ", opened$name, " has no function summarise_study(results)", call. = FALSE)
+  }
   results <- results_of(opened)
   # a seed, for a study that draws random numbers here (a bootstrap)
   withr::with_seed(

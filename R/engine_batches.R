@@ -40,15 +40,18 @@ run_batch <- function(fns, arguments, datasets, seeds) {
 ## dataset's and the method's name. Gives list(data, returned).
 run_dataset <- function(fns, arguments, dataset, seed) {
   arguments$dataset <- dataset
-  data <- from_seed(seed, do.call(fns$generate, arguments_for(fns$generate, arguments)))
+  data <- from_seed(seed, call_with(fns$generate, arguments_for(fns$generate, arguments)))
   analysis_seed <- seeds_of(seed, "analysis", arguments$method %||% "", dataset)
   arguments <- arguments_for(fns$analyse, arguments)
   arguments$data <- data
   if (!is.null(fns$method)) {
     arguments$method <- fns$method
   }
-  list(data = data, returned = from_seed(analysis_seed, do.call(fns$analyse, arguments)))
+  list(data = data, returned = from_seed(analysis_seed, call_with(fns$analyse, arguments)))
 }
+
+## With quote: data that are R code themselves, such as a call, are passed and not run
+call_with <- function(fn, arguments) do.call(fn, arguments, quote = TRUE)
 
 from_seed <- function(seed, code) {
   withr::with_seed(
