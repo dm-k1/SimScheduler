@@ -135,24 +135,24 @@ Run it, and look at how many datasets each task needed:
 
 ``` r
 progress <- run_plans(plan, workers = 2, budget = 1)
-#> t_interval/sample_of_normal_n10: done, 250 datasets
-#> t_interval/sample_of_normal_n50: done, 350 datasets
-#> t_interval/sample_of_skewed_n50: done, 400 datasets
-#> t_interval/sample_of_skewed_n10: done, 450 datasets
-#> 4 of 4 groups done, 0 set aside. Core hours: 0.0 spent, about 0.0 more expected.
-#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//Rtmpi4uANQ/example-134015c6f0f/results/per_dataset/t_interval.csv
+#> t_interval/sample_of_normal_n10: done, 300 datasets
+#> t_interval/sample_of_skewed_n10: done, 600 datasets
+#> t_interval/sample_of_normal_n50: done, 250 datasets
+#> t_interval/sample_of_skewed_n50: done, 300 datasets
+#> 4 of 4 groups done, 0 set aside. Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 2 workers).
+#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpoW45fz/example-9a9a7e7ea829/results/per_dataset/t_interval.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
 #>                   task status asked_for  precision target
-#> 1 sample_of_normal_n10   done       250 0.01277171  0.015
-#> 2 sample_of_normal_n50   done       350 0.01336158  0.015
-#> 3 sample_of_skewed_n10   done       450 0.01456270  0.015
-#> 4 sample_of_skewed_n50   done       400 0.01324229  0.015
+#> 1 sample_of_normal_n10   done       300 0.01486023  0.015
+#> 2 sample_of_normal_n50   done       250 0.01382705  0.015
+#> 3 sample_of_skewed_n10   done       600 0.01160975  0.015
+#> 4 sample_of_skewed_n50   done       300 0.01421883  0.015
 summarise_plan(plan)
 #>    shape  n datasets  coverage       mcse
-#> 1 normal 10      250 0.9640000 0.01277171
-#> 2 normal 50      350 0.9371429 0.01336158
-#> 3 skewed 10      450 0.8955556 0.01456270
-#> 4 skewed 50      400 0.9275000 0.01324229
+#> 1 normal 10      300 0.9333333 0.01486023
+#> 2 normal 50      250 0.9560000 0.01382705
+#> 3 skewed 10      600 0.9133333 0.01160975
+#> 4 skewed 50      300 0.9400000 0.01421883
 ```
 
 Coverage near 95% is known sooner than lower coverage, so those tasks
@@ -161,23 +161,32 @@ stop earlier. One dataset again, with its results:
 ``` r
 run_one(plan, "sample_of_skewed_n10", 7)
 #> $data
-#>  [1] 0.9295297 1.0636623 0.8536976 1.0412764 0.3211099 1.5747546 1.2363254
-#>  [8] 0.3757332 0.3551556 0.6914473
+#>  [1] 0.25635442 2.18955380 0.62254875 0.15051882 0.40430442 0.76588685
+#>  [7] 1.88298213 2.85555746 0.08187675 0.03131204
 #> 
 #> $results
 #>   covered     lower    upper
-#> 1    TRUE 0.5486048 1.139934
+#> 1    TRUE 0.2012907 1.646888
 ```
 
-Before a long run, try the whole study in seconds. `dry_run()` gives
-every task four datasets, with quick stand-ins for the slow functions.
-It finds errors in your own code, in a temporary folder:
+Before a long run, `mode` tries things out, from quick to slow:
+
+- `mode = "dry"`: does your own code work? Four datasets per task, with
+  quick stand-ins for the slow functions, in a temporary folder.
+- `mode = "smoke"`: do the real functions work too? The same, without
+  stand-ins.
+- `mode = "estimate"`: how long will it take? Runs the first round of
+  every task and says what is still needed. The full run goes on from
+  there.
 
 ``` r
-tables <- dry_run(plan, replace = list(
+run_plans(plan, mode = "dry", replace = list(
   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 ))
-#> t_interval: fine
+```
+
+``` r
+run_plans(plan, mode = "estimate", workers = 2, budget = 1)
 ```
 
 `?plans` explains the columns of a plan, what the functions return, and

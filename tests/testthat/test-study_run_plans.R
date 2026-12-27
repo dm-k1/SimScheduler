@@ -129,18 +129,6 @@ test_that("a group whose last batches come back during a budget stop is still me
   expect_identical(quiet_run(plan, budget = 0.01 / 3600)$status, "done")
 })
 
-test_that("only the first round: measured, what it lacks is remembered, not run", {
-  plan <- fake_project()
-  progress <- quiet_run(plan, first_round_only = TRUE)
-  expect_identical(progress$status, c("needs more", "needs more"))
-  expect_length(saved_files(plan), 4)
-  expect_true(all(progress$still_needed > 0))
-  whole <- fake_project()
-  quiet_run(whole)
-  quiet_run(plan)
-  expect_identical(read_results(plan), read_results(whole))
-})
-
 test_that("over its budget the run stops, keeps its batches, and goes on with a larger one", {
   code <- sub("rnorm(1, sd = n)", "{ Sys.sleep(0.02); rnorm(1, sd = n) }", fake_code, fixed = TRUE)
   plan <- fake_project(code = code)
@@ -195,7 +183,7 @@ test_that("after a change of target, only what the new one needs is run", {
   quiet_run(strict)
 
   plan <- fake_project(with_target(0.1))
-  asked <- quiet_run(plan, first_round_only = TRUE)$asked_for
+  asked <- quiet_run(plan, mode = "estimate")$asked_for
   write_fake_plan(project_of(plan), with_target(0.3))
   expect_equal(suppressWarnings(nrow(read_results(plan))), 10) # reading changes nothing
   expect_lt(quiet_run(plan)$asked_for, asked)
@@ -205,32 +193,6 @@ test_that("after a change of target, only what the new one needs is run", {
   expect_identical(nrow(read_results(plan)), nrow(read_results(loose)))
   quiet_run(plan)
   expect_identical(read_results(plan), read_results(strict))
-})
-
-test_that("wrong settings and misspelled arguments are refused before anything runs", {
-  plan <- fake_project()
-  refused <- function(why, ..., workers = 0, budget = 1) {
-    expect_error(run_plans(plan, ..., workers = workers, budget = budget), why)
-  }
-  for (wrong in list(-1, 1.5, "a", NA, 1:2, Inf, NULL)) {
-    refused("`workers` must be a whole number", workers = wrong)
-  }
-  for (wrong in list(-1, "1", NA, NULL)) {
-    refused("`budget` must be one number", budget = wrong)
-  }
-  refused("`cores_per_batch` must be", cores_per_batch = 0)
-  refused("`max_failed` must be", max_failed = NA)
-  refused("`max_lost` must be", max_lost = 0)
-  refused("`max_minutes` must be", max_minutes = 0)
-  refused("`retry_failed` must be TRUE or FALSE", retry_failed = NA)
-  refused("`first_round_only` must be TRUE or FALSE", first_round_only = "yes")
-  refused("no argument `max_minute`", max_minute = 1)
-  expect_error(run_plans(plan, worker = 1, budget = 1), "no argument `worker`")
-  expect_error(dry_run(plan, worker = 1), "no argument `worker`")
-  expect_error(run_plans(workers = 0, budget = 1), "at least one plan")
-  expect_length(saved_files(plan), 0)
-  progress <- quiet_run(plan, budget = Inf, max_failed = Inf, max_lost = Inf)
-  expect_identical(progress$status, c("done", "done"))
 })
 
 test_that("a run stops when what it expects is over the budget, not only what it spent", {

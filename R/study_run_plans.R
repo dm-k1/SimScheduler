@@ -15,6 +15,26 @@
 #' shows how far each task is, and a study whose tasks are all done gets its
 #' final table in `results/per_dataset/` (see [save_results()]).
 #'
+#' @section Before the full run:
+#' `mode` says what kind of run it is. From quick to slow:
+#'
+#' * `"dry"`: does your own code work? A few datasets per task, with quick stand-ins (`replace`)
+#'   for the functions that take long, such as a fit with Stan. Everything around them is real.
+#' * `"smoke"`: do the real functions work too? The same without stand-ins. It also says what
+#'   the first round will cost.
+#' * `"estimate"`: how long will it take? Runs the first round of every task (`first` in the
+#'   plan, or one batch when the number of datasets is fixed), works out what is still needed,
+#'   and stops. Nothing is lost: the full run goes on from there. When the first round
+#'   is there already nothing runs, so you can also ask what is left of a run that stopped.
+#' * `"full"`: until every group is precise enough.
+#'
+#' `"dry"` and `"smoke"` work in a temporary folder, so nothing in your project changes. The
+#' numbers mean nothing. They check that the plan and its functions fit together, that no dataset
+#' fails, that the precision can be measured, that `summarise_study()` makes its tables, and
+#' that a dataset gives the same results when it is run again. The folder stays until you close
+#' R, and they say how to look at the tables in it. It is an error when a study has a problem;
+#' the other studies are tried first.
+#'
 #' @section When the code changes:
 #' Before anything runs, the code of each task, its arguments and the versions of
 #' the packages it uses are compared with those its saved batches were made
@@ -27,12 +47,22 @@
 #' @param study For a plan that is a data frame: the study's R file,
 #'   `studies/<study>.R`. The plan is saved as `plan/<study>.csv` next to it,
 #'   over the one that is there, and that file is what runs.
+#' @param mode What kind of run: `"full"`, `"estimate"`, `"smoke"` or `"dry"`. See below.
+#' @param replace For `mode = "dry"`: a named list of stand-ins. `list(slow_fit = function(...) 1)`
+#'   replaces `slow_fit()` wherever the studies call it. This can be a function of the study or
+#'   one of a package, when it is called without `package::`. A stand-in must return what
+#'   the real one does, with the same columns. Give random numbers: with constant ones an MCSE
+#'   or an SD can be 0.
+#' @param datasets For `mode = "dry"` and `"smoke"`: datasets per task, at least 2. A spread needs
+#'   a few more than a mean.
 #' @param seed The master seed, one whole number: every other seed is made from
 #'   it. Another one repeats the whole simulation with fresh random numbers.
 #' @param workers How many batches run at the same time, each in an R process of
-#'   its own. `0`: one by one in this process, for finding an error.
+#'   its own. `0`: one by one in this process, for finding an error, and what `"dry"` and
+#'   `"smoke"` do if you do not give it.
 #' @param budget Core hours, over all runs so far. The run stops when what it
-#'   has spent and still expects is more; what is running is finished and saved.
+#'   has spent and still expects is more; what is running is finished and saved. For
+#'   `"estimate"` only the first round counts. `"dry"` and `"smoke"` do not need it.
 #' @param cores_per_batch The cores one batch keeps busy, to count core hours.
 #' @param extra What the results also depend on and the code does not show, such
 #'   as a program's version.
@@ -44,11 +74,10 @@
 #'   and counts as lost. Take it much longer than a batch needs: a dataset that is only slow
 #'   should not be left out. Not used with `workers = 0`.
 #' @param retry_failed Run the datasets that failed in earlier runs again?
-#' @param first_round_only Measure every group once and only report what it
-#'   still needs? Useful to see what a study will cost.
 #' @param log_folder Folder for what the workers print. `NULL`: not kept.
 #' @returns The progress table, invisibly: a row per task (and method) with its status, how
-#'   many datasets it was given, how many failed or gave a warning, and how precise it is.
+#'   many datasets it was given, how many failed or gave a warning, how precise it is, and the
+#'   core hours it took and still needs (`core_hours_left`, `NA` when none has run yet).
 #'   [read_batch()] has the errors and warnings themselves.
 #' @family running
 #' @export
@@ -57,9 +86,17 @@
 #' progress <- run_plans(plan, workers = 0, budget = 1)
 #' progress[c("task", "status", "asked_for", "precision", "target")]
 #' summarise_plan(plan)
+#'
+#' # before a long run: with a stand-in for a slow function, here t.test()
+#' run_plans(plan, mode = "dry", replace = list(
+#'   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
+#' ))
 run_plans <- function(
   ...,
   study = NULL,
+  mode = "full",
+  replace = list(),
+  datasets = 4,
   seed = 0,
   workers,
   budget,
@@ -69,135 +106,24 @@ run_plans <- function(
   max_lost = 3,
   max_minutes = Inf,
   retry_failed = FALSE,
-  first_round_only = FALSE,
   log_folder = NULL
 ) {
   check_no_names(...)
-  check_master_seed(seed)
-  check_settings(
-    workers = workers,
-    budget = budget,
+  check_mode(mode, replace, if (!missing(datasets)) datasets)
+  trying <- mode %in% c("dry", "smoke")
+  settings <- list(
+    mode = mode,
+    seed = seed,
+    workers = if (trying && missing(workers)) 0 else workers,
+    budget = if (trying && missing(budget)) Inf else budget,
     cores_per_batch = cores_per_batch,
+    extra = extra,
     max_failed = max_failed,
     max_lost = max_lost,
     max_minutes = max_minutes,
     retry_failed = retry_failed,
-    first_round_only = first_round_only
-  )
-  settings <- list(
-    max_failed = max_failed,
-    max_lost = max_lost,
-    max_minutes = max_minutes,
-    first_round_only = first_round_only,
     log_folder = log_folder
   )
-  run <- new_run(plan_files_of(list(...), study), seed, retry_failed, cores_per_batch, settings)
-
-  check_code(run, extra)
-  for (study in run$studies) {
-    save_asked_for(run, study$folder)
-  }
-  for (group in names(run$groups)) {
-    next_step(run, group)
-  }
-  if (length(run$queue) > 0) {
-    work(run, workers, budget)
-  }
-  write_progress(run)
-  report(run)
-  progress <- progress_of(run)
-  for (study in run$studies) {
-    if (all(progress$status[progress$study == study$name] == "done")) {
-      message(study$name, ": all results in ", save_results(study$plan_file))
-    }
-  }
-  invisible(progress)
-}
-
-## The files to run; a plan that is a data frame becomes one first
-plan_files_of <- function(plans, study) {
-  if (!any(vapply(plans, is.data.frame, NA))) {
-    if (length(plans) == 0) {
-      stop("Give at least one plan", call. = FALSE)
-    }
-    return(vapply(unlist(plans), plan_file_of, "", USE.NAMES = FALSE))
-  }
-  if (length(plans) > 1 || is.null(study) || !file.exists(study)) {
-    stop("A plan that is a data frame runs alone, with its R file in `study`", call. = FALSE)
-  }
-  name <- sub("[.]R$", ".csv", basename(study))
-  write_plan(plans[[1]], file.path(dirname(dirname(study)), "plan", name))
-}
-
-## Everything about a run, in an environment that the queue changes as it goes
-new_run <- function(plan_files, seed, retry_failed, cores_per_batch, settings) {
-  run <- new.env()
-  run$seed <- seed
-  run$cores_per_batch <- cores_per_batch
-  run$settings <- settings
-  run$studies <- lapply(
-    plan_files,
-    open_study,
-    seed = seed,
-    retry_failed = retry_failed,
-    to_run = TRUE
-  )
-  for (study in run$studies) {
-    check_seeds_made_with(study)
-  }
-  names(run$studies) <- vapply(run$studies, `[[`, "", "folder")
-  run$tasks <- do.call(c, unname(lapply(run$studies, `[[`, "tasks")))
-  if (anyDuplicated(names(run$tasks))) {
-    stop("Two plans have the same name", call. = FALSE)
-  }
-  group <- vapply(run$tasks, `[[`, "", "group")
-  run$groups <- split(names(run$tasks), factor(group, unique(group)))
-  run$status <- lapply(run$groups, function(ids) list(state = "waiting"))
-  run$queue <- list() # batches waiting for a worker
-  run$running <- list() # batches at a worker
-  run
-}
-
-## A wrong setting is an error before anything runs. `Inf` is allowed: no limit
-check_settings <- function(
-  workers,
-  budget,
-  cores_per_batch,
-  max_failed,
-  max_lost,
-  max_minutes,
-  retry_failed,
-  first_round_only
-) {
-  must <- function(name, value, ok, what) {
-    if (!(is.numeric(value) && length(value) == 1 && ok(value) %in% TRUE)) {
-      stop("`", name, "` must be ", what, call. = FALSE)
-    }
-  }
-  whole <- function(x) x == round(x)
-  must("workers", workers, function(x) x >= 0 && x < Inf && whole(x), "a whole number, 0 or more")
-  must("budget", budget, function(x) x >= 0, "one number of core hours, 0 or more")
-  must("cores_per_batch", cores_per_batch, function(x) x > 0 && x < Inf, "one number above 0")
-  must("max_failed", max_failed, function(x) x >= 0 && whole(x), "a whole number, 0 or more")
-  must("max_lost", max_lost, function(x) x >= 1 && whole(x), "a whole number, 1 or more")
-  must("max_minutes", max_minutes, function(x) x > 0, "one number above 0")
-  yes_or_no <- list(retry_failed = retry_failed, first_round_only = first_round_only)
-  for (name in names(yes_or_no)) {
-    if (!isTRUE(yes_or_no[[name]]) && !isFALSE(yes_or_no[[name]])) {
-      stop("`", name, "` must be TRUE or FALSE", call. = FALSE)
-    }
-  }
-}
-
-## A misspelled argument ends up in `...`, where it would be taken for a study
-check_no_names <- function(...) {
-  names <- setdiff(names(list(...)), "")
-  if (length(names) > 0) {
-    stop(
-      "There is no argument `",
-      names[1],
-      "`. Is it misspelled? Studies are given without a name",
-      call. = FALSE
-    )
-  }
+  check_settings(settings)
+  invisible(run_in_mode(list(...), study, replace, datasets, settings))
 }

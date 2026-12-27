@@ -2,7 +2,6 @@
 
 export(create_plan)
 export(datasets_needed)
-export(dry_run)
 export(example_study)
 export(mcse_proportion)
 export(read_batch)

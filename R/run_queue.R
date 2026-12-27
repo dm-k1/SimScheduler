@@ -5,19 +5,20 @@
 
 ## ---- The loop ----------------------------------------------------------------------------
 
-work <- function(run, workers, budget) {
+work <- function(run) {
+  budget <- run$settings$budget
   # before the workers start, so they inherit it. They find packages where this process does,
   # also after .libPaths()
   withr::local_envvar(
     c(one_thread_each(), R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
   )
-  pool <- start_workers(workers, run$settings$log_folder, run$settings$max_minutes)
+  pool <- start_workers(run$settings$workers, run$settings$log_folder, run$settings$max_minutes)
   on.exit(pool$stop(), add = TRUE)
   last_report <- Sys.time()
   over <- FALSE
-  expected <- hours_expected(run)
+  expected <- hours_to_run_now(run)
   repeat {
-    over <- over || hours_spent(run) + sum(expected) > budget
+    over <- over || hours_spent(run) + sum(expected, na.rm = TRUE) > budget
     # nothing new starts; what is running comes back
     if (over) {
       run$queue <- list()
@@ -34,7 +35,7 @@ work <- function(run, workers, budget) {
     back <- pool$next_back()
     changed <- run$groups[[run$running[[back$id]]$group]]
     take_back(run, back)
-    expected[changed] <- hours_expected(run, changed)
+    expected[changed] <- hours_to_run_now(run, changed)
     if (difftime(Sys.time(), last_report, units = "mins") > 10) {
       report(run)
       last_report <- Sys.time()
@@ -77,7 +78,14 @@ next_step <- function(run, group) {
     tasks <- lapply(run$tasks[ids], in_this_round)
     back <- vapply(tasks, function(task) length(datasets_missing(task, run$tasks)) == 0, NA)
     if (!all(back)) {
-      return(start_early(run, group, tasks, back))
+      if (!estimating(run)) {
+        return(start_early(run, group, tasks, back))
+      }
+      if (all(lengths(lapply(run$tasks[ids], to_run_now, run)) == 0)) {
+        run$status[[group]]$state <- "needs more"
+        precision_so_far(run, group, tasks)
+      }
+      return(invisible())
     }
     if (tasks[[1]]$row$target_type == "count") {
       return(finish(run, group))
@@ -97,10 +105,6 @@ next_step <- function(run, group) {
     }
     run$status[[group]]$measured_early <- NULL
     save_asked_for(run, tasks[[1]]$study_folder)
-    if (run$settings$first_round_only) {
-      run$status[[group]]$state <- "needs more"
-      return(invisible())
-    }
   }
 }
 
@@ -115,8 +119,7 @@ start_early <- function(run, group, tasks, back) {
   if (
     length(new) == 0 ||
       is.na(tasks[[1]]$row$methods) ||
-      tasks[[1]]$row$target_type == "count" ||
-      run$settings$first_round_only
+      tasks[[1]]$row$target_type == "count"
   ) {
     return(invisible())
   }
@@ -199,7 +202,7 @@ drop_waiting <- function(run, group) {
 queue_missing <- function(run, group) {
   for (id in run$groups[[group]]) {
     task <- run$tasks[[id]]
-    datasets <- setdiff(datasets_missing(task, run$tasks), task$in_batches)
+    datasets <- setdiff(to_run_now(task, run), task$in_batches)
     if (length(datasets) == 0) {
       next
     }

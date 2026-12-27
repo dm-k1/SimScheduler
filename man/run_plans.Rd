@@ -7,6 +7,9 @@
 run_plans(
   ...,
   study = NULL,
+  mode = "full",
+  replace = list(),
+  datasets = 4,
   seed = 0,
   workers,
   budget,
@@ -16,7 +19,6 @@ run_plans(
   max_lost = 3,
   max_minutes = Inf,
   retry_failed = FALSE,
-  first_round_only = FALSE,
   log_folder = NULL
 )
 }
@@ -28,14 +30,27 @@ one plan as a data frame, with \code{study}.}
 \verb{studies/<study>.R}. The plan is saved as \verb{plan/<study>.csv} next to it,
 over the one that is there, and that file is what runs.}
 
+\item{mode}{What kind of run: \code{"full"}, \code{"estimate"}, \code{"smoke"} or \code{"dry"}. See below.}
+
+\item{replace}{For \code{mode = "dry"}: a named list of stand-ins. \code{list(slow_fit = function(...) 1)}
+replaces \code{slow_fit()} wherever the studies call it. This can be a function of the study or
+one of a package, when it is called without \verb{package::}. A stand-in must return what
+the real one does, with the same columns. Give random numbers: with constant ones an MCSE
+or an SD can be 0.}
+
+\item{datasets}{For \code{mode = "dry"} and \code{"smoke"}: datasets per task, at least 2. A spread needs
+a few more than a mean.}
+
 \item{seed}{The master seed, one whole number: every other seed is made from
 it. Another one repeats the whole simulation with fresh random numbers.}
 
 \item{workers}{How many batches run at the same time, each in an R process of
-its own. \code{0}: one by one in this process, for finding an error.}
+its own. \code{0}: one by one in this process, for finding an error, and what \code{"dry"} and
+\code{"smoke"} do if you do not give it.}
 
 \item{budget}{Core hours, over all runs so far. The run stops when what it
-has spent and still expects is more; what is running is finished and saved.}
+has spent and still expects is more; what is running is finished and saved. For
+\code{"estimate"} only the first round counts. \code{"dry"} and \code{"smoke"} do not need it.}
 
 \item{cores_per_batch}{The cores one batch keeps busy, to count core hours.}
 
@@ -54,14 +69,12 @@ should not be left out. Not used with \code{workers = 0}.}
 
 \item{retry_failed}{Run the datasets that failed in earlier runs again?}
 
-\item{first_round_only}{Measure every group once and only report what it
-still needs? Useful to see what a study will cost.}
-
 \item{log_folder}{Folder for what the workers print. \code{NULL}: not kept.}
 }
 \value{
 The progress table, invisibly: a row per task (and method) with its status, how
-many datasets it was given, how many failed or gave a warning, and how precise it is.
+many datasets it was given, how many failed or gave a warning, how precise it is, and the
+core hours it took and still needs (\code{core_hours_left}, \code{NA} when none has run yet).
 \code{\link[=read_batch]{read_batch()}} has the errors and warnings themselves.
 }
 \description{
@@ -81,6 +94,29 @@ stopped goes on where it was when you call \code{run_plans()} again. \verb{progr
 shows how far each task is, and a study whose tasks are all done gets its
 final table in \verb{results/per_dataset/} (see \code{\link[=save_results]{save_results()}}).
 }
+\section{Before the full run}{
+
+\code{mode} says what kind of run it is. From quick to slow:
+\itemize{
+\item \code{"dry"}: does your own code work? A few datasets per task, with quick stand-ins (\code{replace})
+for the functions that take long, such as a fit with Stan. Everything around them is real.
+\item \code{"smoke"}: do the real functions work too? The same without stand-ins. It also says what
+the first round will cost.
+\item \code{"estimate"}: how long will it take? Runs the first round of every task (\code{first} in the
+plan, or one batch when the number of datasets is fixed), works out what is still needed,
+and stops. Nothing is lost: the full run goes on from there. When the first round
+is there already nothing runs, so you can also ask what is left of a run that stopped.
+\item \code{"full"}: until every group is precise enough.
+}
+
+\code{"dry"} and \code{"smoke"} work in a temporary folder, so nothing in your project changes. The
+numbers mean nothing. They check that the plan and its functions fit together, that no dataset
+fails, that the precision can be measured, that \code{summarise_study()} makes its tables, and
+that a dataset gives the same results when it is run again. The folder stays until you close
+R, and they say how to look at the tables in it. It is an error when a study has a problem;
+the other studies are tried first.
+}
+
 \section{When the code changes}{
 
 Before anything runs, the code of each task, its arguments and the versions of
@@ -95,12 +131,16 @@ plan <- example_study()
 progress <- run_plans(plan, workers = 0, budget = 1)
 progress[c("task", "status", "asked_for", "precision", "target")]
 summarise_plan(plan)
+
+# before a long run: with a stand-in for a slow function, here t.test()
+run_plans(plan, mode = "dry", replace = list(
+  t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
+))
 }
 \seealso{
 Other running:
 \code{\link[=create_plan]{create_plan()}},
 \code{\link[=datasets_needed]{datasets_needed()}},
-\code{\link[=dry_run]{dry_run()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link{plans}},
