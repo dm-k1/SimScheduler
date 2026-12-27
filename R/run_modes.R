@@ -61,10 +61,21 @@ try_studies <- function(plans, study, replace, datasets, settings) {
   if (length(not_there) > 0) {
     message("Not used, because no study has a function with that name: ", toString(not_there))
   }
+  odd <- unlist(lapply(outcomes, `[[`, "odd"))
+  if (length(odd) > 0) {
+    warning(
+      "Look at these results tables:\n",
+      paste0("  ", odd, "\n", collapse = ""),
+      "This can come from so few datasets",
+      if (settings$mode == "dry") " or from a stand-in",
+      ". Otherwise it is a mistake.",
+      call. = FALSE
+    )
+  }
   do.call(rbind, lapply(outcomes, `[[`, "progress"))
 }
 
-## One study: list(progress, replaced, fine), or an error that says what is wrong
+## One study: list(progress, replaced, odd, fine), or an error that says what is wrong
 try_study <- function(plan_file, folder, replace, datasets, settings) {
   settings$max_failed <- 0
   real_plan <- plan_file
@@ -78,7 +89,7 @@ try_study <- function(plan_file, folder, replace, datasets, settings) {
     if (nrow(wrong) > 0) {
       stop(wrong$task[1], ": ", first_error(plan_file, wrong$task) %||% wrong$status[1])
     }
-    tryCatch(
+    tables <- tryCatch(
       summarise_plan(plan_file),
       error = function(e) stop("summarise_study(): ", rlang::cnd_message(e))
     )
@@ -94,13 +105,61 @@ try_study <- function(plan_file, folder, replace, datasets, settings) {
     function(name) exists(name, load_study(plan_file), mode = "function"),
     names(replace)
   )
+  odd <- odd_in_tables(tables)
+  if (length(odd) > 0) {
+    odd <- paste0(sub("[.]csv$", "", basename(plan_file)), ": ", odd)
+  }
   fine <- c(
-    "fine. Its tables, with numbers that mean nothing:\n  summarise_plan(",
+    if (length(odd) > 0) "no errors, but see the warning." else "fine.",
+    " Its tables, with numbers that mean nothing:\n  summarise_plan(",
     in_code(plan_file),
     ")",
     if (settings$mode == "smoke") c("\n  ", first_round_cost(real_plan, progress, settings))
   )
-  list(progress = progress, replaced = replaced, fine = paste(fine, collapse = ""))
+  list(progress = progress, replaced = replaced, odd = odd, fine = paste(fine, collapse = ""))
+}
+
+## What is odd in the results tables: an empty one, or a number that is not one. An NA is not
+## odd: a study can leave a cell empty on purpose. `tables`: what summarise_study() returned, a
+## table or a list of them
+odd_in_tables <- function(tables, name = NULL) {
+  the_table <- if (is.null(name)) "the table" else paste("the table", name)
+  if (is.list(tables) && !is.data.frame(tables) && length(tables) > 0) {
+    names <- names(tables) %||% rep("", length(tables))
+    names <- ifelse(nzchar(names), names, seq_along(tables))
+    return(unlist(Map(
+      odd_in_tables,
+      tables,
+      paste0(if (!is.null(name)) paste0(name, "$"), names),
+      USE.NAMES = FALSE
+    )))
+  }
+  if (NROW(tables) == 0) {
+    return(paste(the_table, "is empty"))
+  }
+  columns <- as.data.frame(tables)
+  unlist(lapply(names(columns), function(column) {
+    values <- columns[[column]]
+    if (!is.numeric(values)) {
+      return(NULL)
+    }
+    odd <- is.nan(values) | is.infinite(values)
+    if (any(odd)) {
+      kinds <- toString(unique(as.character(values[odd])))
+      paste0(
+        the_table,
+        " has ",
+        kinds,
+        " in `",
+        column,
+        "` (",
+        sum(odd),
+        " of ",
+        length(odd),
+        " rows)"
+      )
+    }
+  }))
 }
 
 ## What the first round of the real plan takes, from the time each task took here
