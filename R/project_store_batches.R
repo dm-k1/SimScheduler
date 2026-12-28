@@ -30,10 +30,8 @@ save_batch <- function(batch, file) {
   write_whole(file, function(partial) saveRDS(batch, partial))
 }
 
-## One part of every batch of a task, such as its `datasets`: a list
-from_batches <- function(folder, part) {
-  lapply(batch_files(folder), function(file) readRDS(file)[[part]])
-}
+## Every batch of a task: a list
+read_batches <- function(folder) lapply(batch_files(folder), readRDS)
 
 ## One of a study's saved batches, for what they all share (NULL: there are none)
 first_saved_batch <- function(folder) {

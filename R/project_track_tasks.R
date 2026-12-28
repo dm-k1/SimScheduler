@@ -148,7 +148,7 @@ datasets_so_far <- function(folder, retry_failed) {
       error = character(),
       warning = character()
     ),
-    from_batches(folder, "datasets")
+    lapply(read_batches(folder), `[[`, "datasets")
   )
   datasets <- datasets[order(datasets$dataset, !is.na(datasets$error)), ]
   datasets <- datasets[!duplicated(datasets$dataset), ]
@@ -185,8 +185,8 @@ results_of <- function(opened) {
 
 ## A task's results: the rows of its datasets, with its arguments and labels, its target and
 ## its name
-results_of_task <- function(task, tasks) {
-  results <- dplyr::bind_rows(from_batches(task$folder, "results"))
+results_of_task <- function(task, tasks, batches = read_batches(task$folder)) {
+  results <- dplyr::bind_rows(lapply(batches, `[[`, "results"))
   if (nrow(results) == 0) {
     return(NULL)
   }
@@ -195,9 +195,4 @@ results_of_task <- function(task, tasks) {
   from_plan <- cbind(for_results(task$row), task$row[c("measured_together", "task")])
   from_plan <- from_plan[setdiff(names(from_plan), names(results))]
   cbind(results, from_plan[rep(1, nrow(results)), , drop = FALSE], row.names = NULL)
-}
-
-## The names of the columns its function gave as `measured`
-measured_columns <- function(task) {
-  unique(unlist(from_batches(task$folder, "measured")))
 }

@@ -45,7 +45,7 @@
 #' * `measured`: a data frame with what must become precise enough. Columns with
 #'   text say what a number belongs to, such as the name of a slope.
 #' * `other`: a data frame with as many rows, with what is only saved, such as
-#'   diagnostics. May be left out.
+#'   diagnostics. May be left out. It is not used to decide when it is enough.
 #'
 #' Each of them gets the `arg_...` columns it has an argument for, and `dataset`, the
 #' number of the dataset, if it has an argument with that name.
@@ -53,10 +53,14 @@
 #' **The function in `target_type`**, when it is one of the study's own, is called with
 #' `(results, target)`; see below.
 #'
+#' There `results` has the columns of `measured`, with `task`, `method`, `dataset` and the
+#' arguments, and nothing else. Using another column, such as one of `other`, is an error: put it
+#' in `measured` if the precision needs it.
+#'
 #' **`summarise_study(results)`** makes the results tables: a data frame, or a list of them with
 #' names. [run_plans()] saves them when the study is done, and [summarise_plan()] gives them.
 #'
-#' `results` has the rows of all datasets so far, with `dataset`, `task`, the
+#' Its `results` has the rows of all datasets, with `measured`, `other`, `dataset`, `task`, the
 #' arguments and the labels.
 #'
 #' @section Several methods:

@@ -52,7 +52,7 @@ columns can change without making saved results invalid.
 \item \code{measured}: a data frame with what must become precise enough. Columns with
 text say what a number belongs to, such as the name of a slope.
 \item \code{other}: a data frame with as many rows, with what is only saved, such as
-diagnostics. May be left out.
+diagnostics. May be left out. It is not used to decide when it is enough.
 }
 
 Each of them gets the \code{arg_...} columns it has an argument for, and \code{dataset}, the
@@ -61,10 +61,14 @@ number of the dataset, if it has an argument with that name.
 \strong{The function in \code{target_type}}, when it is one of the study's own, is called with
 \verb{(results, target)}; see below.
 
+There \code{results} has the columns of \code{measured}, with \code{task}, \code{method}, \code{dataset} and the
+arguments, and nothing else. Using another column, such as one of \code{other}, is an error: put it
+in \code{measured} if the precision needs it.
+
 \strong{\code{summarise_study(results)}} makes the results tables: a data frame, or a list of them with
 names. \code{\link[=run_plans]{run_plans()}} saves them when the study is done, and \code{\link[=summarise_plan]{summarise_plan()}} gives them.
 
-\code{results} has the rows of all datasets so far, with \code{dataset}, \code{task}, the
+Its \code{results} has the rows of all datasets, with \code{measured}, \code{other}, \code{dataset}, \code{task}, the
 arguments and the labels.
 }
 
