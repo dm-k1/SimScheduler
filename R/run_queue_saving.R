@@ -1,7 +1,14 @@
 ## =====================================================================
-##  When the batches that are back are saved. Until then they are in `run$not_saved`. Before
-##  anything is saved, this run must still have the lock on its studies
+##  Batches that are back wait in `run$not_saved` until they are saved. Before anything is saved,
+##  this run must still have the lock on its studies
 ## =====================================================================
+
+## A batch that is back waits here
+keep_result <- function(run, batch, result) {
+  folder <- run$tasks[[batch$task]]$folder
+  run$not_saved[[folder]][[as.character(batch$number)]] <-
+    c(result, master_seed = run$seed, seeds_made_with = seeds_made_with)
+}
 
 ## A task has all its batches in one file, which is written again for each new one. That takes
 ## long when it is large and batches are short. So a batch is saved at once, unless the file was

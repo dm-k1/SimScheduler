@@ -1,7 +1,7 @@
 ## =====================================================================
 ##  What a group of tasks does next: it is done, it is set aside, or it needs more datasets.
 ##  With the setting `only_first_round` it stops after that round. Nothing here touches the
-##  queue: run_queue_batches.R does what is decided here
+##  queue: load_scheduler.R does what is decided here
 ## =====================================================================
 
 ## What a group does now. For the queue it leaves its state, and in `wanted` how many datasets

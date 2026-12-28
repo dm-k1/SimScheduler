@@ -1,8 +1,8 @@
 test_that("the seeds stay what they are: other ones change the results of every study", {
   # when these must change, change `seeds_made_with` too
   expect_equal(dataset_seeds(0, "study", "task", 1:3), c(949923801, 994123843, 2085040967))
-  expect_equal(analysis_seed(5, NULL, 1), 1475832874)
-  expect_equal(analysis_seed(5, "t_test", 1), 130025848)
+  expect_equal(analysis_seeds(5, NULL, 1), 1475832874)
+  expect_equal(analysis_seeds(5, "t_test", 1), 130025848)
   expect_equal(group_seed(0, "study", "study/task"), 2077526895)
   expect_equal(summary_seed(0, "study"), 834093816)
 })

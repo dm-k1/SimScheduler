@@ -7,6 +7,8 @@
 ##    |- a seed per group             for a study's own function in `target_type`
 ##    `- a seed for summarise_study()
 ##
+##  The queue makes the seeds of the datasets and the analyses, and a worker only uses them.
+##
 ##  A seed is made from names only: not from the batch, the worker or the order. So the same
 ##  dataset always gives the same numbers, and every method gets the same data.
 ## =====================================================================
@@ -24,8 +26,9 @@ dataset_seeds <- function(master_seed, study, task, datasets) {
   seeds_from("dataset", master_seed, study, task, datasets)
 }
 
-analysis_seed <- function(dataset_seed, method, dataset) {
-  seeds_from("analysis", dataset_seed, method %||% "", dataset)
+## `method`: NULL in a plan without methods
+analysis_seeds <- function(dataset_seeds, method, datasets) {
+  seeds_from("analysis", dataset_seeds, method %||% "", datasets)
 }
 
 group_seed <- function(master_seed, study, group) {

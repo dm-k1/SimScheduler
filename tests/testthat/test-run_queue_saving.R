@@ -1,3 +1,12 @@
+test_that("a batch that is back waits by the folder of its task, with how its seeds were made", {
+  run <- new.env()
+  run$seed <- 3
+  run$tasks <- list(a = list(folder = "f"))
+  keep_result(run, list(task = "a", number = 2), list(results = "r"))
+  expected <- list(results = "r", master_seed = 3, seeds_made_with = seeds_made_with)
+  expect_identical(run$not_saved, list(f = list(`2` = expected)))
+})
+
 test_that("a batch is saved at once, but a file is not written again and again", {
   folder <- withr::local_tempdir()
   run <- new.env()

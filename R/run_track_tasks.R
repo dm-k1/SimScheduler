@@ -10,6 +10,28 @@
 ##  order of the batches, their size, or whether the run was interrupted.
 ## =====================================================================
 
+## ---- The tasks of a run ------------------------------------------------------------------
+
+## At the start: all tasks of the studies that were opened, in groups that are measured together,
+## and the status of each group. Before anything runs, their code must still belong to the saved
+## batches. Reading results does not come here
+track_tasks <- function(run, extra) {
+  run$tasks <- do.call(c, unname(lapply(run$studies, `[[`, "tasks")))
+  if (anyDuplicated(names(run$tasks))) {
+    stop("Two plans have the same name", call. = FALSE)
+  }
+  group <- vapply(run$tasks, `[[`, "", "group")
+  run$groups <- split(names(run$tasks), factor(group, unique(group)))
+  run$status <- lapply(run$groups, function(ids) list(state = "waiting"))
+  check_code(run, extra)
+}
+
+## A batch of the task is back: it has these datasets too
+add_datasets <- function(run, id, datasets) {
+  run$tasks[[id]]$datasets <- rbind(run$tasks[[id]]$datasets, datasets)
+}
+
+
 ## ---- Finding a task ----------------------------------------------------------------------
 
 ## The tasks of a row of the plan: one, or one per method. `method`: only that one

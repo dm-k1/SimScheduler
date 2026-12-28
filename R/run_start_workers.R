@@ -77,3 +77,15 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_p
 ## The number of cores that brms, rstan, cmdstanr and parallel::mclapply() use, when the study
 ## gives them none itself
 with_cores <- function(cores, code) withr::with_options(list(mc.cores = cores), code)
+
+## The settings for linear algebra on one thread: a thread per core in every worker overloads the
+## machine. A value set from outside is kept.
+one_thread_each <- function() {
+  threads <- c(
+    OPENBLAS_NUM_THREADS = "1",
+    OMP_NUM_THREADS = "1",
+    MKL_NUM_THREADS = "1",
+    VECLIB_MAXIMUM_THREADS = "1" # macOS
+  )
+  threads[!nzchar(Sys.getenv(names(threads)))]
+}

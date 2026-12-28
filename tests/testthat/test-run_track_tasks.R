@@ -183,3 +183,39 @@ test_that("datasets that were asked for early do not run when they are not neede
   expect_equal(progress$asked_for, c(10, 10))
   expect_length(saved_files(plan), 4)
 })
+
+test_that("a run has the tasks of every study in groups, and a batch adds its datasets", {
+  one <- function(group) list(group = group, fns = list(), datasets = data.frame(dataset = 1))
+  run <- new.env()
+  run$studies <- list(
+    list(tasks = list(`s/a` = one("s/z"), `s/b` = one("s/b"))),
+    list(tasks = list(`t/a` = one("t/a")))
+  )
+  checked <- 0
+  local_mocked_bindings(check_code = function(run, extra) checked <<- checked + 1)
+  track_tasks(run, extra = NULL)
+  expect_identical(run$groups, list(`s/z` = "s/a", `s/b` = "s/b", `t/a` = "t/a"))
+  expect_identical(run$status[["s/z"]], list(state = "waiting"))
+  expect_identical(checked, 1)
+  add_datasets(run, "s/b", data.frame(dataset = 2:3))
+  expect_equal(run$tasks[["s/b"]]$datasets$dataset, 1:3)
+  expect_equal(run$tasks[["s/a"]]$datasets$dataset, 1)
+  run$studies[[2]] <- run$studies[[1]]
+  expect_error(track_tasks(run, extra = NULL), "Two plans have the same name")
+})
+
+test_that("a run checks the code once, and reading results never does", {
+  plan <- fake_project()
+  checked <- 0
+  original <- check_code
+  local_mocked_bindings(check_code = function(run, extra) {
+    checked <<- checked + 1
+    original(run, extra)
+  })
+  quiet_run(plan)
+  expect_identical(checked, 1)
+  read_results(plan)
+  summarise_plan(plan)
+  run_one(plan, "number_n1", 1)
+  expect_identical(checked, 1)
+})

@@ -5,16 +5,17 @@
 ## ---- Running datasets --------------------------------------------------------------------
 
 ## Several datasets of one task, one after the other: its functions once for each. A failing
-## one does not stop the others. This is all a worker does. It gets only what it is given.
-run_batch <- function(fns, arguments, datasets, seeds) {
+## one does not stop the others. This is all a worker does. It uses only what it is given,
+## also the seeds: of each dataset one for the data and one for the analysis.
+run_batch <- function(fns, arguments, datasets, seeds, analysis_seeds) {
   finished <- Map(
-    function(dataset, seed) {
+    function(dataset, seed, analysis_seed) {
       started <- proc.time()[["elapsed"]]
       warned <- character()
       one <- tryCatch(
         withCallingHandlers(
           {
-            one <- run_dataset(fns, arguments, dataset, seed)
+            one <- run_dataset(fns, arguments, dataset, seed, analysis_seed)
             results <- results_in(one$returned)
             results$dataset <- rep(dataset, nrow(results))
             list(results = results, measured = names(one$returned$measured), error = NA_character_)
@@ -38,7 +39,8 @@ run_batch <- function(fns, arguments, datasets, seeds) {
       one
     },
     datasets,
-    seeds
+    seeds,
+    analysis_seeds
   )
   results <- lapply(finished, `[[`, "results")
   list(
@@ -49,19 +51,18 @@ run_batch <- function(fns, arguments, datasets, seeds) {
   )
 }
 
-## One dataset of one task, once, from start to finish. The seed is all that differs from
-## calling the study's functions yourself. The analysis has a seed of its own.
+## One dataset of one task, once, from start to finish. The seeds are all that differs
+## from calling the study's functions yourself: `seed` for the data, `analysis_seed` for the rest.
 ## Gives list(data, returned).
-run_dataset <- function(fns, arguments, dataset, seed) {
+run_dataset <- function(fns, arguments, dataset, seed, analysis_seed) {
   arguments$dataset <- dataset
   data <- from_seed(seed, call_with(fns$generate, arguments_for(fns$generate, arguments)))
-  seed <- analysis_seed(seed, arguments$method, dataset)
   arguments <- arguments_for(fns$analyse, arguments)
   arguments$data <- data
   if (!is.null(fns$method)) {
     arguments$method <- fns$method
   }
-  list(data = data, returned = from_seed(seed, call_with(fns$analyse, arguments)))
+  list(data = data, returned = from_seed(analysis_seed, call_with(fns$analyse, arguments)))
 }
 
 ## With quote: data that are R code themselves, such as a call, are passed and not run
