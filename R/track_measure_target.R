@@ -27,6 +27,11 @@ measure <- function(run, tasks) {
   })
 }
 
+## So a target function that draws random numbers (a bootstrap) gives the same answer every time
+group_seed <- function(master_seed, study, group) {
+  seeds_from("group", master_seed, study, group)
+}
+
 
 ## ---- A target function gets only `measured` ----------------------------------------------
 

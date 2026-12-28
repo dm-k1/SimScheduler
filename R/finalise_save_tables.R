@@ -20,6 +20,10 @@ summarise_results <- function(opened, results, ...) {
   )
 }
 
+summary_seed <- function(master_seed, study) {
+  seeds_from("summary", master_seed, study)
+}
+
 ## Gives the names of the files, and says what is not in them
 save_tables <- function(tables, folder) {
   tables <- tables_in(tables)

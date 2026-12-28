@@ -24,12 +24,6 @@ initialise_run <- function(plan_files, settings) {
   run
 }
 
-unlock_studies <- function(locks) {
-  for (file in names(locks)) {
-    unlock_study(file, locks[[file]])
-  }
-}
-
 ## Everything about a run, in an environment that changes as it goes. Each part is changed by one
 ## manager. track_tasks() adds the tasks and the status of their groups
 new_run <- function(plan_files, settings, locks) {

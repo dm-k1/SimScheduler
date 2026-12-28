@@ -35,7 +35,7 @@ report <- function(run) {
     sum(states == "done"),
     length(states),
     sum(startsWith(states, "set aside")),
-    in_words(hours_spent(run)),
+    hours_in_words(hours_spent(run)),
     expected_in_words(run, hours_expected(run))
   ))
 }
@@ -115,40 +115,17 @@ write_progress <- function(run) {
 }
 
 
-## ---- Time in words -----------------------------------------------------------------------
+## ---- What is still expected ----------------------------------------------------------------
 
 expected_in_words <- function(run, expected) {
   unknown <- sum(is.na(expected))
   hours <- sum(expected, na.rm = TRUE)
   paste0(
-    in_words(hours, "about "),
+    hours_in_words(hours, "about "),
     " more expected (",
-    time_in_words(run, hours),
+    time_in_words(hours, run$settings$workers, run$cores_per_worker),
     ")",
     if (unknown > 0) paste0(", without ", unknown, " tasks of which none has run yet"),
     "."
   )
-}
-
-## Core hours as time on the clock, when no worker ever waits
-time_in_words <- function(run, hours) {
-  workers <- max(1, run$settings$workers)
-  hours <- hours / (workers * run$cores_per_worker)
-  paste0(in_words(hours), " hours on ", workers, if (workers == 1) " worker" else " workers")
-}
-
-in_words <- function(hours, about = "") {
-  if (hours > 0 && hours < 0.05) "less than 0.1" else sprintf("%s%.1f", about, hours)
-}
-
-seconds_in_words <- function(seconds) {
-  if (seconds < 1) {
-    "less than a second"
-  } else if (seconds < 100) {
-    sprintf("about %.0f seconds", seconds)
-  } else if (seconds < 100 * 60) {
-    sprintf("about %.0f minutes", seconds / 60)
-  } else {
-    sprintf("about %.1f hours", seconds / 3600)
-  }
 }

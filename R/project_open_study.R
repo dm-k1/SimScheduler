@@ -45,6 +45,18 @@ same_master_seed <- function(seed, saved, folder) {
   seed
 }
 
+## Batches from before the present way to make seeds can be read, but not continued or made again
+check_seeds_made_with <- function(opened) {
+  if (opened$old_seeds) {
+    stop(
+      opened$folder,
+      " has batches from an older SimScheduler, which made other seeds. read_results() and",
+      " summarise_plan() still work. Move or delete that folder to run the study from the start.",
+      call. = FALSE
+    )
+  }
+}
+
 ## Every task of a study, by its name. `plan`: with a row per method
 tasks_of <- function(plan, functions, folder, retry_failed) {
   tasks <- lapply(seq_len(nrow(plan)), function(i) {

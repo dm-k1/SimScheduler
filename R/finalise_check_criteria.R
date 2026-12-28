@@ -56,9 +56,9 @@ cost_known <- function(run, progress) {
   hours <- sum(per_dataset * rounds)
   paste0(
     "Its first round will take ",
-    in_words(hours, "about "),
+    hours_in_words(hours, "about "),
     " core hours (",
-    time_in_words(run, hours),
+    time_in_words(hours, run$settings$workers, run$cores_per_worker),
     "). For the whole study: mode = \"estimate\""
   )
 }

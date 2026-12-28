@@ -15,8 +15,6 @@ test_that("the longest batches come first, of tasks that need more and have run"
   )
   expect_identical(longest_batches(run), lines)
   expect_identical(longest_batches(run, most = 1), lines[1])
-  expect_identical(seconds_in_words(0.2), "less than a second")
-  expect_identical(seconds_in_words(9000), "about 2.5 hours")
 })
 
 test_that("the report gives the time on the workers, and says what is not known yet", {

@@ -37,15 +37,18 @@ test_that("a lock that a crash left behind does not count", {
 
 test_that("a run on another computer counts as long as it gives a sign of life", {
   file <- lock_of(fake_project(), computer = "another")
-  expect_no_error(suppressMessages(stop_when_running(file, wait = 0.5)))
+  expect_no_error(suppressMessages(stop_when_locked(file, "fake", wait = 0.5)))
   Sys.setFileTime(file, Sys.time() - 3600)
-  expect_no_message(stop_when_running(file))
+  expect_no_message(stop_when_locked(file, "fake"))
   Sys.setFileTime(file, Sys.time())
   local_mocked_bindings(
     Sys.sleep = function(time) Sys.setFileTime(file, Sys.time() + 60),
     .package = "base"
   )
-  expect_error(suppressMessages(stop_when_running(file)), "already running, since .* on another")
+  expect_error(
+    suppressMessages(stop_when_locked(file, "fake")),
+    "already running, since .* on another"
+  )
 })
 
 test_that("a run stops when another one has taken over, and leaves its lock alone", {
@@ -53,11 +56,12 @@ test_that("a run stops when another one has taken over, and leaves its lock alon
   file <- lock_file(plan)
   lock <- lock_study(file)
   Sys.setFileTime(file, Sys.time() - 3600)
-  keep_lock(file, lock)
+  locks <- stats::setNames(list(lock), file)
+  check_locks(locks)
   expect_lt(as.numeric(difftime(Sys.time(), file.mtime(file), units = "secs")), 60)
   lock_of(plan)
-  expect_error(keep_lock(file, lock), "another one has taken over")
-  unlock_study(file, lock)
+  expect_error(check_locks(locks), "another one has taken over")
+  unlock_studies(locks)
   expect_true(file.exists(file))
 })
 

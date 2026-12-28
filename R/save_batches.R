@@ -6,7 +6,7 @@
 
 ## `results`: what create_batches() gives. Gives per task the datasets that are saved now
 save_batches <- function(run, results) {
-  keep_locks(run)
+  check_locks(run$locks)
   if (!is.null(results$result)) {
     batch <- results$batch
     run$to_save[[batch$task]][[as.character(batch$number)]] <-
@@ -51,11 +51,5 @@ save_waiting <- function(id, run) {
 save_all <- function(run) {
   if (length(run$to_save) > 0) {
     save_batches(run, list())
-  }
-}
-
-keep_locks <- function(run) {
-  for (file in names(run$locks)) {
-    keep_lock(file, run$locks[[file]])
   }
 }
