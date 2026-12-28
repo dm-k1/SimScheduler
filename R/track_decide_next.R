@@ -39,12 +39,15 @@ next_step <- function(run, group) {
     if (now$precision <= now$target) {
       return(finish(run, group))
     }
+    # what a method asked for early does not count: only what is saved decides how many
+    for (id in ids) {
+      run$tasks[[id]]$wanted <- run$tasks[[id]]$round
+    }
     ask_more(run, group, tasks, now)
     for (id in ids) {
       run$tasks[[id]]$round <- run$tasks[[id]]$wanted
     }
     run$status[[group]]$measured_early <- NULL
-    save_asked_for(run, tasks[[1]]$study_folder)
   }
 }
 
@@ -139,7 +142,7 @@ precision_so_far <- function(run, group, tasks) {
 }
 
 ## The datasets a task lacks and that may run. With `only_first_round` those of its first round
-## (with a fixed number of datasets: one batch), however many it was asked for
+## (with a fixed number of datasets: one batch), however many it must have
 to_run_now <- function(task, run) {
   if (run$settings$only_first_round) {
     task$wanted <- min(task$wanted, task$target$first_round(task$row))

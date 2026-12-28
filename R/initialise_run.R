@@ -42,8 +42,7 @@ new_run <- function(plan_files, settings, locks) {
     plan_files,
     open_study,
     seed = settings$seed,
-    retry_failed = settings$retry_failed,
-    to_run = TRUE
+    retry_failed = settings$retry_failed
   )
   for (study in run$studies) {
     check_seeds_made_with(study)

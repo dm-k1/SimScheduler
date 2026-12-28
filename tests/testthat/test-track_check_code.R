@@ -20,7 +20,5 @@ test_that("changed code stops the run before anything runs or is overwritten", {
   )
   write_fake_plan(project_of(plan), sub("0.4", "0.3", fake_plan))
   expect_identical(quiet_run(plan, extra = "1.0")$status, c("done", "done"))
-  # asked_for.csv has the new target
-  batches <- function(files) files[basename(names(files)) != "asked_for.csv"]
-  expect_identical(batches(snapshot(plan)), batches(before))
+  expect_identical(snapshot(plan), before)
 })

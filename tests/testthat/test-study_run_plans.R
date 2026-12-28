@@ -185,12 +185,13 @@ test_that("after a change of target, only what the new one needs is run", {
   plan <- fake_project(with_target(0.1))
   asked <- quiet_run(plan, mode = "estimate")$asked_for
   write_fake_plan(project_of(plan), with_target(0.3))
-  expect_equal(suppressWarnings(nrow(read_results(plan))), 10) # reading changes nothing
+  expect_equal(suppressWarnings(nrow(read_results(plan))), 10) # not more than there is
   expect_lt(quiet_run(plan)$asked_for, asked)
   expect_identical(read_results(plan), read_results(loose))
 
   write_fake_plan(project_of(plan), with_target(0.1))
-  expect_identical(nrow(read_results(plan)), nrow(read_results(loose)))
+  expect_warning(some <- read_results(plan), "do not have all their datasets")
+  expect_identical(nrow(some), nrow(read_results(loose)))
   quiet_run(plan)
   expect_identical(read_results(plan), read_results(strict))
 })

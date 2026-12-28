@@ -7,7 +7,7 @@
 finalise_study <- function(run, progress) {
   for (study in run$studies) {
     if (all(progress$status[progress$study == study$name] == "done")) {
-      save_finished(study$plan_file)
+      save_finished(study, results_in_run(run, study))
     }
   }
   if (length(run$settings$checks) == 0) {
@@ -26,9 +26,7 @@ finalise_study <- function(run, progress) {
 
 ## The results are safe before the tables are made, so a mistake in summarise_study() is only a
 ## warning
-save_finished <- function(plan_file) {
-  opened <- open_study(plan_file)
-  results <- results_of(opened)
+save_finished <- function(opened, results) {
   message(opened$name, ": all results in ", write_results(opened, results))
   if (!has_summary(opened)) {
     return(invisible())

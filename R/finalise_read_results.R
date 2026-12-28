@@ -2,18 +2,21 @@
 ##  The results of a study: every dataset that its tasks use, in one table and in its file
 ## =====================================================================
 
-## The results of every task, with a warning when some are not finished
-results_of <- function(opened) {
+## The results of these tasks of a study, with a warning when some are not finished
+results_of <- function(tasks) {
   short <- sum(vapply(
-    opened$tasks,
-    function(task) length(datasets_missing(task, opened$tasks)) > 0,
+    tasks,
+    function(task) length(datasets_missing(task, tasks)) > 0,
     NA
   ))
   if (short > 0) {
     warning(short, " tasks do not have all their datasets yet", call. = FALSE)
   }
-  dplyr::bind_rows(lapply(opened$tasks, results_of_task, opened$tasks))
+  dplyr::bind_rows(lapply(tasks, results_of_task, tasks))
 }
+
+## Those of a study in the run
+results_in_run <- function(run, study) results_of(run$tasks[names(study$tasks)])
 
 ## The columns on how much to run stay out of it: they say nothing about a result
 write_results <- function(opened, results) {

@@ -11,9 +11,6 @@ track_tasks <- function(run, saved = NULL, gave_up = NULL) {
   if (is.null(saved)) {
     list_tasks(run)
     check_code(run, run$settings$extra)
-    for (study in run$studies) {
-      save_asked_for(run, study$folder)
-    }
     changed <- names(run$groups)
   } else {
     for (id in names(saved)) {
@@ -70,4 +67,27 @@ track_stopped <- function(run) {
   for (group in names(run$groups)) {
     if (run$status[[group]]$state == "running") run$status[[group]]$state <- "stopped"
   }
+}
+
+## The tasks of a study that is read, each with the datasets of the round it has got to. That
+## follows from what is saved: the same decisions as in a run, and nothing is calculated
+tasks_so_far <- function(opened) {
+  run <- new.env()
+  run$seed <- opened$seed
+  run$studies <- stats::setNames(list(opened), opened$folder)
+  run$settings <- list(max_failed = Inf, only_first_round = TRUE)
+  list_tasks(run)
+  for (group in names(run$groups)) {
+    suppressMessages(next_step(run, group))
+    state <- run$status[[group]]$state
+    if (startsWith(state, "set aside")) {
+      warning(
+        group,
+        ": its precision cannot be measured, so there may be more datasets than these. ",
+        sub("^set aside: ", "", state),
+        call. = FALSE
+      )
+    }
+  }
+  lapply(run$tasks, in_this_round)
 }

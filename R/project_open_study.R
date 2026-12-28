@@ -3,9 +3,9 @@
 ## =====================================================================
 
 ## A study with its tasks as they are now, from the plan and the saved batches.
-## `seed`: the master seed; NULL: that of the saved batches. `to_run`: when the target has
-## changed, how many datasets were asked for before no longer counts
-open_study <- function(plan_file, seed = NULL, retry_failed = FALSE, to_run = FALSE) {
+## `seed`: the master seed; NULL: that of the saved batches. How many datasets a task must have is
+## for track_tasks.R: here it is what its target starts with
+open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
   name <- sub("[.]csv$", "", basename(plan_file))
   project <- dirname(dirname(plan_file))
   folder <- file.path(project, "batches", name)
@@ -21,7 +21,7 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE, to_run = FA
     old_seeds = !is.null(first) && !identical(first$seeds_made_with, seeds_made_with),
     folder = folder,
     functions = functions,
-    tasks = tasks_of(plan, functions, folder, retry_failed, to_run),
+    tasks = tasks_of(plan, functions, folder, retry_failed),
     progress_file = file.path(project, "progress", paste0(name, ".csv")),
     results_file = file.path(project, "results", "per_dataset", paste0(name, ".csv")),
     tables_folder = file.path(project, "results", "tables", name)
@@ -46,23 +46,17 @@ same_master_seed <- function(seed, saved, folder) {
 }
 
 ## Every task of a study, by its name. `plan`: with a row per method
-tasks_of <- function(plan, functions, folder, retry_failed, to_run) {
-  asked <- read_asked_for(folder)
+tasks_of <- function(plan, functions, folder, retry_failed) {
   tasks <- lapply(seq_len(nrow(plan)), function(i) {
     task <- task_of(plan, i, functions, folder)
     batches <- read_batches(task$folder)
     task$datasets <- datasets_so_far(batches, retry_failed)
     task$batches <- as.integer(names(batches)) # the numbers that are taken
-    task$wanted <- wanted_so_far(task, asked[match(task$id, asked$task), ], to_run)
+    task$wanted <- task$round <- task$target$starts_with(task$row)
     task
   })
   names(tasks) <- paste0(basename(folder), "/", plan$id)
-  # a method that is new gets as many datasets as the others have
-  wanted <- vapply(tasks, `[[`, 1, "wanted")
-  lapply(tasks, function(task) {
-    task$wanted <- task$round <- max(wanted[task$same_datasets])
-    task
-  })
+  tasks
 }
 
 ## What a row of the plan says about a task
@@ -84,23 +78,6 @@ task_of <- function(plan, i, functions, folder) {
     group = paste0(study, "/", group),
     batch = row$batch
   )
-}
-
-## How many datasets a task gets for now: what the plan says, or what it was `asked` for before
-wanted_so_far <- function(task, asked, to_run) {
-  row <- task$row
-  starts_with <- task$target$starts_with(row)
-  if (!task$target$measured) {
-    return(starts_with)
-  }
-  started <- has_batches(task$folder)
-  counts <- started && !(to_run && other_target(asked, row))
-  max(starts_with, if (counts) asked$datasets, na.rm = TRUE)
-}
-
-## Was a task given its datasets for another target than the one in the plan now?
-other_target <- function(asked, row) {
-  !is.na(asked$target) && (asked$target_type != row$target_type || asked$target != row$target)
 }
 
 ## Every dataset that has run. One that failed and later succeeded counts once,

@@ -43,12 +43,11 @@ test_that("a new or changed method says nothing about the others; other changes 
   plan <- compare()
   asked <- quiet_run(plan)$asked_for[1]
   before <- snapshot(plan)
-  old <- grep("asked_for", names(before), invert = TRUE, value = TRUE)
   write_code(project_of(plan), change("mean(x),", "mean(x), half = function(x) mean(x) / 2,"))
   progress <- quiet_run(plan)
   expect_identical(progress$method, c("mean", "half", "the median"))
   expect_equal(progress$asked_for, rep(asked, 3))
-  expect_identical(snapshot(plan)[old], before[old])
+  expect_identical(snapshot(plan)[names(before)], before)
   results <- read_results(plan)
   first <- split(results$first, results$method)
   expect_identical(first$half, first$mean)

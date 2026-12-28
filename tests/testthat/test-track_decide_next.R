@@ -110,3 +110,21 @@ test_that("in an estimate, no method starts early", {
   expect_identical(progress$status, c("needs more", "needs more"))
   expect_length(saved_files(plan), 4)
 })
+
+test_that("what a method asked for early does not change how many datasets there are", {
+  plan <- compare()
+  opened <- open_study(plan)
+  run <- new.env()
+  run$settings <- list(max_failed = Inf, only_first_round = FALSE)
+  run$studies <- list(opened)
+  list_tasks(run)
+  for (id in names(run$tasks)) {
+    round <- run$tasks[[id]]$round
+    run$tasks[[id]]$datasets <- data.frame(dataset = seq_len(round), error = NA_character_)
+    run$tasks[[id]]$wanted <- 10 * round # one method alone seemed to need this
+  }
+  local_mocked_bindings(measure = function(run, tasks) list(precision = 2, target = 1, needed = 0))
+  next_step(run, names(run$groups)[1])
+  one_more <- vapply(opened$tasks, function(task) task$round + task$batch, 1)
+  expect_equal(vapply(run$tasks, `[[`, 1, "wanted"), one_more)
+})

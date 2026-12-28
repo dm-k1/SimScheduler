@@ -21,10 +21,7 @@ every_task_done <- function(run, progress) {
 ## summarise_study() works. Gives what is odd in its tables
 tables_made <- function(run, progress) {
   tables <- tryCatch(
-    {
-      opened <- open_study(run$studies[[1]]$plan_file)
-      summarise_results(opened, results_of(opened))
-    },
+    summarise_results(run$studies[[1]], results_in_run(run, run$studies[[1]])),
     error = function(e) stop("summarise_study(): ", rlang::cnd_message(e), call. = FALSE)
   )
   odd <- odd_in_tables(tables)

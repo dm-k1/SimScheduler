@@ -6,7 +6,7 @@
 ##  name of the row.
 ##
 ##  A task's datasets are numbered 1, 2, 3, ... It uses the first ones that
-##  succeed (with every method), as many as it was asked for. So its results do not depend on the
+##  succeed (with every method), as many as its target needs. So its results do not depend on the
 ##  order of the batches, their size, or whether the run was interrupted.
 ## =====================================================================
 
@@ -62,7 +62,7 @@ find_task <- function(opened, task, method) {
 
 failed_datasets <- function(task) task$datasets$dataset[!is.na(task$datasets$error)]
 
-## The datasets a task uses: the first that did not fail, as many as asked for. One that
+## The datasets a task uses: the first that did not fail, as many as it must have. One that
 ## failed with one method is not used for the others either. `tasks`: all of them
 datasets_used <- function(task, tasks) {
   failed <- unique(unlist(lapply(tasks[task$same_datasets], failed_datasets)))

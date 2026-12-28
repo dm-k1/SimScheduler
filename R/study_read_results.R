@@ -6,6 +6,10 @@
 #' that itself when a study is done. `summarise_plan()` gives them to the
 #' study's own `summarise_study()`, which makes the results tables.
 #'
+#' How many datasets a task uses follows from the plan and what is saved, as in a run. So after a
+#' change of the target, the results are those for the new target, with a warning when some of
+#' their datasets have not run yet. A study's own function in `target_type` runs for this too.
+#'
 #' The file has a row per row that the analysis gave, with the master seed, `task` and
 #' `dataset` (what [run_one()] needs), the arguments and the labels. Columns that hold tables
 #' themselves are only in `read_results()`.
@@ -28,18 +32,18 @@
 #' run_plans(plan, workers = 0, budget = 1)
 #' head(read_results(plan))
 #' summarise_plan(plan)
-read_results <- function(study) results_of(open_study(plan_file_of(study)))
+read_results <- function(study) results_of(tasks_so_far(open_study(plan_file_of(study))))
 
 #' @rdname read_results
 #' @export
 save_results <- function(study) {
   opened <- open_study(plan_file_of(study))
-  write_results(opened, results_of(opened))
+  write_results(opened, results_of(tasks_so_far(opened)))
 }
 
 #' @rdname read_results
 #' @export
 summarise_plan <- function(study, ...) {
   opened <- open_study(plan_file_of(study))
-  summarise_results(opened, results_of(opened), ...)
+  summarise_results(opened, results_of(tasks_so_far(opened)), ...)
 }

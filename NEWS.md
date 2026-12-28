@@ -12,6 +12,9 @@
 * `"dry"` and `"smoke"` warn about results tables that are empty or have `NaN` or `Inf`.
 * The run time that is reported is also given in hours on your workers and per task
   (`core_hours_left`), and tasks of which none has run yet are no longer counted as 0.
+* How many datasets a task uses is not saved any more (`asked_for.csv`): it follows from the plan
+  and what is saved. So `read_results()` follows the target that is in the plan now, and a study's
+  own target function also runs when results are read.
 * When you change a target, the next run measures again and runs only what the new target needs.
 * `target_type` `mcse` treats a column of 1 and 0 as one of `TRUE` and `FALSE`.
 * `TRUE` and `FALSE` in a plan are passed to the study's functions as logical values.
