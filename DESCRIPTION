@@ -21,6 +21,7 @@ Imports:
     crew,
     digest,
     dplyr,
+    ps,
     rlang,
     stats,
     utils,

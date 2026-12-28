@@ -11,7 +11,8 @@
 #' saved batches, so nothing runs twice.
 #'
 #' Every batch is saved in `batches/` in the project folder, so a run that
-#' stopped goes on where it was when you call `run_plans()` again. `progress/`
+#' stopped goes on where it was when you call `run_plans()` again. Two runs cannot work on the
+#' same study at the same time: the second one stops with an error. `progress/`
 #' shows how far each task is, and a study whose tasks are all done gets its
 #' final table in `results/per_dataset/` and its results tables in `results/tables/` (see
 #' [save_results()]).

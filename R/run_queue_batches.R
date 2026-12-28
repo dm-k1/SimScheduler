@@ -32,7 +32,8 @@ work <- function(run) {
     if (length(run$running) == 0) {
       break
     }
-    back <- pool$next_back()
+    back <- pool$next_back(function() keep_locks(run))
+    keep_locks(run)
     changed <- run$groups[[run$running[[back$id]]$group]]
     take_back(run, back)
     expected[changed] <- hours_to_run_now(run, changed)
@@ -46,6 +47,12 @@ work <- function(run) {
     for (group in names(run$groups)) {
       if (run$status[[group]]$state == "running") run$status[[group]]$state <- "stopped"
     }
+  }
+}
+
+keep_locks <- function(run) {
+  for (file in names(run$locks)) {
+    keep_lock(file, run$locks[[file]])
   }
 }
 
