@@ -50,9 +50,13 @@ same_again <- function(run, progress) {
 ## What the first round of the real plan takes, from the time each task took here
 cost_known <- function(run, progress) {
   plan <- read_plan(run$asked_for)
-  rounds <- vapply(seq_len(nrow(plan)), function(i) first_round_of(plan[i, ]), 1)
+  rounds <- vapply(
+    run$tasks,
+    function(task) task$target$first_round(plan[plan$task == task$name, ]),
+    1
+  )
   per_dataset <- progress$core_hours / progress$asked_for
-  hours <- sum(per_dataset * rounds[match(progress$task, plan$task)])
+  hours <- sum(per_dataset * rounds)
   paste0(
     "Its first round will take ",
     in_words(hours, "about "),

@@ -12,6 +12,13 @@ functions_of <- function(row, functions) {
   )
 }
 
+## The target that a `target_type` stands for: see new_target(). A study's own mcse() comes before
+## the one of this package; a count is always one
+target_of <- function(target_type, functions) {
+  own <- if (target_type != "count") functions[[target_type]]
+  if (is.function(own)) new_target(own, own = TRUE) else built_in_targets[[target_type]]
+}
+
 ## The arguments a function has, of those that are there
 arguments_for <- function(fn, arguments) {
   takes <- names(formals(fn))
@@ -86,19 +93,15 @@ load_study <- function(plan_file, seed = 0) {
   functions$master_seed <- as.integer(seed)
   sys.source(file, functions, keep.source = FALSE)
   plan <- read_plan(plan_file)
-  own_targets <- setdiff(plan$target_type, c("count", "mcse"))
-  own <- unique(c(plan$generate, plan$analyse, own_targets))
-  for (name in own) {
+  own_targets <- setdiff(plan$target_type, names(built_in_targets))
+  for (name in unique(c(plan$generate, plan$analyse, own_targets))) {
     if (!is.function(functions[[name]])) {
       stop(file, " needs a function ", name, "(), for ", plan_file, call. = FALSE)
     }
   }
-  # a study's own mcse() comes before the one of this package
-  if ("mcse" %in% plan$target_type && is.function(functions$mcse)) {
-    own_targets <- c(own_targets, "mcse")
-  }
-  for (name in own_targets) {
-    if (length(formals(functions[[name]])) != 2) {
+  for (name in unique(plan$target_type)) {
+    target <- target_of(name, functions)
+    if (target$own && length(formals(target$measure)) != 2) {
       stop(
         file,
         ": ",

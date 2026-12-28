@@ -27,7 +27,7 @@ next_step <- function(run, group) {
       }
       return(invisible())
     }
-    if (tasks[[1]]$row$target_type == "count") {
+    if (!tasks[[1]]$target$measured) {
       return(finish(run, group))
     }
 
@@ -59,7 +59,7 @@ start_early <- function(run, group, tasks, back) {
   if (
     length(new) == 0 ||
       is.na(tasks[[1]]$row$methods) ||
-      tasks[[1]]$row$target_type == "count"
+      !tasks[[1]]$target$measured
   ) {
     return(invisible())
   }
@@ -131,7 +131,7 @@ set_aside <- function(run, group, reason) {
 ## When only the first round runs, of a run that stopped in a later round: how precise what is
 ## there is. Not when it was measured just now
 precision_so_far <- function(run, group, tasks) {
-  if (!is.null(run$status[[group]]$precision) || tasks[[1]]$row$target_type == "count") {
+  if (!is.null(run$status[[group]]$precision) || !tasks[[1]]$target$measured) {
     return(invisible())
   }
   now <- tryCatch(measure(run, tasks), error = function(e) NULL)
@@ -142,13 +142,9 @@ precision_so_far <- function(run, group, tasks) {
 ## (with a fixed number of datasets: one batch), however many it was asked for
 to_run_now <- function(task, run) {
   if (run$settings$only_first_round) {
-    task$wanted <- min(task$wanted, first_round_of(task$row))
+    task$wanted <- min(task$wanted, task$target$first_round(task$row))
   }
   datasets_missing(task, run$tasks)
-}
-
-first_round_of <- function(row) {
-  if (row$target_type == "count") min(row$batch, row$target) else row$first
 }
 
 ## Done or set aside, or with `only_first_round` all that it may do has run

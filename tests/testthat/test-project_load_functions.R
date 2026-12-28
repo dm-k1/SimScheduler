@@ -17,3 +17,12 @@ test_that("a target function must take the results and the target", {
   count <- "arg_n,target_type,target,batch\n1,count,2,2"
   expect_length(open_study(fake_project(count, helper))$tasks, 1)
 })
+
+test_that("a study's own target comes before the one of this package, except for a count", {
+  own <- function(results, target) NULL
+  functions <- list2env(list(mcse = own, count = own, other = own))
+  expect_identical(target_of("mcse", functions)$measure, own)
+  expect_true(target_of("other", functions)$own)
+  expect_identical(target_of("count", functions), built_in_targets$count)
+  expect_identical(target_of("mcse", new.env()), built_in_targets$mcse)
+})

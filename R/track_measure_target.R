@@ -1,11 +1,12 @@
 ## =====================================================================
-##  How precise are the results of a group, and how many datasets do they need?
+##  How precise are the results of a group, and how many datasets do they need? Its target says so:
+##  here it gets the results, and its answer is checked
 ## =====================================================================
 
 ## How precise a group is now: list(precision, target, needed). Only from what the study put in
 ## `measured`, and what the plan says of a task: its name, method and arguments
 measure <- function(run, tasks) {
-  study <- run$studies[[tasks[[1]]$study_folder]]
+  chosen <- tasks[[1]]$target
   name <- tasks[[1]]$row$target_type
   target <- as.numeric(tasks[[1]]$row$target)
   batches <- lapply(tasks, function(task) read_batches(task$folder))
@@ -15,15 +16,14 @@ measure <- function(run, tasks) {
     batches
   ))
   measured <- unique(unlist(lapply(do.call(c, unname(batches)), `[[`, "measured")))
-  own <- study$functions[[name]]
-  if (!is.function(own)) {
-    return(least_precise(mcse_of_means(results, target, measured), name))
-  }
   arguments <- sub("^arg_", "", grep("^arg_", names(tasks[[1]]$row), value = TRUE))
   gets <- intersect(names(results), c("task", "method", "dataset", arguments, measured))
-  with_only_measured(own, setdiff(names(results), gets), {
-    seed <- group_seed(run$seed, study$name, tasks[[1]]$group)
-    least_precise(from_seed(seed, own(only_measured(results[gets]), target)), name)
+  if (!chosen$own) {
+    return(least_precise(chosen$measure(results[gets], target, measured), name))
+  }
+  with_only_measured(chosen$measure, setdiff(names(results), gets), {
+    seed <- group_seed(run$seed, tasks[[1]]$study, tasks[[1]]$group)
+    least_precise(from_seed(seed, chosen$measure(only_measured(results[gets]), target)), name)
   })
 }
 
@@ -161,43 +161,4 @@ least_precise <- function(now, name) {
     target = now$target[worst],
     needed = if (any(short)) max(now$needed[short]) else 0
   )
-}
-
-## `target_type` mcse: of the mean of every numeric column in `measured`, apart for each task
-## and each combination of the other columns, such as a method
-mcse_of_means <- function(results, target, measured) {
-  number <- vapply(results[measured], function(x) is.numeric(x) || is.logical(x), NA)
-  if (!any(number)) {
-    stop("`measured` has no column with numbers", call. = FALSE)
-  }
-  belongs_to <- unique(c("task", intersect("method", names(results)), measured[!number]))
-  for (name in measured[number]) {
-    if (!all(is.finite(results[[name]]))) {
-      stop("`measured` has missing or infinite values in the column ", name, call. = FALSE)
-    }
-  }
-  # a number for each combination; a missing label is one like any other
-  numbered <- lapply(results[belongs_to], function(column) match(column, unique(column)))
-  quantity <- do.call(paste, unname(numbered))
-  if (anyDuplicated(data.frame(quantity, results$dataset))) {
-    stop(
-      "A dataset has several numbers for one mean: add a column to `measured` that says ",
-      "what each belongs to",
-      call. = FALSE
-    )
-  }
-  dplyr::bind_rows(lapply(results[measured[number]], function(column) {
-    each <- split(column, quantity)
-    precision <- vapply(
-      each,
-      function(x) if (all(x %in% c(0, 1))) mcse_proportion(x) else stats::sd(x) / sqrt(length(x)),
-      1
-    )
-    data.frame(
-      precision,
-      target,
-      needed = datasets_needed(precision, target, lengths(each)),
-      row.names = NULL
-    )
-  }))
 }

@@ -79,6 +79,7 @@ task_of <- function(plan, i, functions, folder) {
     same_datasets = paste0(study, "/", plan$id[plan$task == row$task]),
     row = row,
     fns = functions_of(row, functions),
+    target = target_of(row$target_type, functions),
     arguments = arguments_of(plan, i),
     group = paste0(study, "/", group),
     batch = row$batch
@@ -88,12 +89,13 @@ task_of <- function(plan, i, functions, folder) {
 ## How many datasets a task gets for now: what the plan says, or what it was `asked` for before
 wanted_so_far <- function(task, asked, to_run) {
   row <- task$row
-  if (row$target_type == "count") {
-    return(row$target)
+  starts_with <- task$target$starts_with(row)
+  if (!task$target$measured) {
+    return(starts_with)
   }
   started <- has_batches(task$folder)
   counts <- started && !(to_run && other_target(asked, row))
-  max(row$first, if (counts) asked$datasets, na.rm = TRUE)
+  max(starts_with, if (counts) asked$datasets, na.rm = TRUE)
 }
 
 ## Was a task given its datasets for another target than the one in the plan now?
