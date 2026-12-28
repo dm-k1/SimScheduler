@@ -10,8 +10,10 @@
 #' When you change a target, the next run measures again from `first` datasets on. It uses the
 #' saved batches, so nothing runs twice.
 #'
-#' Every batch is saved in `batches/` in the project folder, so a run that
-#' stopped goes on where it was when you call `run_plans()` again. `progress/`
+#' Batches are saved in `batches/` in the project folder, in one file per task and method. That is
+#' at once, or within a minute or so when they are short and many. So a run that
+#' stopped goes on where it was when you call `run_plans()` again. Two runs cannot work on the
+#' same study at the same time: the second one stops with an error. `progress/`
 #' shows how far each task is, and a study whose tasks are all done gets its
 #' final table in `results/per_dataset/` and its results tables in `results/tables/` (see
 #' [save_results()]).
@@ -68,7 +70,11 @@
 #' @param budget Core hours, over all runs so far. The run stops when what it
 #'   has spent and still expects is more; what is running is finished and saved. For
 #'   `"estimate"` only the first round counts. `"dry"` and `"smoke"` do not need it.
-#' @param cores_per_batch The cores one batch keeps busy, to count core hours.
+#' @param cores_per_worker How many cores the code of one batch may use, such as 4 for a fit with
+#'   four chains. It is the option `mc.cores` while a batch runs, which brms, rstan, cmdstanr and
+#'   [parallel::mclapply()] use if the study gives them no number itself. Core hours are counted
+#'   with it. You get a warning when all workers together need more cores than there are (on a
+#'   cluster: than the job has).
 #' @param extra What the results also depend on and the code does not show, such
 #'   as a program's version.
 #' @param max_failed A task with more failed datasets than this is set aside.
@@ -105,7 +111,7 @@ run_plans <- function(
   seed = 0,
   workers,
   budget,
-  cores_per_batch = 1,
+  cores_per_worker = 1,
   extra = NULL,
   max_failed = 5,
   max_lost = 3,
@@ -121,7 +127,7 @@ run_plans <- function(
     seed = seed,
     workers = if (trying && missing(workers)) 0 else workers,
     budget = if (trying && missing(budget)) Inf else budget,
-    cores_per_batch = cores_per_batch,
+    cores_per_worker = cores_per_worker,
     extra = extra,
     max_failed = max_failed,
     max_lost = max_lost,
@@ -130,5 +136,6 @@ run_plans <- function(
     log_folder = log_folder
   )
   check_settings(settings)
+  warn_about_cores(settings$workers, cores_per_worker)
   invisible(run_in_mode(list(...), study, replace, datasets, settings))
 }

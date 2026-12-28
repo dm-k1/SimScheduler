@@ -4,22 +4,26 @@
 ##
 ##    size           how many batches can run at once
 ##    start(batch)   starts a batch: list(id, work), `work` run_batch()'s arguments
-##    next_back()    waits for a batch: list(id, result), or list(id, lost) with
-##                   the reason when its worker stopped
+##    next_back(each_minute)
+##                   waits for a batch: list(id, result), or list(id, lost) with
+##                   the reason when its worker stopped. Calls each_minute() while it waits
 ##    stop()         ends the workers
 ##
 ##  A batch that takes longer than `max_minutes` is cancelled and comes back as lost. crew has a
 ##  time limit of its own, but in version 1.3.3 that gives an error.
 ## =====================================================================
-start_workers <- function(workers, log_folder = NULL, max_minutes = Inf) {
+start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_per_worker = 1) {
   if (workers == 0) {
     back <- NULL
     return(list(
       size = 1,
       start = function(batch) {
-        back <<- list(id = batch$id, result = do.call(run_batch, batch$work))
+        back <<- list(
+          id = batch$id,
+          result = with_cores(cores_per_worker, do.call(run_batch, batch$work))
+        )
       },
-      next_back = function() back,
+      next_back = function(each_minute) back,
       stop = function() invisible()
     ))
   }
@@ -40,17 +44,18 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf) {
     start = function(batch) {
       started[[batch$id]] <<- Sys.time()
       controller$push(
-        command = do.call(run_batch, work),
-        data = list(work = batch$work),
-        globals = list(run_batch = run_batch),
+        command = with_cores(cores_per_worker, do.call(run_batch, work)),
+        data = list(work = batch$work, cores_per_worker = cores_per_worker),
+        globals = list(run_batch = run_batch, with_cores = with_cores),
         packages = attached,
         name = batch$id
       )
     },
-    next_back = function() {
+    next_back = function(each_minute) {
       while (is.null(finished <- controller$pop())) {
         left <- max_minutes - max(vapply(names(started), minutes, 1))
         controller$wait(mode = "one", seconds_timeout = min(60, max(0.1, 60 * left)))
+        each_minute()
         late <- Filter(function(id) minutes(id) >= max_minutes, names(started))
         if (length(late) > 0) {
           controller$cancel(names = late)
@@ -68,3 +73,7 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf) {
     stop = function() controller$terminate()
   )
 }
+
+## The number of cores that brms, rstan, cmdstanr and parallel::mclapply() use, when the study
+## gives them none itself
+with_cores <- function(cores, code) withr::with_options(list(mc.cores = cores), code)

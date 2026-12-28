@@ -20,3 +20,9 @@ test_that("a batch can be read, and rerun with the same result", {
   expect_identical(again$results, batch$results)
   expect_identical(again$datasets$seed, batch$datasets$seed)
 })
+
+test_that("a batch that is not there is an error", {
+  plan <- fake_project()
+  quiet_run(plan)
+  expect_error(read_batch(plan, "number_n1", 99), "no batch 99. There are: 1, 2")
+})

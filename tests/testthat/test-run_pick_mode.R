@@ -34,7 +34,7 @@ test_that("the stand-ins take the place of a study's functions, and of a package
 test_that("a smoke test says what the first round will cost", {
   plan <- "arg_n,target_type,first,batch,target\n1,mcse,9000,500,0.1\n2,count,,9000,99999"
   plan <- fake_project(plan, with_number("Sys.sleep(0.05)"))
-  said <- says(run_plans(plan, mode = "smoke", datasets = 2, cores_per_batch = 4))
+  said <- says(run_plans(plan, mode = "smoke", datasets = 2, cores_per_worker = 4))
   # 2 x 9000 datasets of 0.05 seconds, on 4 cores: 1 core hour. The clock of
   # Windows goes in steps of about 0.015 seconds, so it can be a third less
   hours <- as.numeric(sub(".*first round will take about ([0-9.]+) core hours.*", "\\1", said))

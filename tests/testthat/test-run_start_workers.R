@@ -66,3 +66,27 @@ test_that("a worker has the packages that are attached here", {
   expect_identical(quiet_run(plan, workers = 1)$failed, 0L)
   expect_identical(read_results(plan)$value, "csv")
 })
+
+test_that("a study may use the cores of its worker, and the session keeps its own number", {
+  code <- "
+    number <- function(n) getOption('mc.cores')
+    as_it_is <- function(data) list(measured = data.frame(cores = data))
+  "
+  withr::local_options(mc.cores = 7)
+  for (workers in 0:1) {
+    plan <- fake_project("arg_n,target_type,target,batch\n1,count,2,1", code)
+    suppressWarnings(quiet_run(plan, workers = workers, cores_per_worker = 3))
+    expect_equal(read_results(plan)$cores, c(3, 3))
+  }
+  expect_equal(getOption("mc.cores"), 7)
+})
+
+test_that("a run can go on with another number of cores, with the same results", {
+  plan <- fake_project()
+  quiet_run(plan, mode = "estimate")
+  suppressWarnings(progress <- quiet_run(plan, cores_per_worker = 2))
+  expect_identical(progress$status, c("done", "done"))
+  whole <- fake_project()
+  quiet_run(whole)
+  expect_identical(read_results(plan), read_results(whole))
+})

@@ -18,9 +18,12 @@ Depends:
     R (>= 4.1.0)
 Imports: 
     cached (>= 0.1.0.9001),
+    codetools,
     crew,
     digest,
     dplyr,
+    parallelly,
+    ps,
     rlang,
     stats,
     utils,

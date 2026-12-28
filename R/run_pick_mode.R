@@ -172,7 +172,7 @@ first_round_cost <- function(plan_file, progress, settings) {
   rounds <- vapply(seq_len(nrow(plan)), function(i) first_round_of(plan[i, ]), 1)
   per_dataset <- progress$core_hours / progress$asked_for
   hours <- sum(per_dataset * rounds[match(progress$task, plan$task)])
-  run <- list(settings = settings, cores_per_batch = settings$cores_per_batch)
+  run <- list(settings = settings, cores_per_worker = settings$cores_per_worker)
   paste0(
     "Its first round will take ",
     in_words(hours, "about "),

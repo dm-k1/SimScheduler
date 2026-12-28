@@ -49,17 +49,26 @@ quiet_run <- function(plan, ..., workers = 0, budget = 100) {
   suppressMessages(run_plans(plan, ..., workers = workers, budget = budget))
 }
 
-saved_files <- function(plan) {
-  sort(list.files(file.path(project_of(plan), "batches"), "^batch_", recursive = TRUE))
+## Every saved batch, called <study>/<task>/batch_<number>
+saved_batches <- function(plan) {
+  root <- file.path(project_of(plan), "batches")
+  folders <- unique(dirname(list.files(root, "^batches[.]rds$", recursive = TRUE)))
+  batches <- lapply(folders, function(folder) {
+    batches <- read_batches(file.path(root, folder))
+    names(batches) <- sprintf("%s/batch_%03d", folder, as.integer(names(batches)))
+    batches
+  })
+  do.call(c, batches)
 }
+saved_files <- function(plan) sort(names(saved_batches(plan)))
 
-## The content of every saved file, to see that nothing was touched
+## The content of every saved batch and other file, to see that nothing was touched
 snapshot <- function(plan) {
-  tools::md5sum(list.files(
-    file.path(project_of(plan), "batches"),
-    recursive = TRUE,
-    full.names = TRUE
-  ))
+  files <- list.files(file.path(project_of(plan), "batches"), recursive = TRUE, full.names = TRUE)
+  c(
+    vapply(saved_batches(plan), rlang::hash, ""),
+    tools::md5sum(files[basename(files) != "batches.rds"])
+  )
 }
 
 ## The made-up study, with a function that fails when this is true

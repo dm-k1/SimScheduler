@@ -89,7 +89,7 @@ test_that("the order in which batches come back, lost batches and stops change n
         size = 3,
         stop = function() NULL,
         start = function(batch) out[[length(out) + 1]] <<- batch,
-        next_back = function() {
+        next_back = function(each_minute) {
           if (runif(1) < 0.15) {
             stop("halted")
           }

@@ -54,7 +54,9 @@ run_one <- function(study, task, dataset, method = NULL) {
 #' identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10", 1)$results)
 read_batch <- function(study, task, number, method = NULL) {
   opened <- open_study(plan_file_of(study))
-  readRDS(batch_file(find_task(opened, task, method)$folder, number))
+  batches <- read_batches(find_task(opened, task, method)$folder)
+  batches[[as.character(number)]] %||%
+    stop("There is no batch ", number, ". There are: ", toString(names(batches)), call. = FALSE)
 }
 
 #' @rdname read_batch

@@ -9,7 +9,8 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   for (wrong in list(-1, "1", NA, NULL)) {
     refused("`budget` must be one number", budget = wrong)
   }
-  refused("`cores_per_batch` must be", cores_per_batch = 0)
+  refused("`cores_per_worker` must be", cores_per_worker = 0)
+  refused("`cores_per_worker` must be", cores_per_worker = 1.5)
   refused("`max_failed` must be", max_failed = NA)
   refused("`max_lost` must be", max_lost = 0)
   refused("`max_minutes` must be", max_minutes = 0)
@@ -26,4 +27,26 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   expect_length(saved_files(plan), 0)
   progress <- quiet_run(plan, budget = Inf, max_failed = Inf, max_lost = Inf)
   expect_identical(progress$status, c("done", "done"))
+})
+
+test_that("more cores than there are give a warning that says what would fit", {
+  expect_warning(
+    warn_about_cores(32, 4, cores = 32),
+    "32 workers x 4 cores = 128 cores, but there are 32. Use at most 8 of these workers",
+    fixed = TRUE
+  )
+  expect_warning(
+    warn_about_cores(0, 4, cores = 2),
+    "1 worker x 4 cores .* at most 2 cores per worker"
+  )
+  expect_no_warning(warn_about_cores(8, 4, cores = 32))
+  expect_no_warning(warn_about_cores(0, 1, cores = 1))
+  plan <- fake_project()
+  expect_warning(quiet_run(plan, cores_per_worker = 1e5), "Use at most")
+})
+
+test_that("the option mc.cores of a session is not the number of cores there are", {
+  there_are <- cores_here()
+  withr::local_options(mc.cores = 1)
+  expect_identical(cores_here(), there_are)
 })

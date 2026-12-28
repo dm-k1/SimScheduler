@@ -4,7 +4,18 @@
 
 ## `settings`: the arguments of run_plans(), checked. Gives the progress table
 run_studies <- function(plan_files, settings) {
+  locks <- list()
+  on.exit(
+    for (file in names(locks)) {
+      unlock_study(file, locks[[file]])
+    },
+    add = TRUE
+  )
+  for (file in unique(lock_file(plan_files))) {
+    locks[[file]] <- lock_study(file)
+  }
   run <- new_run(plan_files, settings)
+  run$locks <- locks
   check_code(run, settings$extra)
   for (study in run$studies) {
     save_asked_for(run, study$folder)
@@ -50,7 +61,7 @@ has_data_frame <- function(plans) any(vapply(plans, is.data.frame, NA))
 new_run <- function(plan_files, settings) {
   run <- new.env()
   run$seed <- settings$seed
-  run$cores_per_batch <- settings$cores_per_batch
+  run$cores_per_worker <- settings$cores_per_worker
   run$settings <- settings
   run$studies <- lapply(
     plan_files,
@@ -72,5 +83,7 @@ new_run <- function(plan_files, settings) {
   run$status <- lapply(run$groups, function(ids) list(state = "waiting"))
   run$queue <- list() # batches waiting for a worker
   run$running <- list() # batches at a worker
+  run$not_saved <- list() # batches that are back, by the folder of their task
+  run$saved <- list() # when those of a folder were last saved, and how many seconds it took
   run
 }

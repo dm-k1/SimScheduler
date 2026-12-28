@@ -23,6 +23,15 @@
 * Warnings of a study's functions are saved per dataset, and `run_plans()` counts them.
 * `max_minutes` in `run_plans()` stops a batch that takes too long.
 * A missing label in `measured` is measured like any other. Before, its rows were left out.
+* `run_plans()` stops when another run is working on the same study. After a crash a new run
+  goes on as usual.
+* `cores_per_worker` in `run_plans()` replaces `cores_per_batch`. It also lets the code in a
+  worker use that many cores (the option `mc.cores`), and you get a warning when all workers
+  together need more cores than there are.
+* All batches of a task are in one file, `batches.rds`, and no longer in a file each.
+* A target function gets only the columns of `measured`, with `task`, `method`, `dataset` and the
+  plan's arguments. Using another column, such as one of `other`, is an error that names it.
+  This can break a study: put what the precision needs in `measured`.
 * When a study is done, `run_plans()` also saves the tables of `summarise_study()`, in
   `results/tables/`.
 * `"estimate"` also says how long the longest batches take, so you can choose `batch`.
