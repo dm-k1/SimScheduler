@@ -14,13 +14,45 @@ check_settings <- function(settings) {
   whole <- function(x) x == round(x)
   must("workers", function(x) x >= 0 && x < Inf && whole(x), "a whole number, 0 or more")
   must("budget", function(x) x >= 0, "one number of core hours, 0 or more")
-  must("cores_per_batch", function(x) x > 0 && x < Inf, "one number above 0")
+  must("cores_per_worker", function(x) x >= 1 && x < Inf && whole(x), "a whole number, 1 or more")
   must("max_failed", function(x) x >= 0 && whole(x), "a whole number, 0 or more")
   must("max_lost", function(x) x >= 1 && whole(x), "a whole number, 1 or more")
   must("max_minutes", function(x) x > 0, "one number above 0")
   if (!isTRUE(settings$retry_failed) && !isFALSE(settings$retry_failed)) {
     stop("`retry_failed` must be TRUE or FALSE", call. = FALSE)
   }
+}
+
+## More processes than cores make each other slow. It is only a warning: the number may be meant
+warn_about_cores <- function(workers, cores_per_worker, cores = cores_here()) {
+  workers <- max(1, workers) # 0: this process
+  asked <- workers * cores_per_worker
+  if (asked <= cores) {
+    return(invisible())
+  }
+  warning(
+    workers,
+    if (workers == 1) " worker x " else " workers x ",
+    cores_per_worker,
+    if (cores_per_worker == 1) " core = " else " cores = ",
+    asked,
+    " cores, but there are ",
+    cores,
+    ". Use at most ",
+    if (cores_per_worker <= cores) {
+      c(cores %/% cores_per_worker, " of these workers")
+    } else {
+      c(cores, " cores per worker")
+    },
+    call. = FALSE
+  )
+}
+
+## The cores this process may use: on a cluster those of the job. The option mc.cores counts for
+## parallelly too, but that is how many a function should use, and not how many there are
+cores_here <- function() {
+  ways <- eval(formals(parallelly::availableCores)$methods, asNamespace("parallelly"))
+  unname(parallelly::availableCores(methods = setdiff(ways, "mc.cores")))
 }
 
 ## `replace` and `datasets` are refused where they would do nothing. `datasets`: NULL when it was

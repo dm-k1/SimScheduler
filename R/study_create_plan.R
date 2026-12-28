@@ -133,7 +133,8 @@
 #' everything random in the dataset follows from it, whatever the size of the
 #' batches. So the same dataset always gives the same numbers, and can be made
 #' again on its own with [run_one()]. A program outside R, such as Stan, needs a
-#' seed of its own: draw it in the function, as in `seed <- sample.int(1e9, 1)`.
+#' seed of its own: draw it in the function, as in `seed <- sample.int(1e9, 1)`. Random numbers
+#' drawn inside [parallel::mclapply()] on several cores do not follow from the seed either.
 #' The analysis starts at a seed of its own, made from the dataset's and the method's name.
 #' The functions can also use `master_seed`.
 #'

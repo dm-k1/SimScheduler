@@ -11,7 +11,12 @@ work <- function(run) {
   withr::local_envvar(
     c(one_thread_each(), R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
   )
-  pool <- start_workers(run$settings$workers, run$settings$log_folder, run$settings$max_minutes)
+  pool <- start_workers(
+    run$settings$workers,
+    run$settings$log_folder,
+    run$settings$max_minutes,
+    run$settings$cores_per_worker
+  )
   on.exit(pool$stop(), add = TRUE)
   on.exit(save_all(run), add = TRUE)
   last_report <- Sys.time()

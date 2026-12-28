@@ -2,7 +2,7 @@
 part_of_a_run <- function(state = "running", seconds = c(10, 20, 90), cores = 4) {
   datasets <- data.frame(dataset = seq_along(seconds), seconds, error = rep(NA, length(seconds)))
   task <- list(datasets = datasets, wanted = 5, same_datasets = "a", group = "g")
-  list(tasks = list(a = task), status = list(g = list(state = state)), cores_per_batch = cores)
+  list(tasks = list(a = task), status = list(g = list(state = state)), cores_per_worker = cores)
 }
 
 test_that("core hours are the seconds times the cores of a batch", {

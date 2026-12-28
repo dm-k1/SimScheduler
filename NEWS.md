@@ -25,6 +25,9 @@
 * A missing label in `measured` is measured like any other. Before, its rows were left out.
 * `run_plans()` stops when another run is working on the same study. After a crash a new run
   goes on as usual.
+* `cores_per_worker` in `run_plans()` replaces `cores_per_batch`. It also lets the code in a
+  worker use that many cores (the option `mc.cores`), and you get a warning when all workers
+  together need more cores than there are.
 * All batches of a task are in one file, `batches.rds`, and no longer in a file each. A study with
   the old files can be read and continued.
 * A target function gets only the columns of `measured`, with `task`, `method`, `dataset` and the

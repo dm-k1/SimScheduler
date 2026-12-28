@@ -61,7 +61,7 @@ has_data_frame <- function(plans) any(vapply(plans, is.data.frame, NA))
 new_run <- function(plan_files, settings) {
   run <- new.env()
   run$seed <- settings$seed
-  run$cores_per_batch <- settings$cores_per_batch
+  run$cores_per_worker <- settings$cores_per_worker
   run$settings <- settings
   run$studies <- lapply(
     plan_files,

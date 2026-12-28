@@ -13,7 +13,7 @@ run_plans(
   seed = 0,
   workers,
   budget,
-  cores_per_batch = 1,
+  cores_per_worker = 1,
   extra = NULL,
   max_failed = 5,
   max_lost = 3,
@@ -52,7 +52,11 @@ its own. \code{0}: one by one in this process, for finding an error, and what \c
 has spent and still expects is more; what is running is finished and saved. For
 \code{"estimate"} only the first round counts. \code{"dry"} and \code{"smoke"} do not need it.}
 
-\item{cores_per_batch}{The cores one batch keeps busy, to count core hours.}
+\item{cores_per_worker}{How many cores the code of one batch may use, such as 4 for a fit with
+four chains. It is the option \code{mc.cores} while a batch runs, which brms, rstan, cmdstanr and
+\code{\link[parallel:mclapply]{parallel::mclapply()}} use if the study gives them no number itself. Core hours are counted
+with it. You get a warning when all workers together need more cores than there are (on a
+cluster: than the job has).}
 
 \item{extra}{What the results also depend on and the code does not show, such
 as a program's version.}

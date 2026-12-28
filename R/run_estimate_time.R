@@ -43,7 +43,7 @@ seconds_per_dataset <- function(task) {
   if (nrow(task$datasets) == 0) NA_real_ else stats::median(task$datasets$seconds)
 }
 
-in_hours <- function(run, seconds) seconds * run$cores_per_batch / 3600
+in_hours <- function(run, seconds) seconds * run$cores_per_worker / 3600
 
 ## What this run itself still costs, for its budget
 hours_to_run_now <- function(run, ids = names(run$tasks)) {
@@ -69,7 +69,7 @@ expected_in_words <- function(run, expected) {
 ## Core hours as time on the clock, when no worker ever waits
 time_in_words <- function(run, hours) {
   workers <- max(1, run$settings$workers)
-  hours <- hours / (workers * run$cores_per_batch)
+  hours <- hours / (workers * run$cores_per_worker)
   paste0(in_words(hours), " hours on ", workers, if (workers == 1) " worker" else " workers")
 }
 
