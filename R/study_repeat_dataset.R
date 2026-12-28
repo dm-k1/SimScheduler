@@ -21,7 +21,8 @@ run_one <- function(study, task, dataset, method = NULL) {
   check_seeds_made_with(opened)
   seed <- dataset_seeds(opened$seed, opened$name, task, dataset)
   each <- lapply(find_tasks(opened, task, method), function(task) {
-    one <- run_dataset(task$fns, task$arguments, dataset, seed)
+    for_analysis <- analysis_seeds(seed, task$arguments$method, dataset)
+    one <- run_dataset(task$fns, task$arguments, dataset, seed, for_analysis)
     results <- results_in(one$returned)
     if (!is.na(task$row$methods)) {
       results <- cbind(method = rep(task$arguments$method, nrow(results)), results)
@@ -66,5 +67,6 @@ rerun_batch <- function(study, task, number, method = NULL) {
   check_seeds_made_with(opened)
   datasets <- read_batch(study, task, number, method)$datasets
   task <- find_task(opened, task, method)
-  run_batch(task$fns, task$arguments, datasets$dataset, datasets$seed)
+  for_analysis <- analysis_seeds(datasets$seed, task$arguments$method, datasets$dataset)
+  run_batch(task$fns, task$arguments, datasets$dataset, datasets$seed, for_analysis)
 }

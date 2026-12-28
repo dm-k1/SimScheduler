@@ -68,3 +68,56 @@ test_that("a study without summarise_study() has no tables, and that is fine", {
   expect_no_warning(quiet_run(plan))
   expect_identical(list.files(file.path(project_of(plan), "results")), "per_dataset")
 })
+
+saved_table <- function(plan) {
+  read.csv(file.path(project_of(plan), "results", "per_dataset", "fake.csv"))
+}
+
+test_that("reading gives the datasets that the run used", {
+  for (plan in list(fake_project(), compare())) {
+    asked <- quiet_run(plan)$asked_for
+    results <- expect_no_warning(read_results(plan))
+    expect_equal(nrow(results), sum(asked))
+    expect_equal(results$value, saved_table(plan)$value)
+    expect_length(
+      list.files(file.path(project_of(plan), "batches"), "asked_for", recursive = TRUE),
+      0
+    )
+  }
+})
+
+test_that("a study that was stopped is read with a warning, and goes on from there", {
+  whole <- fake_project()
+  quiet_run(whole)
+  plan <- fake_project()
+  quiet_run(plan, mode = "estimate")
+  expect_warning(some <- read_results(plan), "2 tasks do not have all their datasets")
+  expect_equal(as.vector(table(some$n)), c(10, 10))
+  quiet_run(plan)
+  expect_identical(read_results(plan), read_results(whole))
+})
+
+test_that("after a change of the target, reading follows the plan as it is now", {
+  plan <- fake_project()
+  asked <- quiet_run(plan)$asked_for
+  target <- function(first, second) {
+    new <- sub("0.4", second, sub("0.2", first, fake_plan, fixed = TRUE), fixed = TRUE)
+    write_fake_plan(project_of(plan), new)
+  }
+  target("2", "4")
+  expect_equal(as.vector(table(read_results(plan)$n)), c(10, 10))
+  target("0.05", "0.1")
+  expect_warning(more <- read_results(plan), "do not have all their datasets")
+  expect_equal(as.vector(table(more$n)), asked) # all there is
+  target("0.2", "0.4")
+  expect_equal(as.vector(table(read_results(plan)$n)), asked)
+})
+
+test_that("reading says so when a target function does not work any more", {
+  plan <- fake_project()
+  quiet_run(plan)
+  wrong <- "\nmcse <- function(results, target) stop('oops')"
+  write_code(project_of(plan), paste(fake_code, wrong))
+  warnings <- capture_warnings(read_results(plan))
+  expect_match(warnings, "cannot be measured, so there may be more datasets than these. oops")
+})

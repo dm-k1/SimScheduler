@@ -104,3 +104,10 @@ compare_plan <- "generate,analyse,arg_n,methods,target_type,target,first,batch
 sample_of,centre,5,compared,mcse,0.1,10,5"
 
 compare <- function(code = compare_code, plan = compare_plan) fake_project(plan, code)
+
+## Part of a run: a task that needs 5 datasets and has these
+part_of_a_run <- function(state = "running", seconds = c(10, 20, 90), cores = 4) {
+  datasets <- data.frame(dataset = seq_along(seconds), seconds, error = rep(NA, length(seconds)))
+  task <- list(datasets = datasets, wanted = 5, same_datasets = "a", group = "g")
+  list(tasks = list(a = task), status = list(g = list(state = state)), cores_per_worker = cores)
+}

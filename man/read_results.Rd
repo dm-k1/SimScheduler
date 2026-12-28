@@ -30,6 +30,10 @@ that itself when a study is done. \code{summarise_plan()} gives them to the
 study's own \code{summarise_study()}, which makes the results tables.
 }
 \details{
+How many datasets a task uses follows from the plan and what is saved, as in a run. So after a
+change of the target, the results are those for the new target, with a warning when some of
+their datasets have not run yet. A study's own function in \code{target_type} runs for this too.
+
 The file has a row per row that the analysis gave, with the master seed, \code{task} and
 \code{dataset} (what \code{\link[=run_one]{run_one()}} needs), the arguments and the labels. Columns that hold tables
 themselves are only in \code{read_results()}.

@@ -6,6 +6,10 @@
 #' that itself when a study is done. `summarise_plan()` gives them to the
 #' study's own `summarise_study()`, which makes the results tables.
 #'
+#' How many datasets a task uses follows from the plan and what is saved, as in a run. So after a
+#' change of the target, the results are those for the new target, with a warning when some of
+#' their datasets have not run yet. A study's own function in `target_type` runs for this too.
+#'
 #' The file has a row per row that the analysis gave, with the master seed, `task` and
 #' `dataset` (what [run_one()] needs), the arguments and the labels. Columns that hold tables
 #' themselves are only in `read_results()`.
@@ -28,73 +32,18 @@
 #' run_plans(plan, workers = 0, budget = 1)
 #' head(read_results(plan))
 #' summarise_plan(plan)
-read_results <- function(study) results_of(open_study(plan_file_of(study)))
+read_results <- function(study) results_of(tasks_so_far(open_study(plan_file_of(study))))
 
 #' @rdname read_results
 #' @export
 save_results <- function(study) {
   opened <- open_study(plan_file_of(study))
-  write_results(opened, results_of(opened))
+  write_results(opened, results_of(tasks_so_far(opened)))
 }
 
 #' @rdname read_results
 #' @export
 summarise_plan <- function(study, ...) {
   opened <- open_study(plan_file_of(study))
-  if (!has_summary(opened)) {
-    stop("The study ", opened$name, " has no function summarise_study(results)", call. = FALSE)
-  }
-  summarise_results(opened, results_of(opened), ...)
-}
-
-## What run_plans() saves of a study that is done. The results are safe by then, so a mistake in
-## summarise_study() is only a warning
-save_finished <- function(plan_file) {
-  opened <- open_study(plan_file)
-  results <- results_of(opened)
-  message(opened$name, ": all results in ", write_results(opened, results))
-  if (!has_summary(opened)) {
-    return(invisible())
-  }
-  tryCatch(
-    {
-      files <- save_tables(summarise_results(opened, results), opened$tables_folder)
-      if (length(files) > 0) {
-        message(opened$name, ": results tables in ", opened$tables_folder, ": ", toString(files))
-      }
-    },
-    error = function(e) {
-      warning(
-        opened$name,
-        ": all results are saved, but not the results tables. summarise_study(): ",
-        rlang::cnd_message(e),
-        "\nCorrect it and run again: no dataset runs twice.",
-        call. = FALSE
-      )
-    }
-  )
-}
-
-## The columns on how much to run stay out of it: they say nothing about a result
-write_results <- function(opened, results) {
-  first <- c("task", "dataset", names(for_results(opened$tasks[[1]]$row)))
-  results <- results[setdiff(union(intersect(first, names(results)), names(results)), how_much)]
-  results <- cbind(
-    master_seed = rep(opened$seed, nrow(results)),
-    results[!vapply(results, is.list, NA)]
-  )
-  write_whole(opened$results_file, function(partial) {
-    utils::write.csv(results, partial, row.names = FALSE, na = "")
-  })
-  opened$results_file
-}
-
-has_summary <- function(opened) is.function(opened$functions$summarise_study)
-
-## From a seed, for a study that draws random numbers here (a bootstrap)
-summarise_results <- function(opened, results, ...) {
-  from_seed(
-    summary_seed(opened$seed, opened$name),
-    opened$functions$summarise_study(results, ...)
-  )
+  summarise_results(opened, results_of(tasks_so_far(opened)), ...)
 }
