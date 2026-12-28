@@ -75,14 +75,3 @@ save_asked_for <- function(run, folder) {
   now <- rbind(now, before[!before$task %in% now$task, ])
   write_whole(file, function(partial) utils::write.csv(now, partial, row.names = FALSE))
 }
-
-
-## ---- Writing any file --------------------------------------------------------------------
-
-## Write under another name, then rename: a run that stops leaves no half files
-write_whole <- function(file, write) {
-  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
-  partial <- tempfile(tmpdir = dirname(file), fileext = ".partial")
-  write(partial)
-  if (!file.rename(partial, file)) stop("Could not write ", file)
-}

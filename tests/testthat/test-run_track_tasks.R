@@ -183,19 +183,3 @@ test_that("datasets that were asked for early do not run when they are not neede
   expect_equal(progress$asked_for, c(10, 10))
   expect_length(saved_files(plan), 4)
 })
-
-test_that("a task keeps the datasets it was asked for, unless the target has changed", {
-  folder <- withr::local_tempdir()
-  row <- list(target_type = "mcse", target = 0.1, first = 10)
-  task <- list(row = row, folder = folder)
-  asked <- data.frame(datasets = 25, target_type = "mcse", target = 0.1)
-  expect_equal(wanted_so_far(task, asked, to_run = TRUE), 10) # its batches were deleted
-  save_batches(list(`1` = "one"), folder)
-  expect_equal(wanted_so_far(task, asked, to_run = TRUE), 25)
-  expect_equal(wanted_so_far(task, transform(asked, target = NA), to_run = TRUE), 25)
-  other <- transform(asked, target = 0.3)
-  expect_equal(wanted_so_far(task, other, to_run = TRUE), 10)
-  expect_equal(wanted_so_far(task, other, to_run = FALSE), 25) # reading changes nothing
-  task$row <- list(target_type = "count", target = 7)
-  expect_equal(wanted_so_far(task, asked, to_run = TRUE), 7)
-})

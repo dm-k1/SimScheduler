@@ -151,3 +151,6 @@ to_run_now <- function(task, run) {
 first_round_of <- function(row) {
   if (row$target_type == "count") min(row$batch, row$target) else row$first
 }
+
+## Done or set aside, or with `only_first_round` all that it may do has run
+is_over <- function(run, group) !run$status[[group]]$state %in% c("waiting", "running")

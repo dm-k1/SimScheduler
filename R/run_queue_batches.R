@@ -140,9 +140,6 @@ go_on <- function(run, group) {
   if (is_over(run, group)) drop_waiting(run, group) else queue_missing(run, group)
 }
 
-## Done or set aside, or with `only_first_round` all that it may do has run
-is_over <- function(run, group) !run$status[[group]]$state %in% c("waiting", "running")
-
 ## The datasets the group's tasks lack, that are not in a batch already, join the queue
 queue_missing <- function(run, group) {
   for (id in run$groups[[group]]) {

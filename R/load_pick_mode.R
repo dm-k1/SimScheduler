@@ -1,7 +1,7 @@
 ## =====================================================================
 ##  The modes of run_plans()
 ##
-##    full       a run until everything is precise enough: run_scheduler.R
+##    full       a run until everything is precise enough: load_scheduler.R
 ##    estimate   the same run, with `only_first_round`: run_decide_next.R stops after it
 ##    smoke      a run of a small copy of each plan in a temporary folder, and then its results
 ##               tables: below

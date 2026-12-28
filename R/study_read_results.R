@@ -47,6 +47,19 @@ summarise_plan <- function(study, ...) {
   summarise_results(opened, results_of(opened), ...)
 }
 
+## The results of every task, with a warning when some are not finished
+results_of <- function(opened) {
+  short <- sum(vapply(
+    opened$tasks,
+    function(task) length(datasets_missing(task, opened$tasks)) > 0,
+    NA
+  ))
+  if (short > 0) {
+    warning(short, " tasks do not have all their datasets yet", call. = FALSE)
+  }
+  dplyr::bind_rows(lapply(opened$tasks, results_of_task, opened$tasks))
+}
+
 ## What run_plans() saves of a study that is done. The results are safe by then, so a mistake in
 ## summarise_study() is only a warning
 save_finished <- function(plan_file) {
