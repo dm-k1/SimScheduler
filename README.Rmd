@@ -109,8 +109,9 @@ progress[c("task", "status", "asked_for", "precision", "target")]
 summarise_plan(plan)
 ```
 
-When a study is done, `results/` in the project folder has everything as CSV files: all results
-in `per_dataset/`, and the tables of `summarise_study()` in `tables/`.
+When a study is done, `results/` in the project folder has everything: all results in
+`per_dataset/` and the tables of `summarise_study()` in `tables/`, as CSV files, and the versions
+of R and the packages in `versions/`.
 
 Coverage near 95% is known sooner than lower coverage, so those tasks stop
 earlier. One dataset again, with its results:

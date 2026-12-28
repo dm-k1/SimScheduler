@@ -24,7 +24,8 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
     tasks = tasks_of(plan, functions, folder, retry_failed),
     progress_file = file.path(project, "progress", paste0(name, ".csv")),
     results_file = file.path(project, "results", "per_dataset", paste0(name, ".csv")),
-    tables_folder = file.path(project, "results", "tables", name)
+    tables_folder = file.path(project, "results", "tables", name),
+    versions_file = file.path(project, "results", "versions", paste0(name, ".txt"))
   )
 }
 

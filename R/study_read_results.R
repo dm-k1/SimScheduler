@@ -21,6 +21,11 @@
 #' `summarise_study()`, call `run_plans()` again: it makes the tables again and runs nothing
 #' twice.
 #'
+#' `results/versions/<study>.txt` says with which versions of R and the packages each task
+#' started. They are those of your own R session at that moment. A package that only the study's
+#' functions load later, such as with `::`, is named there without its version. To have its
+#' version too, put `library()` for it at the top of the study's file.
+#'
 #' @inheritParams run_one
 #' @param ... What `summarise_study()` takes besides the results.
 #' @returns `read_results()`: a data frame. `save_results()`: the name of the
