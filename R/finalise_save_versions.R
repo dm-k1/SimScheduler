@@ -15,10 +15,12 @@ save_versions <- function(tasks, opened) {
     paste("The versions that the study", opened$name, "started with"),
     "",
     when_started(started),
-    "A package is in the list when it was loaded at that moment, for at least one task.",
+    "The packages are those that were loaded at that moment, and those that the study's functions",
+    "use with ::, for at least one task.",
     "",
-    versions_in_words(lapply(started, function(one) versions_of(one$session))),
-    not_loaded_in_words(started),
+    versions_in_words(lapply(started, versions_of)),
+    "",
+    "Not known: packages that a function of the study loads itself, with library() inside it.",
     "",
     "A run stops when a package that the study's functions use directly gets another version.",
     "It does not stop for the packages that such a package uses."
@@ -36,30 +38,41 @@ when_started <- function(started) {
   }
 }
 
-## R, the system and the packages, by name. `session`: from sessionInfo()
-versions_of <- function(session) {
-  packages <- c(session$otherPkgs, session$loadedOnly)
-  packages <- Filter(function(one) !identical(one$Priority, "base"), packages)
-  versions <- vapply(packages, version_of, "")
+## R, the system and the packages, by name. `info`: from cached_info(). Its session has what was
+## loaded, and its versions what the code uses, also when that is loaded later
+versions_of <- function(info) {
+  session <- info$session
+  loaded <- c(session$otherPkgs, session$loadedOnly)
+  later <- setdiff(names(info$versions), c(session$basePkgs, names(loaded)))
+  later <- strsplit(info$versions[later], " ") # the version, and sometimes a commit
+  loaded <- Filter(function(one) !identical(one$Priority, "base"), loaded)
+  versions <- c(
+    vapply(loaded, function(one) version_in_words(one$Version, one$RemoteSha), ""),
+    vapply(later, function(one) version_in_words(one[1], one[2]), "")
+  )
   c(
-    R = sub("^R version ", "", session$R.version$version.string),
+    R = sub("^R (version )?", "", session$R.version$version.string),
     system = toString(c(session$running, session$platform)),
-    versions[order(tolower(names(versions)))]
+    versions
   )
 }
 
+## 7.3-66 as 7.3.66, like packageVersion(), so that the same version is always written the same.
 ## With the commit when it was installed from GitHub or R-universe: a version in development often
 ## keeps its number
-version_of <- function(package) {
-  commit <- package$RemoteSha %||% ""
-  is_commit <- grepl("^[0-9a-f]{40}$", commit)
-  paste0(package$Version, if (is_commit) paste0(" (commit ", substr(commit, 1, 7), ")"))
+version_in_words <- function(version, commit = NULL) {
+  is_commit <- grepl("^[0-9a-f]{40}$", commit %||% "")
+  paste0(
+    as.character(package_version(version)),
+    if (is_commit) paste0(" (commit ", substr(commit, 1, 7), ")")
+  )
 }
 
 ## `versions`: per task what versions_of() gives. First what is the same for all tasks, then the
 ## rest, with the tasks that have it
 versions_in_words <- function(versions) {
-  what <- unique(c("R", "system", unlist(lapply(versions, names))))
+  packages <- setdiff(unlist(lapply(versions, names)), c("R", "system"))
+  what <- c("R", "system", packages[order(tolower(packages))])
   found <- lapply(what, function(name) unique(stats::na.omit(vapply(versions, `[`, "", name))))
   same <- lengths(found) == 1
   lines <- paste(format(what[same]), unlist(found[same]))
@@ -78,26 +91,4 @@ versions_in_words <- function(versions) {
     c("", strsplit(these, "\n")[[1]], paste("  task", names(each)[each == these]))
   })
   c(lines, "", "Not the same for all tasks:", unlist(apart))
-}
-
-## cached() knows which packages the functions use with ::, also when they are loaded later. One
-## that a function loads itself, with library(), nobody knows
-not_loaded_in_words <- function(started) {
-  used <- unlist(lapply(started, function(one) grep("^package ", one$parts, value = TRUE)))
-  used <- unique(sub("^package ", "", used))
-  loaded <- unlist(lapply(started, function(one) {
-    session <- one$session
-    c(session$basePkgs, names(session$otherPkgs), names(session$loadedOnly))
-  }))
-  missing <- sort(setdiff(used, loaded))
-  c(
-    if (length(missing) > 0) {
-      c(
-        "",
-        paste("Used by the study, but not loaded yet, so without a version:", toString(missing))
-      )
-    },
-    "",
-    "Not known: packages that a function of the study loads itself, with library() inside it."
-  )
 }

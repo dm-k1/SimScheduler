@@ -46,9 +46,9 @@ the files, and so does what is not a table, such as a plot. After a change in
 twice.
 
 \verb{results/versions/<study>.txt} says with which versions of R and the packages each task
-started. They are those of your own R session at that moment. A package that only the study's
-functions load later, such as with \code{::}, is named there without its version. To have its
-version too, put \code{library()} for it at the top of the study's file.
+started: those that were loaded in your own R session, and those that the study's functions use
+with \code{::}. A package that a function loads itself, with \code{library()} inside it, is not there. To
+have it too, put \code{library()} at the top of the study's file.
 }
 \examples{
 plan <- example_study()

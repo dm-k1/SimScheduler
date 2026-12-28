@@ -22,9 +22,9 @@
 #' twice.
 #'
 #' `results/versions/<study>.txt` says with which versions of R and the packages each task
-#' started. They are those of your own R session at that moment. A package that only the study's
-#' functions load later, such as with `::`, is named there without its version. To have its
-#' version too, put `library()` for it at the top of the study's file.
+#' started: those that were loaded in your own R session, and those that the study's functions use
+#' with `::`. A package that a function loads itself, with `library()` inside it, is not there. To
+#' have it too, put `library()` at the top of the study's file.
 #'
 #' @inheritParams run_one
 #' @param ... What `summarise_study()` takes besides the results.
