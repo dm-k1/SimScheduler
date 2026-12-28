@@ -19,17 +19,3 @@ unlock_studies <- function(locks) {
     }
   }
 }
-
-## Before anything is saved: an error when another run has one of the studies now
-check_locks <- function(locks) {
-  for (file in names(locks)) {
-    if (!keep_lock(file, locks[[file]])) {
-      stop(
-        "This run stops, because another one has taken over: ",
-        file,
-        " has changed",
-        call. = FALSE
-      )
-    }
-  }
-}

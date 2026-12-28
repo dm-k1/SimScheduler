@@ -55,7 +55,7 @@ run_one <- function(study, task, dataset, method = NULL) {
 #' identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10", 1)$results)
 read_batch <- function(study, task, number, method = NULL) {
   opened <- open_study(plan_file_of(study))
-  batches <- read_batches(find_task(opened, task, method)$folder)
+  batches <- read_batches(find_one_task(opened, task, method)$folder)
   batches[[as.character(number)]] %||%
     stop("There is no batch ", number, ". There are: ", toString(names(batches)), call. = FALSE)
 }
@@ -66,7 +66,36 @@ rerun_batch <- function(study, task, number, method = NULL) {
   opened <- open_study(plan_file_of(study))
   check_seeds_made_with(opened)
   datasets <- read_batch(study, task, number, method)$datasets
-  task <- find_task(opened, task, method)
+  task <- find_one_task(opened, task, method)
   for_analysis <- analysis_seeds(datasets$seed, task$arguments$method, datasets$dataset)
   run_batch(task$fns, task$arguments, datasets$dataset, datasets$seed, for_analysis)
+}
+
+
+## ---- Finding a task ----------------------------------------------------------------------
+
+## The tasks of a row of the plan: one, or one per method. `method`: only that one
+find_tasks <- function(opened, task, method = NULL) {
+  tasks <- Filter(function(one) one$name == task, opened$tasks)
+  if (length(tasks) == 0) {
+    stop(opened$name, " has no task ", task, call. = FALSE)
+  }
+  if (is.null(method)) {
+    return(tasks)
+  }
+  found <- Filter(function(one) identical(one$arguments$method, method), tasks)
+  if (length(found) == 0) {
+    stop(task, " has no method ", method, call. = FALSE)
+  }
+  found
+}
+
+## The same, but one task: an error when the row has several and `method` does not say which
+find_one_task <- function(opened, task, method) {
+  tasks <- find_tasks(opened, task, method)
+  if (length(tasks) > 1) {
+    methods <- vapply(tasks, function(one) one$arguments$method, "")
+    stop("Give the `method`: ", toString(methods), call. = FALSE)
+  }
+  tasks[[1]]
 }

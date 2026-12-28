@@ -30,34 +30,6 @@ add_datasets <- function(run, id, datasets) {
 }
 
 
-## ---- Finding a task ----------------------------------------------------------------------
-
-## The tasks of a row of the plan: one, or one per method. `method`: only that one
-find_tasks <- function(opened, task, method = NULL) {
-  tasks <- Filter(function(one) one$name == task, opened$tasks)
-  if (length(tasks) == 0) {
-    stop(opened$name, " has no task ", task, call. = FALSE)
-  }
-  if (is.null(method)) {
-    return(tasks)
-  }
-  found <- Filter(function(one) identical(one$arguments$method, method), tasks)
-  if (length(found) == 0) {
-    stop(task, " has no method ", method, call. = FALSE)
-  }
-  found
-}
-
-find_task <- function(opened, task, method) {
-  tasks <- find_tasks(opened, task, method)
-  if (length(tasks) > 1) {
-    methods <- vapply(tasks, function(one) one$arguments$method, "")
-    stop("Give the `method`: ", toString(methods), call. = FALSE)
-  }
-  tasks[[1]]
-}
-
-
 ## ---- A task's datasets -------------------------------------------------------------------
 
 failed_datasets <- function(task) task$datasets$dataset[!is.na(task$datasets$error)]
