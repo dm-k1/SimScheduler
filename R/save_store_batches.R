@@ -21,7 +21,7 @@ has_batches <- function(folder) file.exists(batches_file(folder))
 read_batches <- function(folder) if (has_batches(folder)) readRDS(batches_file(folder))
 
 ## Adds batches, by their number, to those in the file
-save_batches <- function(new, folder) {
+store_batches <- function(new, folder) {
   file <- batches_file(folder)
   batches <- c(read_batches(folder), new)
   if (anyDuplicated(names(batches))) {

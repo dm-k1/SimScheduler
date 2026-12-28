@@ -100,3 +100,21 @@ wanted_so_far <- function(task, asked, to_run) {
 other_target <- function(asked, row) {
   !is.na(asked$target) && (asked$target_type != row$target_type || asked$target != row$target)
 }
+
+## Every dataset that has run. One that failed and later succeeded counts once,
+## as succeeded. With retry_failed, the failed ones count as not run.
+datasets_so_far <- function(batches, retry_failed) {
+  datasets <- dplyr::bind_rows(
+    data.frame(
+      dataset = numeric(),
+      seed = numeric(),
+      seconds = numeric(),
+      error = character(),
+      warning = character()
+    ),
+    unname(lapply(batches, `[[`, "datasets"))
+  )
+  datasets <- datasets[order(datasets$dataset, !is.na(datasets$error)), ]
+  datasets <- datasets[!duplicated(datasets$dataset), ]
+  if (retry_failed) datasets[is.na(datasets$error), ] else datasets
+}

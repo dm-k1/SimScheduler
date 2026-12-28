@@ -4,9 +4,8 @@
 ##
 ##    size           how many batches can run at once
 ##    start(batch)   starts a batch: list(id, work), `work` run_batch()'s arguments
-##    next_back(each_minute)
-##                   waits for a batch: list(id, result), or list(id, lost) with
-##                   the reason when its worker stopped. Calls each_minute() while it waits
+##    next_back()    waits for a batch: list(id, result), or list(id, lost) with
+##                   the reason when its worker stopped. NULL: none was back within a minute
 ##    stop()         ends the workers
 ##
 ##  A batch that takes longer than `max_minutes` is cancelled and comes back as lost. crew has a
@@ -23,7 +22,7 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_p
           result = with_cores(cores_per_worker, do.call(run_batch, batch$work))
         )
       },
-      next_back = function(each_minute) back,
+      next_back = function() back,
       stop = function() invisible()
     ))
   }
@@ -51,15 +50,19 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_p
         name = batch$id
       )
     },
-    next_back = function(each_minute) {
-      while (is.null(finished <- controller$pop())) {
+    next_back = function() {
+      finished <- controller$pop()
+      if (is.null(finished)) {
         left <- max_minutes - max(vapply(names(started), minutes, 1))
         controller$wait(mode = "one", seconds_timeout = min(60, max(0.1, 60 * left)))
-        each_minute()
         late <- Filter(function(id) minutes(id) >= max_minutes, names(started))
         if (length(late) > 0) {
           controller$cancel(names = late)
         }
+        finished <- controller$pop()
+      }
+      if (is.null(finished)) {
+        return(NULL)
       }
       started[[finished$name]] <<- NULL
       if (identical(finished$status, "success")) {
@@ -78,14 +81,18 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_p
 ## gives them none itself
 with_cores <- function(cores, code) withr::with_options(list(mc.cores = cores), code)
 
-## The settings for linear algebra on one thread: a thread per core in every worker overloads the
-## machine. A value set from outside is kept.
-one_thread_each <- function() {
+## Linear algebra on one thread: a thread per core in every worker overloads the machine. A value
+## set from outside is kept. And workers find packages where this process does, also after
+## .libPaths()
+settings_for_workers <- function() {
   threads <- c(
     OPENBLAS_NUM_THREADS = "1",
     OMP_NUM_THREADS = "1",
     MKL_NUM_THREADS = "1",
     VECLIB_MAXIMUM_THREADS = "1" # macOS
   )
-  threads[!nzchar(Sys.getenv(names(threads)))]
+  c(
+    threads[!nzchar(Sys.getenv(names(threads)))],
+    R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep)
+  )
 }

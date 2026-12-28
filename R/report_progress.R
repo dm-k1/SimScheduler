@@ -1,6 +1,32 @@
 ## =====================================================================
-##  How far a run is and what it still needs: the messages, and the progress table
+##  How far is it? A manager: load_scheduler.R starts it during the run and at the end
 ## =====================================================================
+
+## During the run: now and then a message, and a new progress table every few seconds. A table with
+## every task takes a while to write, and some batches take no time
+report_progress <- function(run) {
+  if (difftime(Sys.time(), run$reported, units = "mins") > 10) {
+    report(run)
+    run$reported <- Sys.time()
+  }
+  if (is.null(run$written) || difftime(Sys.time(), run$written, units = "secs") > 5) {
+    write_progress(run)
+    run$written <- Sys.time()
+  }
+}
+
+## At the end. Gives the progress table
+report_end <- function(run) {
+  write_progress(run)
+  report(run)
+  if (run$settings$only_first_round) {
+    report_estimate(run)
+  }
+  progress_of(run)
+}
+
+
+## ---- The messages ------------------------------------------------------------------------
 
 report <- function(run) {
   states <- vapply(run$status, `[[`, "", "state")

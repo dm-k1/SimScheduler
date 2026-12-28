@@ -29,16 +29,6 @@ hours_expected <- function(
   )
 }
 
-## How long each of these batches will take: Inf while no dataset of its task is back, so what is
-## not known yet goes before the rest
-expected_seconds <- function(run, batches) {
-  ids <- vapply(batches, `[[`, "", "task")
-  each <- vapply(run$tasks[unique(ids)], seconds_per_dataset, 1)
-  each[is.na(each)] <- Inf
-  datasets <- vapply(batches, function(batch) length(batch$work$datasets), 1L)
-  unname(datasets * each[ids])
-}
-
 ## NA while none is back
 seconds_per_dataset <- function(task) {
   if (nrow(task$datasets) == 0) NA_real_ else stats::median(task$datasets$seconds)

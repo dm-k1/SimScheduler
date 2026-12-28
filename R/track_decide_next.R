@@ -1,11 +1,10 @@
 ## =====================================================================
 ##  What a group of tasks does next: it is done, it is set aside, or it needs more datasets.
-##  With the setting `only_first_round` it stops after that round. Nothing here touches the
-##  queue: load_scheduler.R does what is decided here
+##  With the setting `only_first_round` it stops after that round
 ## =====================================================================
 
-## What a group does now. For the queue it leaves its state, and in `wanted` how many datasets
-## each task must have.
+## What a group does now. It leaves the group's state, and in `wanted` how many datasets each
+## task must have.
 ## Its datasets come in rounds. When every task has those of the round, the group is measured,
 ## and it is done or the next round begins.
 next_step <- function(run, group) {

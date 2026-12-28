@@ -8,10 +8,7 @@ measure <- function(run, tasks) {
   study <- run$studies[[tasks[[1]]$study_folder]]
   name <- tasks[[1]]$row$target_type
   target <- as.numeric(tasks[[1]]$row$target)
-  batches <- lapply(tasks, function(task) {
-    save_waiting(run, task$folder)
-    read_batches(task$folder)
-  })
+  batches <- lapply(tasks, function(task) read_batches(task$folder))
   results <- dplyr::bind_rows(Map(
     function(task, batches) results_of_task(task, run$tasks, batches),
     tasks,

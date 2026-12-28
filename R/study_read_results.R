@@ -60,34 +60,6 @@ results_of <- function(opened) {
   dplyr::bind_rows(lapply(opened$tasks, results_of_task, opened$tasks))
 }
 
-## What run_plans() saves of a study that is done. The results are safe by then, so a mistake in
-## summarise_study() is only a warning
-save_finished <- function(plan_file) {
-  opened <- open_study(plan_file)
-  results <- results_of(opened)
-  message(opened$name, ": all results in ", write_results(opened, results))
-  if (!has_summary(opened)) {
-    return(invisible())
-  }
-  tryCatch(
-    {
-      files <- save_tables(summarise_results(opened, results), opened$tables_folder)
-      if (length(files) > 0) {
-        message(opened$name, ": results tables in ", opened$tables_folder, ": ", toString(files))
-      }
-    },
-    error = function(e) {
-      warning(
-        opened$name,
-        ": all results are saved, but not the results tables. summarise_study(): ",
-        rlang::cnd_message(e),
-        "\nCorrect it and run again: no dataset runs twice.",
-        call. = FALSE
-      )
-    }
-  )
-}
-
 ## The columns on how much to run stay out of it: they say nothing about a result
 write_results <- function(opened, results) {
   first <- c("task", "dataset", names(for_results(opened$tasks[[1]]$row)))

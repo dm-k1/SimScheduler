@@ -8,14 +8,6 @@ test_that("what a task still costs is what it lacks, times its median dataset", 
   expect_equal(hours_expected(part_of_a_run("set aside: why")), c(a = 0))
 })
 
-test_that("a batch takes its datasets times the median of its task, and is unknown before that", {
-  run <- part_of_a_run()
-  run$tasks$b <- part_of_a_run(seconds = numeric())$tasks$a
-  batch <- function(task, datasets) list(task = task, work = list(datasets = datasets))
-  batches <- list(batch("a", 1:3), batch("b", 1), batch("a", 4))
-  expect_equal(expected_seconds(run, batches), c(3 * 20, Inf, 20))
-})
-
 test_that("an estimate goes on when the whole run is over the budget, not when it is itself", {
   plan <- fake_project(
     "arg_n,target_type,target,batch\n1,count,5000,2\n2,count,5000,2",
