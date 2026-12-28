@@ -23,7 +23,6 @@ next_step <- function(run, group) {
       }
       if (all(lengths(lapply(run$tasks[ids], to_run_now, run)) == 0)) {
         run$status[[group]]$state <- "needs more"
-        precision_so_far(run, group, tasks)
       }
       return(invisible())
     }
@@ -129,16 +128,6 @@ too_many_failed <- function(tasks) {
 set_aside <- function(run, group, reason) {
   run$status[[group]]$state <- paste("set aside:", reason)
   message(group, ": set aside, ", reason)
-}
-
-## When only the first round runs, of a run that stopped in a later round: how precise what is
-## there is. Not when it was measured just now
-precision_so_far <- function(run, group, tasks) {
-  if (!is.null(run$status[[group]]$precision) || !tasks[[1]]$target$measured) {
-    return(invisible())
-  }
-  now <- tryCatch(measure(run, tasks), error = function(e) NULL)
-  run$status[[group]][c("precision", "target")] <- now[c("precision", "target")]
 }
 
 ## The datasets a task lacks and that may run. With `only_first_round` those of its first round

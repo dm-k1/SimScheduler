@@ -128,3 +128,16 @@ test_that("what a method asked for early does not change how many datasets there
   one_more <- vapply(opened$tasks, function(task) task$round + task$batch, 1)
   expect_equal(vapply(run$tasks, `[[`, 1, "wanted"), one_more)
 })
+
+test_that("a precision that is exactly the target is enough", {
+  code <- paste(
+    fake_code,
+    "
+    exact <- function(results, target) {
+      data.frame(precision = if (nrow(results) == 4) target else 0, target, needed = 6)
+    }"
+  )
+  progress <- quiet_run(fake_project("arg_n,target_type,target,first,batch\n1,exact,0.1,4,2", code))
+  expect_identical(progress$status, "done")
+  expect_equal(progress$asked_for, 4)
+})

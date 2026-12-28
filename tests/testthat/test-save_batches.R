@@ -102,3 +102,13 @@ test_that("what is back is saved when a run stops with an error", {
   expect_error(quiet_run(plan), "stopped here")
   expect_length(saved_files(plan), 3)
 })
+
+test_that("a run stops as soon as another one has taken over, and saves nothing more", {
+  plan <- fake_project("arg_n,target_type,target,batch\n1,count,4,1")
+  file <- gsub("\\", "/", lock_file(plan), fixed = TRUE)
+  take_over <- sprintf("if (dataset == 2) writeLines('of another run', '%s')", file)
+  write_code(project_of(plan), with_number(take_over))
+  expect_error(quiet_run(plan), "another one has taken over")
+  expect_length(saved_files(plan), 1)
+  expect_identical(readLines(file), "of another run")
+})
