@@ -1,0 +1,169 @@
+## =====================================================================
+##  Is the outcome what the mode of the run asks? initialise_pick_mode.R says what to check. It is
+##  about one study, that ran with a few datasets
+## =====================================================================
+
+## Gives what each check found (NULL: nothing), or an error with the first problem
+check_criteria <- function(run, progress) {
+  sapply(run$settings$checks, function(check) criteria[[check]](run, progress), simplify = FALSE)
+}
+
+## No dataset may fail, and the precision can be measured
+every_task_done <- function(run, progress) {
+  wrong <- which(progress$status != "done")
+  if (length(wrong) > 0) {
+    errors <- unlist(lapply(run$tasks[wrong], function(task) stats::na.omit(task$datasets$error)))
+    why <- if (length(errors) > 0) errors[[1]] else progress$status[wrong[1]]
+    stop(progress$task[wrong[1]], ": ", why, call. = FALSE)
+  }
+}
+
+## summarise_study() works. Gives what is odd in its tables
+tables_made <- function(run, progress) {
+  tables <- tryCatch(
+    {
+      opened <- open_study(run$studies[[1]]$plan_file)
+      summarise_results(opened, results_of(opened))
+    },
+    error = function(e) stop("summarise_study(): ", rlang::cnd_message(e), call. = FALSE)
+  )
+  odd <- odd_in_tables(tables)
+  if (length(odd) > 0) paste0(run$studies[[1]]$name, ": ", odd)
+}
+
+## A dataset gives the same results when it is run again
+same_again <- function(run, progress) {
+  plan_file <- run$studies[[1]]$plan_file
+  task <- progress$task[1]
+  method <- if (!is.na(progress$method[1])) progress$method[1]
+  saved <- read_batch(plan_file, task, 1, method)
+  again <- rerun_batch(plan_file, task, 1, method)
+  if (!isTRUE(all.equal(saved$results, again$results))) {
+    stop(
+      task,
+      ": a dataset does not give the same results when it is run again",
+      call. = FALSE
+    )
+  }
+}
+
+## What the first round of the real plan takes, from the time each task took here
+cost_known <- function(run, progress) {
+  plan <- read_plan(run$asked_for)
+  rounds <- vapply(seq_len(nrow(plan)), function(i) first_round_of(plan[i, ]), 1)
+  per_dataset <- progress$core_hours / progress$asked_for
+  hours <- sum(per_dataset * rounds[match(progress$task, plan$task)])
+  paste0(
+    "Its first round will take ",
+    in_words(hours, "about "),
+    " core hours (",
+    time_in_words(run, hours),
+    "). For the whole study: mode = \"estimate\""
+  )
+}
+
+criteria <- list(
+  every_task_done = every_task_done,
+  tables_made = tables_made,
+  same_again = same_again,
+  cost_known = cost_known
+)
+
+
+## ---- In words ----------------------------------------------------------------------------
+
+## What the checks of one study say when there is no problem. `found`: from check_criteria()
+checks_in_words <- function(run, found) {
+  paste0(
+    if (length(found$tables_made) > 0) "no errors, but see the warning." else "fine.",
+    " Its tables, with numbers that mean nothing:\n  summarise_plan(",
+    in_code(run$studies[[1]]$plan_file),
+    ")",
+    if (!is.null(found$cost_known)) paste0("\n  ", found$cost_known)
+  )
+}
+
+## After the last study: an error when one had a problem, and otherwise what to look at.
+## `outcomes`: per study what finalise_study() gave, or list(problem)
+check_outcomes <- function(outcomes, settings) {
+  problems <- !vapply(lapply(outcomes, `[[`, "problem"), is.null, NA)
+  if (any(problems)) {
+    studies <- sub("[.]csv$", "", basename(unlist(settings$runs)))
+    stop(
+      "The ",
+      settings$mode,
+      " run found a problem in ",
+      toString(studies[problems]),
+      ". Its files are in ",
+      in_code(settings$folder),
+      " until you close R",
+      call. = FALSE
+    )
+  }
+  not_there <- setdiff(names(settings$replace), unlist(lapply(outcomes, `[[`, "replaced")))
+  if (length(not_there) > 0) {
+    message("Not used, because no study has a function with that name: ", toString(not_there))
+  }
+  odd <- unlist(lapply(outcomes, function(outcome) outcome$found$tables_made))
+  if (length(odd) > 0) {
+    warning(
+      "Look at these results tables:\n",
+      paste0("  ", odd, "\n", collapse = ""),
+      "This can come from so few datasets",
+      if (settings$mode == "dry") " or from a stand-in",
+      ". Otherwise it is a mistake.",
+      call. = FALSE
+    )
+  }
+}
+
+in_code <- function(path) paste0("\"", gsub("\\", "/", path, fixed = TRUE), "\"")
+
+
+## ---- What is odd in the results tables ---------------------------------------------------
+
+## An empty table, or a number that is not one. An NA is not
+## odd: a study can leave a cell empty on purpose. `tables`: what summarise_study() returned, a
+## table or a list of them
+odd_in_tables <- function(tables) {
+  names <- names(tables_in(tables))
+  one <- !is.list(tables) || is.object(tables) || length(tables) == 0
+  unlist(Map(
+    odd_in_table,
+    tables_in(tables),
+    if (one) "the table" else paste("the table", names),
+    USE.NAMES = FALSE
+  ))
+}
+
+odd_in_table <- function(table, the_table) {
+  if (NROW(table) == 0) {
+    return(paste(the_table, "is empty"))
+  }
+  if (!is_table(table)) {
+    return(NULL)
+  }
+  columns <- as.data.frame(table)
+  unlist(lapply(names(columns), function(column) {
+    values <- columns[[column]]
+    if (!is.numeric(values)) {
+      return(NULL)
+    }
+    odd <- is.nan(values) | is.infinite(values)
+    if (any(odd)) {
+      kinds <- toString(unique(as.character(values[odd])))
+      paste0(
+        the_table,
+        " has ",
+        kinds,
+        " in `",
+        column,
+        "` (",
+        sum(odd),
+        " of ",
+        length(odd),
+        " rows)"
+      )
+    }
+  }))
+}

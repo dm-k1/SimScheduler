@@ -4,14 +4,36 @@
 ##  report_progress() and finalise_study()
 ## =====================================================================
 
-## `settings`: the arguments of run_plans(), checked. Gives the progress table
-run_studies <- function(plan_files, settings) {
+## `arguments`: those of run_plans(). Gives the progress table
+schedule <- function(arguments) {
+  settings <- initialise_settings(arguments)
+  outcomes <- lapply(settings$runs, if (settings$small) try_managers else run_managers, settings)
+  if (settings$small) {
+    check_outcomes(outcomes, settings)
+  }
+  do.call(rbind, lapply(outcomes, `[[`, "progress"))
+}
+
+## One run, from start to finish. Gives what finalise_study() gives
+run_managers <- function(plan_files, settings) {
   run <- initialise_run(plan_files, settings)
   on.exit(unlock_studies(run$locks))
   work(run)
   progress <- report_end(run)
   finalise_study(run, progress)
-  progress
+}
+
+## The same for a small copy, where a problem is an outcome. A warning about so few datasets, or
+## about made-up numbers, says nothing. With the real functions it can take a while: then every
+## group says that it is done
+try_managers <- function(plan_file, settings) {
+  quiet <- if (settings$mode == "dry") suppressMessages else identity
+  outcome <- tryCatch(
+    suppressWarnings(quiet(run_managers(plan_file, settings))),
+    error = function(e) list(problem = rlang::cnd_message(e))
+  )
+  message(sub("[.]csv$", "", basename(plan_file)), ": ", outcome$problem %||% outcome$fine)
+  outcome
 }
 
 ## What is needed is calculated, what is back is saved, and what is saved may change what is

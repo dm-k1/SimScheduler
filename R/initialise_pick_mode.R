@@ -1,188 +1,67 @@
 ## =====================================================================
-##  The modes of run_plans()
-##
-##    full       a run until everything is precise enough: load_scheduler.R
-##    estimate   the same run, with `only_first_round`: track_decide_next.R stops after it
-##    smoke      a run of a small copy of each plan in a temporary folder, and then its results
-##               tables: below
-##    dry        the same, with stand-ins for the slow functions: below
+##  Which plan does a mode of run_plans() run, how far, and what is checked at the end?
 ## =====================================================================
 
-run_in_mode <- function(plans, study, replace, datasets, settings) {
-  settings$only_first_round <- settings$mode == "estimate"
-  switch(
-    settings$mode,
-    full = ,
-    estimate = run_studies(plan_files_of(plans, study), settings),
-    smoke = ,
-    dry = try_studies(plans, study, replace, datasets, settings)
+## `small`: a copy of the plan with a few datasets per task, in a temporary folder. `checks`: names
+## of criteria in finalise_check_criteria.R. A full run and an estimate need none: they save what
+## is done
+modes <- list(
+  full = list(small = FALSE, only_first_round = FALSE),
+  estimate = list(small = FALSE, only_first_round = TRUE),
+  smoke = list(
+    small = TRUE,
+    only_first_round = FALSE,
+    checks = c("every_task_done", "tables_made", "same_again", "cost_known")
+  ),
+  # the time that stand-ins take says nothing
+  dry = list(
+    small = TRUE,
+    only_first_round = FALSE,
+    checks = c("every_task_done", "tables_made", "same_again")
   )
-}
+)
 
-
-## ---- Smoke and dry -----------------------------------------------------------------------
-
-## Every study is tried, also after a problem in another. Gives the progress table
-try_studies <- function(plans, study, replace, datasets, settings) {
-  folder <- tempfile(paste0(settings$mode, "-run-"))
-  if (has_data_frame(plans)) {
-    # the plan of the project stays as it is
-    study <- copy_study(study, file.path(folder, "given"))
+## Adds to the settings what their mode says, and `runs`: the plan files of each run. The studies of
+## a full run share their workers. Small ones run one by one, so a mistake in one of them does not
+## stop the others
+pick_mode <- function(settings) {
+  settings <- c(settings, modes[[settings$mode]])
+  study <- settings$study
+  if (settings$small) {
+    settings$folder <- tempfile(paste0(settings$mode, "-run-"))
+    settings$max_failed <- 0
+    if (has_data_frame(settings$plans)) {
+      # the plan of the project stays as it is
+      study <- copy_study(study, file.path(settings$folder, "given"))
+    }
   }
-  plan_files <- plan_files_of(plans, study)
-  studies <- sub("[.]csv$", "", basename(plan_files))
-  if (anyDuplicated(studies)) {
+  plan_files <- plan_files_of(settings$plans, study)
+  if (settings$small && anyDuplicated(basename(plan_files))) {
     stop("Two plans have the same name", call. = FALSE)
   }
-
-  outcomes <- lapply(plan_files, function(file) {
-    outcome <- tryCatch(
-      try_study(file, folder, replace, datasets, settings),
-      error = function(e) list(problem = rlang::cnd_message(e))
-    )
-    name <- sub("[.]csv$", "", basename(file))
-    message(name, ": ", outcome$problem %||% outcome$fine)
-    outcome
-  })
-
-  problems <- !vapply(lapply(outcomes, `[[`, "problem"), is.null, NA)
-  if (any(problems)) {
-    stop(
-      "The ",
-      settings$mode,
-      " run found a problem in ",
-      toString(studies[problems]),
-      ". Its files are in ",
-      in_code(folder),
-      " until you close R",
-      call. = FALSE
-    )
-  }
-  not_there <- setdiff(names(replace), unlist(lapply(outcomes, `[[`, "replaced")))
-  if (length(not_there) > 0) {
-    message("Not used, because no study has a function with that name: ", toString(not_there))
-  }
-  odd <- unlist(lapply(outcomes, `[[`, "odd"))
-  if (length(odd) > 0) {
-    warning(
-      "Look at these results tables:\n",
-      paste0("  ", odd, "\n", collapse = ""),
-      "This can come from so few datasets",
-      if (settings$mode == "dry") " or from a stand-in",
-      ". Otherwise it is a mistake.",
-      call. = FALSE
-    )
-  }
-  do.call(rbind, lapply(outcomes, `[[`, "progress"))
+  settings$runs <- if (settings$small) as.list(plan_files) else list(plan_files)
+  settings
 }
 
-## One study: list(progress, replaced, odd, fine), or an error that says what is wrong
-try_study <- function(plan_file, folder, replace, datasets, settings) {
-  settings$max_failed <- 0
-  real_plan <- plan_file
-  plan_file <- copy_small(plan_file, folder, replace, datasets)
-  # a warning about so few datasets, or about made-up numbers, says nothing
-  suppressWarnings({
-    # with the real functions it can take a while: then every group says that it is done
-    quiet <- if (settings$mode == "dry") suppressMessages else identity
-    progress <- quiet(run_studies(plan_file, settings))
-    wrong <- progress[progress$status != "done", ]
-    if (nrow(wrong) > 0) {
-      stop(wrong$task[1], ": ", first_error(plan_file, wrong$task) %||% wrong$status[1])
+## The files to run; a plan that is a data frame becomes one first
+plan_files_of <- function(plans, study) {
+  if (!has_data_frame(plans)) {
+    if (length(plans) == 0) {
+      stop("Give at least one plan", call. = FALSE)
     }
-    tables <- tryCatch(
-      summarise_plan(plan_file),
-      error = function(e) stop("summarise_study(): ", rlang::cnd_message(e))
-    )
-    task <- progress$task[1]
-    method <- if (!is.na(progress$method[1])) progress$method[1]
-    saved <- read_batch(plan_file, task, 1, method)
-    again <- rerun_batch(plan_file, task, 1, method)
-  })
-  if (!isTRUE(all.equal(saved$results, again$results))) {
-    stop(task, ": a dataset does not give the same results when it is run again")
+    return(vapply(unlist(plans), plan_file_of, "", USE.NAMES = FALSE))
   }
-  replaced <- Filter(
-    function(name) exists(name, load_study(plan_file), mode = "function"),
-    names(replace)
-  )
-  odd <- odd_in_tables(tables)
-  if (length(odd) > 0) {
-    odd <- paste0(sub("[.]csv$", "", basename(plan_file)), ": ", odd)
+  if (length(plans) > 1 || is.null(study) || !file.exists(study)) {
+    stop("A plan that is a data frame runs alone, with its R file in `study`", call. = FALSE)
   }
-  fine <- c(
-    if (length(odd) > 0) "no errors, but see the warning." else "fine.",
-    " Its tables, with numbers that mean nothing:\n  summarise_plan(",
-    in_code(plan_file),
-    ")",
-    if (settings$mode == "smoke") c("\n  ", first_round_cost(real_plan, progress, settings))
-  )
-  list(progress = progress, replaced = replaced, odd = odd, fine = paste(fine, collapse = ""))
+  name <- sub("[.]R$", ".csv", basename(study))
+  write_plan(plans[[1]], file.path(dirname(dirname(study)), "plan", name))
 }
 
-## What is odd in the results tables: an empty one, or a number that is not one. An NA is not
-## odd: a study can leave a cell empty on purpose. `tables`: what summarise_study() returned, a
-## table or a list of them
-odd_in_tables <- function(tables) {
-  names <- names(tables_in(tables))
-  one <- !is.list(tables) || is.object(tables) || length(tables) == 0
-  unlist(Map(
-    odd_in_table,
-    tables_in(tables),
-    if (one) "the table" else paste("the table", names),
-    USE.NAMES = FALSE
-  ))
-}
+has_data_frame <- function(plans) any(vapply(plans, is.data.frame, NA))
 
-odd_in_table <- function(table, the_table) {
-  if (NROW(table) == 0) {
-    return(paste(the_table, "is empty"))
-  }
-  if (!is_table(table)) {
-    return(NULL)
-  }
-  columns <- as.data.frame(table)
-  unlist(lapply(names(columns), function(column) {
-    values <- columns[[column]]
-    if (!is.numeric(values)) {
-      return(NULL)
-    }
-    odd <- is.nan(values) | is.infinite(values)
-    if (any(odd)) {
-      kinds <- toString(unique(as.character(values[odd])))
-      paste0(
-        the_table,
-        " has ",
-        kinds,
-        " in `",
-        column,
-        "` (",
-        sum(odd),
-        " of ",
-        length(odd),
-        " rows)"
-      )
-    }
-  }))
-}
 
-## What the first round of the real plan takes, from the time each task took here
-first_round_cost <- function(plan_file, progress, settings) {
-  plan <- read_plan(plan_file)
-  rounds <- vapply(seq_len(nrow(plan)), function(i) first_round_of(plan[i, ]), 1)
-  per_dataset <- progress$core_hours / progress$asked_for
-  hours <- sum(per_dataset * rounds[match(progress$task, plan$task)])
-  run <- list(settings = settings, cores_per_worker = settings$cores_per_worker)
-  paste0(
-    "Its first round will take ",
-    in_words(hours, "about "),
-    " core hours (",
-    time_in_words(run, hours),
-    "). For the whole study: mode = \"estimate\""
-  )
-}
-
-in_code <- function(path) paste0("\"", gsub("\\", "/", path, fixed = TRUE), "\"")
+## ---- A small copy ------------------------------------------------------------------------
 
 ## The study's file, for a plan that has no file of its own
 copy_study <- function(study, folder) {
@@ -225,16 +104,6 @@ use_stand_ins <- function(file, functions = parent.frame()) {
   for (name in names(stand_ins)) {
     if (exists(name, functions, mode = "function")) {
       assign(name, stand_ins[[name]], functions)
-    }
-  }
-}
-
-## Why the first dataset that failed did so (NULL: none failed)
-first_error <- function(plan_file, tasks) {
-  for (task in open_study(plan_file)$tasks) {
-    error <- stats::na.omit(task$datasets$error)
-    if (task$name %in% tasks && length(error) > 0) {
-      return(error[[1]])
     }
   }
 }

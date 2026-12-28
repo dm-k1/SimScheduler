@@ -120,21 +120,6 @@ test_that("it checks its arguments", {
   )
 })
 
-test_that("empty results tables and numbers that are none are found, wherever they are", {
-  odd <- data.frame(a = c(1, NaN, NaN), b = c(Inf, 1, -Inf), text = "NaN")
-  expect_identical(
-    odd_in_tables(odd),
-    c("the table has NaN in `a` (2 of 3 rows)", "the table has Inf, -Inf in `b` (2 of 3 rows)")
-  )
-  expect_identical(
-    odd_in_tables(list(good = data.frame(a = 1), bias = odd[0, ], list(deep = odd["a"]))),
-    c("the table bias is empty", "the table 3$deep has NaN in `a` (2 of 3 rows)")
-  )
-  expect_identical(odd_in_tables(NULL), "the table is empty")
-  # an empty cell can be on purpose
-  expect_null(odd_in_tables(data.frame(a = c(1, NA), b = NA)))
-})
-
 test_that("a dry run and a smoke test warn about them, and are no error", {
   table <- "summarise_study <- function(results) data.frame(n = 1:2, bias = c(0.1, 0 / 0))"
   plan <- fake_project(code = paste0(fake_code, table))
@@ -147,4 +132,21 @@ test_that("a dry run and a smoke test warn about them, and are no error", {
   expect_match(said, "good: fine.*fake: no errors, but see the warning")
   expect_warning(quiet_dry(plan, replace = list(draw = random)), "from a stand-in")
   expect_no_warning(quiet_smoke(good))
+})
+
+test_that("a mode says which plan runs, how far, and which checks there are", {
+  picked <- function(mode, plans = list(fake_project(name = "a"), fake_project(name = "b"))) {
+    pick_mode(list(mode = mode, plans = plans, max_failed = 5))
+  }
+  full <- picked("full")
+  expect_length(full$runs, 1)
+  expect_length(full$runs[[1]], 2)
+  expect_null(full$checks)
+  expect_true(picked("estimate")$only_first_round)
+  smoke <- picked("smoke")
+  expect_length(smoke$runs, 2)
+  expect_equal(smoke$max_failed, 0)
+  expect_true("cost_known" %in% smoke$checks)
+  expect_false("cost_known" %in% picked("dry")$checks)
+  expect_true(all(unlist(lapply(modes, `[[`, "checks")) %in% names(criteria)))
 })

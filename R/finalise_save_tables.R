@@ -1,11 +1,24 @@
 ## =====================================================================
-##  The results tables of a study as CSV files: what summarise_study() returned, which is a
-##  table or a list of them
+##  The results tables of a study: what its summarise_study() makes of the results, a table or a
+##  list of them, and their CSV files
 ##
 ##  <project>/results/tables/<study>/
 ##    <name>.csv    a table of the list, by its name there (its number when it has none)
 ##    table.csv     when it is one table
 ## =====================================================================
+
+has_summary <- function(opened) is.function(opened$functions$summarise_study)
+
+## From a seed, for a study that draws random numbers here (a bootstrap)
+summarise_results <- function(opened, results, ...) {
+  if (!has_summary(opened)) {
+    stop("The study ", opened$name, " has no function summarise_study(results)", call. = FALSE)
+  }
+  from_seed(
+    summary_seed(opened$seed, opened$name),
+    opened$functions$summarise_study(results, ...)
+  )
+}
 
 ## Gives the names of the files, and says what is not in them
 save_tables <- function(tables, folder) {

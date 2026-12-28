@@ -119,14 +119,16 @@ run_plans <- function(
   retry_failed = FALSE,
   log_folder = NULL
 ) {
-  check_no_names(...)
-  check_mode(mode, replace, if (!missing(datasets)) datasets)
-  trying <- mode %in% c("dry", "smoke")
-  settings <- list(
+  progress <- schedule(list(
+    plans = list(...),
+    study = study,
     mode = mode,
+    replace = replace,
+    datasets = datasets,
+    datasets_given = !missing(datasets),
     seed = seed,
-    workers = if (trying && missing(workers)) 0 else workers,
-    budget = if (trying && missing(budget)) Inf else budget,
+    workers = if (!missing(workers)) workers,
+    budget = if (!missing(budget)) budget,
     cores_per_worker = cores_per_worker,
     extra = extra,
     max_failed = max_failed,
@@ -134,8 +136,6 @@ run_plans <- function(
     max_minutes = max_minutes,
     retry_failed = retry_failed,
     log_folder = log_folder
-  )
-  check_settings(settings)
-  warn_about_cores(settings$workers, cores_per_worker)
-  invisible(run_in_mode(list(...), study, replace, datasets, settings))
+  ))
+  invisible(progress)
 }

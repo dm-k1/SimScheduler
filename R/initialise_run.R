@@ -2,8 +2,16 @@
 ##  What do we run, and may we? A manager: load_scheduler.R starts it first
 ## =====================================================================
 
-## Locks the studies, so that no other run changes them, and opens them: gives the run
+## Once per call of run_plans(): gives the settings, with what their mode asks
+initialise_settings <- function(arguments) pick_mode(check_arguments_given(arguments))
+
+## For each run: locks its studies, so that no other run changes them, and opens them. A small copy
+## is made first, so it also runs when the study itself is running. Gives the run
 initialise_run <- function(plan_files, settings) {
+  asked_for <- plan_files
+  if (settings$small) {
+    plan_files <- copy_small(plan_files, settings$folder, settings$replace, settings$datasets)
+  }
   locks <- list()
   ready <- FALSE
   on.exit(if (!ready) unlock_studies(locks))
@@ -11,6 +19,7 @@ initialise_run <- function(plan_files, settings) {
     locks[[file]] <- lock_study(file)
   }
   run <- new_run(plan_files, settings, locks)
+  run$asked_for <- asked_for # the plan file that a small copy was made of
   ready <- TRUE
   run
 }
@@ -50,20 +59,3 @@ new_run <- function(plan_files, settings, locks) {
   run$reported <- Sys.time()
   run
 }
-
-## The files to run; a plan that is a data frame becomes one first
-plan_files_of <- function(plans, study) {
-  if (!has_data_frame(plans)) {
-    if (length(plans) == 0) {
-      stop("Give at least one plan", call. = FALSE)
-    }
-    return(vapply(unlist(plans), plan_file_of, "", USE.NAMES = FALSE))
-  }
-  if (length(plans) > 1 || is.null(study) || !file.exists(study)) {
-    stop("A plan that is a data frame runs alone, with its R file in `study`", call. = FALSE)
-  }
-  name <- sub("[.]R$", ".csv", basename(study))
-  write_plan(plans[[1]], file.path(dirname(dirname(study)), "plan", name))
-}
-
-has_data_frame <- function(plans) any(vapply(plans, is.data.frame, NA))

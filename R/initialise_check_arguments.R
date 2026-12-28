@@ -2,6 +2,20 @@
 ##  The arguments of run_plans(): a wrong one is an error before anything runs
 ## =====================================================================
 
+## `arguments`: those of run_plans(), NULL when `workers` or `budget` was not given. Gives them
+## complete
+check_arguments_given <- function(arguments) {
+  check_no_names(arguments$plans)
+  with(arguments, check_mode(mode, replace, if (datasets_given) datasets))
+  if (arguments$mode %in% c("dry", "smoke")) {
+    arguments$workers <- arguments$workers %||% 0
+    arguments$budget <- arguments$budget %||% Inf
+  }
+  check_settings(arguments)
+  warn_about_cores(arguments$workers, arguments$cores_per_worker)
+  arguments
+}
+
 ## A wrong setting is an error before anything runs. `Inf` is allowed: no limit
 check_settings <- function(settings) {
   check_master_seed(settings$seed)
@@ -90,8 +104,8 @@ check_mode <- function(mode, replace, datasets) {
 }
 
 ## A misspelled argument ends up in `...`, where it would be taken for a study
-check_no_names <- function(...) {
-  names <- setdiff(names(list(...)), "")
+check_no_names <- function(plans) {
+  names <- setdiff(names(plans), "")
   if (length(names) > 0) {
     stop(
       "There is no argument `",

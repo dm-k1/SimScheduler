@@ -41,45 +41,5 @@ save_results <- function(study) {
 #' @export
 summarise_plan <- function(study, ...) {
   opened <- open_study(plan_file_of(study))
-  if (!has_summary(opened)) {
-    stop("The study ", opened$name, " has no function summarise_study(results)", call. = FALSE)
-  }
   summarise_results(opened, results_of(opened), ...)
-}
-
-## The results of every task, with a warning when some are not finished
-results_of <- function(opened) {
-  short <- sum(vapply(
-    opened$tasks,
-    function(task) length(datasets_missing(task, opened$tasks)) > 0,
-    NA
-  ))
-  if (short > 0) {
-    warning(short, " tasks do not have all their datasets yet", call. = FALSE)
-  }
-  dplyr::bind_rows(lapply(opened$tasks, results_of_task, opened$tasks))
-}
-
-## The columns on how much to run stay out of it: they say nothing about a result
-write_results <- function(opened, results) {
-  first <- c("task", "dataset", names(for_results(opened$tasks[[1]]$row)))
-  results <- results[setdiff(union(intersect(first, names(results)), names(results)), how_much)]
-  results <- cbind(
-    master_seed = rep(opened$seed, nrow(results)),
-    results[!vapply(results, is.list, NA)]
-  )
-  write_whole(opened$results_file, function(partial) {
-    utils::write.csv(results, partial, row.names = FALSE, na = "")
-  })
-  opened$results_file
-}
-
-has_summary <- function(opened) is.function(opened$functions$summarise_study)
-
-## From a seed, for a study that draws random numbers here (a bootstrap)
-summarise_results <- function(opened, results, ...) {
-  from_seed(
-    summary_seed(opened$seed, opened$name),
-    opened$functions$summarise_study(results, ...)
-  )
 }
