@@ -1,7 +1,7 @@
 ## =====================================================================
 ##  How much time a run has taken and still needs, in core hours and on the clock. In every mode:
 ##  the budget needs it, the queue, the messages and the progress table. Only the numbers:
-##  run_report_progress.R puts them in words
+##  report_progress.R puts them in words
 ## =====================================================================
 
 hours_spent <- function(run) {
