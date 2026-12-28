@@ -52,7 +52,7 @@ quiet_run <- function(plan, ..., workers = 0, budget = 100) {
 ## Every saved batch, called <study>/<task>/batch_<number>
 saved_batches <- function(plan) {
   root <- file.path(project_of(plan), "batches")
-  folders <- unique(dirname(list.files(root, is_batch_file, recursive = TRUE)))
+  folders <- unique(dirname(list.files(root, "^batches[.]rds$", recursive = TRUE)))
   batches <- lapply(folders, function(folder) {
     batches <- read_batches(file.path(root, folder))
     names(batches) <- sprintf("%s/batch_%03d", folder, as.integer(names(batches)))

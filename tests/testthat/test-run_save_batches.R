@@ -38,25 +38,3 @@ test_that("what is back is saved when a run stops with an error", {
   expect_error(quiet_run(plan), "stopped here")
   expect_length(saved_files(plan), 3)
 })
-
-test_that("a study with a file per batch, of an older version, goes on with the same results", {
-  plan <- fake_project()
-  quiet_run(plan, mode = "estimate")
-  root <- file.path(project_of(plan), "batches", "fake")
-  for (folder in file.path(root, c("number_n1", "number_n2"))) {
-    batches <- read_batches(folder)
-    for (number in names(batches)) {
-      saveRDS(batches[[number]], file.path(folder, sprintf("batch_%03d.rds", as.integer(number))))
-    }
-    unlink(batches_file(folder))
-  }
-  older <- list.files(root, "^batch_", recursive = TRUE, full.names = TRUE)
-  before <- tools::md5sum(older)
-  quiet_run(plan)
-  expect_true(file.exists(batches_file(file.path(root, "number_n1"))))
-  expect_identical(tools::md5sum(older), before)
-  whole <- fake_project()
-  quiet_run(whole)
-  expect_identical(read_results(plan), read_results(whole))
-  expect_identical(saved_files(plan), saved_files(whole))
-})

@@ -28,8 +28,7 @@
 * `cores_per_worker` in `run_plans()` replaces `cores_per_batch`. It also lets the code in a
   worker use that many cores (the option `mc.cores`), and you get a warning when all workers
   together need more cores than there are.
-* All batches of a task are in one file, `batches.rds`, and no longer in a file each. A study with
-  the old files can be read and continued.
+* All batches of a task are in one file, `batches.rds`, and no longer in a file each.
 * A target function gets only the columns of `measured`, with `task`, `method`, `dataset` and the
   plan's arguments. Using another column, such as one of `other`, is an error that names it.
   This can break a study: put what the precision needs in `measured`.

@@ -10,14 +10,6 @@ test_that("batches are added to a file, by their number, and never overwritten",
   expect_identical(list.files(folder), "batches.rds")
 })
 
-test_that("batches of an older version, a file each, are read too", {
-  folder <- withr::local_tempdir()
-  saveRDS("two", file.path(folder, "batch_002.rds"))
-  expect_true(has_batches(folder))
-  save_batches(list(`1` = "one", `3` = "three"), folder)
-  expect_identical(read_batches(folder), list(`1` = "one", `2` = "two", `3` = "three"))
-})
-
 test_that("the first batch is found in a folder with brackets in its name", {
   folder <- file.path(withr::local_tempdir(), "study [v2]")
   expect_null(first_saved_batch(folder))

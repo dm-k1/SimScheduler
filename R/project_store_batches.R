@@ -9,44 +9,32 @@
 ##                          master_seed, seeds_made_with). `measured` are the names of the
 ##                          columns to measure, `datasets` has per dataset its seed, seconds,
 ##                          error (NA: it succeeded) and warning
-##    <task>/batch_001.rds  one such batch, from an older version. They are read too
 ## =====================================================================
 
 ## ---- Batches -----------------------------------------------------------------------------
 
 batches_file <- function(folder) file.path(folder, "batches.rds")
 
-is_batch_file <- "^(batches|batch_[0-9]+)[.]rds$"
-
-has_batches <- function(folder) length(list.files(folder, is_batch_file)) > 0
+has_batches <- function(folder) file.exists(batches_file(folder))
 
 ## Every batch of a task: a list, by its number
-read_batches <- function(folder) {
-  older <- list.files(folder, "^batch_[0-9]+[.]rds$", full.names = TRUE)
-  batches <- lapply(older, readRDS)
-  names(batches) <- as.integer(sub("^batch_([0-9]+)[.]rds$", "\\1", basename(older)))
-  if (file.exists(batches_file(folder))) {
-    batches <- c(batches, readRDS(batches_file(folder)))
-  }
-  by_number(batches)
-}
-
-by_number <- function(batches) batches[order(as.integer(names(batches)))]
+read_batches <- function(folder) if (has_batches(folder)) readRDS(batches_file(folder))
 
 ## Adds batches, by their number, to those in the file
 save_batches <- function(new, folder) {
   file <- batches_file(folder)
-  batches <- c(if (file.exists(file)) readRDS(file), new)
+  batches <- c(read_batches(folder), new)
   if (anyDuplicated(names(batches))) {
     stop(file, " has such a batch already: is another run using this study?")
   }
-  write_whole(file, function(partial) saveRDS(by_number(batches), partial))
+  batches <- batches[order(as.integer(names(batches)))]
+  write_whole(file, function(partial) saveRDS(batches, partial))
 }
 
 ## One of a study's saved batches, for what they all share (NULL: there are none)
 first_saved_batch <- function(folder) {
-  files <- list.files(folder, is_batch_file, recursive = TRUE, full.names = TRUE)
-  if (length(files) > 0) read_batches(dirname(files[1]))[[1]]
+  files <- list.files(folder, "^batches[.]rds$", recursive = TRUE, full.names = TRUE)
+  if (length(files) > 0) readRDS(files[1])[[1]]
 }
 
 
