@@ -13,7 +13,8 @@
 #' Every batch is saved in `batches/` in the project folder, so a run that
 #' stopped goes on where it was when you call `run_plans()` again. `progress/`
 #' shows how far each task is, and a study whose tasks are all done gets its
-#' final table in `results/per_dataset/` (see [save_results()]).
+#' final table in `results/per_dataset/` and its results tables in `results/tables/` (see
+#' [save_results()]).
 #'
 #' @section Before the full run:
 #' `mode` says what kind of run it is. From quick to slow:

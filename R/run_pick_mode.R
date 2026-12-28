@@ -123,22 +123,25 @@ try_study <- function(plan_file, folder, replace, datasets, settings) {
 ## What is odd in the results tables: an empty one, or a number that is not one. An NA is not
 ## odd: a study can leave a cell empty on purpose. `tables`: what summarise_study() returned, a
 ## table or a list of them
-odd_in_tables <- function(tables, name = NULL) {
-  the_table <- if (is.null(name)) "the table" else paste("the table", name)
-  if (is.list(tables) && !is.data.frame(tables) && length(tables) > 0) {
-    names <- names(tables) %||% rep("", length(tables))
-    names <- ifelse(nzchar(names), names, seq_along(tables))
-    return(unlist(Map(
-      odd_in_tables,
-      tables,
-      paste0(if (!is.null(name)) paste0(name, "$"), names),
-      USE.NAMES = FALSE
-    )))
-  }
-  if (NROW(tables) == 0) {
+odd_in_tables <- function(tables) {
+  names <- names(tables_in(tables))
+  one <- !is.list(tables) || is.object(tables) || length(tables) == 0
+  unlist(Map(
+    odd_in_table,
+    tables_in(tables),
+    if (one) "the table" else paste("the table", names),
+    USE.NAMES = FALSE
+  ))
+}
+
+odd_in_table <- function(table, the_table) {
+  if (NROW(table) == 0) {
     return(paste(the_table, "is empty"))
   }
-  columns <- as.data.frame(tables)
+  if (!is_table(table)) {
+    return(NULL)
+  }
+  columns <- as.data.frame(table)
   unlist(lapply(names(columns), function(column) {
     values <- columns[[column]]
     if (!is.numeric(values)) {

@@ -92,7 +92,8 @@ saved batches, so nothing runs twice.
 Every batch is saved in \verb{batches/} in the project folder, so a run that
 stopped goes on where it was when you call \code{run_plans()} again. \verb{progress/}
 shows how far each task is, and a study whose tasks are all done gets its
-final table in \verb{results/per_dataset/} (see \code{\link[=save_results]{save_results()}}).
+final table in \verb{results/per_dataset/} and its results tables in \verb{results/tables/} (see
+\code{\link[=save_results]{save_results()}}).
 }
 \section{Before the full run}{
 

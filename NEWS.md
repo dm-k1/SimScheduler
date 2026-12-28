@@ -23,6 +23,8 @@
 * Warnings of a study's functions are saved per dataset, and `run_plans()` counts them.
 * `max_minutes` in `run_plans()` stops a batch that takes too long.
 * A missing label in `measured` is measured like any other. Before, its rows were left out.
+* When a study is done, `run_plans()` also saves the tables of `summarise_study()`, in
+  `results/tables/`.
 * `"estimate"` also says how long the longest batches take, so you can choose `batch`.
 * Of the batches that wait, the one that is expected to take longest starts first.
 * A run leaves the settings for threads in your session as they were.

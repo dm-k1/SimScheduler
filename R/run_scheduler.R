@@ -23,7 +23,7 @@ run_studies <- function(plan_files, settings) {
   progress <- progress_of(run)
   for (study in run$studies) {
     if (all(progress$status[progress$study == study$name] == "done")) {
-      message(study$name, ": all results in ", save_results(study$plan_file))
+      save_finished(study$plan_file)
     }
   }
   progress

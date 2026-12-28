@@ -33,6 +33,13 @@ study's own \code{summarise_study()}, which makes the results tables.
 The file has a row per row that the analysis gave, with the master seed, \code{task} and
 \code{dataset} (what \code{\link[=run_one]{run_one()}} needs), the arguments and the labels. Columns that hold tables
 themselves are only in \code{read_results()}.
+
+When a study is done, \code{\link[=run_plans]{run_plans()}} also saves what \code{summarise_study()} returns, as CSV files
+in \verb{results/tables/<study>/}: \verb{<name>.csv} for each table of a list, or \code{table.csv} when it is
+one table. So \verb{results/} is all that someone else needs. Columns that hold lists stay out of
+the files, and so does what is not a table, such as a plot. After a change in
+\code{summarise_study()}, call \code{run_plans()} again: it makes the tables again and runs nothing
+twice.
 }
 \examples{
 plan <- example_study()

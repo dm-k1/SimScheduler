@@ -144,7 +144,8 @@ progress <- run_plans(plan, workers = 2, budget = 1)
 #> t_interval/sample_of_normal_n50: done, 250 datasets
 #> t_interval/sample_of_skewed_n50: done, 300 datasets
 #> 4 of 4 groups done, 0 set aside. Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 2 workers).
-#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpoW45fz/example-9a9a7e7ea829/results/per_dataset/t_interval.csv
+#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpWMDP9g/example-102c817d8c40c/results/per_dataset/t_interval.csv
+#> t_interval: results tables in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpWMDP9g/example-102c817d8c40c/results/tables/t_interval: table.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
 #>                   task status asked_for  precision target
 #> 1 sample_of_normal_n10   done       300 0.01486023  0.015
@@ -158,6 +159,10 @@ summarise_plan(plan)
 #> 3 skewed 10      600 0.9133333 0.01160975
 #> 4 skewed 50      300 0.9400000 0.01421883
 ```
+
+When a study is done, `results/` in the project folder has everything as
+CSV files: all results in `per_dataset/`, and the tables of
+`summarise_study()` in `tables/`.
 
 Coverage near 95% is known sooner than lower coverage, so those tasks
 stop earlier. One dataset again, with its results:

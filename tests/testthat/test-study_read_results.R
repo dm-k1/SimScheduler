@@ -35,3 +35,36 @@ test_that("a missing value is a blank cell in the final table", {
   lines <- readLines(file.path(project_of(plan), "results", "per_dataset", "fake.csv"))
   expect_false(any(grepl("NA", lines)))
 })
+
+tables_of <- function(plan) file.path(project_of(plan), "results", "tables", "fake")
+
+test_that("a study that is done gets its results tables as files", {
+  plan <- fake_project()
+  quiet_run(plan, mode = "estimate")
+  expect_false(dir.exists(tables_of(plan)))
+  expect_message(run_plans(plan, workers = 0, budget = 1), "fake: results tables in .*: table.csv")
+  expect_equal(read.csv(file.path(tables_of(plan), "table.csv")), summarise_plan(plan))
+})
+
+test_that("a mistake in summarise_study() keeps the results, and can be corrected", {
+  wrong <- "\nsummarise_study <- function(results) stop('no such column')"
+  plan <- fake_project(code = paste(fake_code, wrong))
+  good <- fake_project(name = "good")
+  progress <- NULL
+  expect_warning(progress <- quiet_run(c(plan, good)), "all results are saved.*no such column")
+  expect_identical(progress$status, rep("done", 4))
+  expect_true(file.exists(file.path(project_of(plan), "results", "per_dataset", "fake.csv")))
+  expect_true(file.exists(file.path(project_of(good), "results", "tables", "good", "table.csv")))
+
+  before <- snapshot(plan)
+  write_code(project_of(plan), fake_code)
+  expect_no_warning(quiet_run(plan))
+  expect_identical(list.files(tables_of(plan)), "table.csv")
+  expect_identical(snapshot(plan), before)
+})
+
+test_that("a study without summarise_study() has no tables, and that is fine", {
+  plan <- fake_project(code = sub("summarise_study", "other_name", fake_code))
+  expect_no_warning(quiet_run(plan))
+  expect_identical(list.files(file.path(project_of(plan), "results")), "per_dataset")
+})

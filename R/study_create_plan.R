@@ -53,7 +53,8 @@
 #' **The function in `target_type`**, when it is one of the study's own, is called with
 #' `(results, target)`; see below.
 #'
-#' **`summarise_study(results)`** makes the results tables, for [summarise_plan()].
+#' **`summarise_study(results)`** makes the results tables: a data frame, or a list of them with
+#' names. [run_plans()] saves them when the study is done, and [summarise_plan()] gives them.
 #'
 #' `results` has the rows of all datasets so far, with `dataset`, `task`, the
 #' arguments and the labels.
