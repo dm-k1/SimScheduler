@@ -23,10 +23,10 @@ test_that("batches with seeds that were made in another way are read, but not co
   quiet_run(plan)
   results <- read_results(plan)
   folder <- file.path(project_of(plan), "batches")
-  for (file in list.files(folder, "^batch_", recursive = TRUE, full.names = TRUE)) {
-    batch <- readRDS(file)
-    expect_identical(batch$seeds_made_with, "md5")
-    saveRDS(batch[names(batch) != "seeds_made_with"], file)
+  for (file in list.files(folder, "^batches.rds", recursive = TRUE, full.names = TRUE)) {
+    batches <- readRDS(file)
+    expect_identical(batches[[1]]$seeds_made_with, "md5")
+    saveRDS(lapply(batches, function(batch) batch[names(batch) != "seeds_made_with"]), file)
   }
   before <- snapshot(plan)
   expect_error(quiet_run(plan), "older SimScheduler")

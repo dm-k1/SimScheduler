@@ -60,7 +60,9 @@ tasks_of <- function(plan, functions, folder, retry_failed, to_run) {
   asked <- read_asked_for(folder)
   tasks <- lapply(seq_len(nrow(plan)), function(i) {
     task <- task_of(plan, i, functions, folder)
-    task$datasets <- datasets_so_far(task$folder, retry_failed)
+    batches <- read_batches(task$folder)
+    task$datasets <- datasets_so_far(batches, retry_failed)
+    task$batches <- as.integer(names(batches)) # the numbers that are taken
     task$wanted <- wanted_so_far(task, asked[match(task$id, asked$task), ], to_run)
     task
   })
@@ -99,7 +101,7 @@ wanted_so_far <- function(task, asked, to_run) {
   if (row$target_type == "count") {
     return(row$target)
   }
-  started <- length(batch_files(task$folder)) > 0
+  started <- has_batches(task$folder)
   counts <- started && !(to_run && other_target(asked, row))
   max(row$first, if (counts) asked$datasets, na.rm = TRUE)
 }
@@ -139,7 +141,7 @@ find_task <- function(opened, task, method) {
 
 ## Every dataset that has run. One that failed and later succeeded counts once,
 ## as succeeded. With retry_failed, the failed ones count as not run.
-datasets_so_far <- function(folder, retry_failed) {
+datasets_so_far <- function(batches, retry_failed) {
   datasets <- dplyr::bind_rows(
     data.frame(
       dataset = numeric(),
@@ -148,7 +150,7 @@ datasets_so_far <- function(folder, retry_failed) {
       error = character(),
       warning = character()
     ),
-    lapply(read_batches(folder), `[[`, "datasets")
+    unname(lapply(batches, `[[`, "datasets"))
   )
   datasets <- datasets[order(datasets$dataset, !is.na(datasets$error)), ]
   datasets <- datasets[!duplicated(datasets$dataset), ]
@@ -186,7 +188,7 @@ results_of <- function(opened) {
 ## A task's results: the rows of its datasets, with its arguments and labels, its target and
 ## its name
 results_of_task <- function(task, tasks, batches = read_batches(task$folder)) {
-  results <- dplyr::bind_rows(lapply(batches, `[[`, "results"))
+  results <- dplyr::bind_rows(unname(lapply(batches, `[[`, "results")))
   if (nrow(results) == 0) {
     return(NULL)
   }

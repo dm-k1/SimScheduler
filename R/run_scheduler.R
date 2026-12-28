@@ -83,5 +83,7 @@ new_run <- function(plan_files, settings) {
   run$status <- lapply(run$groups, function(ids) list(state = "waiting"))
   run$queue <- list() # batches waiting for a worker
   run$running <- list() # batches at a worker
+  run$not_saved <- list() # batches that are back, by the folder of their task
+  run$saved <- list() # when those of a folder were last saved, and how many seconds it took
   run
 }

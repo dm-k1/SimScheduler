@@ -89,7 +89,8 @@ join the queue, where the longest batch goes first. No group waits for another.
 When you change a target, the next run measures again from \code{first} datasets on. It uses the
 saved batches, so nothing runs twice.
 
-Every batch is saved in \verb{batches/} in the project folder, so a run that
+Batches are saved in \verb{batches/} in the project folder, in one file per task and method. That is
+at once, or within a minute or so when they are short and many. So a run that
 stopped goes on where it was when you call \code{run_plans()} again. Two runs cannot work on the
 same study at the same time: the second one stops with an error. \verb{progress/}
 shows how far each task is, and a study whose tasks are all done gets its

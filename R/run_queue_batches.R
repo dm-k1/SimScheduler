@@ -13,6 +13,7 @@ work <- function(run) {
   )
   pool <- start_workers(run$settings$workers, run$settings$log_folder, run$settings$max_minutes)
   on.exit(pool$stop(), add = TRUE)
+  on.exit(save_all(run), add = TRUE)
   last_report <- Sys.time()
   over <- FALSE
   expected <- hours_to_run_now(run)
@@ -32,10 +33,14 @@ work <- function(run) {
     if (length(run$running) == 0) {
       break
     }
-    back <- pool$next_back(function() keep_locks(run))
+    back <- pool$next_back(function() {
+      keep_locks(run)
+      save_what_is_due(run)
+    })
     keep_locks(run)
     changed <- run$groups[[run$running[[back$id]]$group]]
     take_back(run, back)
+    save_what_is_due(run)
     expected[changed] <- hours_to_run_now(run, changed)
     if (difftime(Sys.time(), last_report, units = "mins") > 10) {
       report(run)
@@ -47,12 +52,6 @@ work <- function(run) {
     for (group in names(run$groups)) {
       if (run$status[[group]]$state == "running") run$status[[group]]$state <- "stopped"
     }
-  }
-}
-
-keep_locks <- function(run) {
-  for (file in names(run$locks)) {
-    keep_lock(file, run$locks[[file]])
   }
 }
 
@@ -111,10 +110,9 @@ take_back <- function(run, back) {
     return(invisible())
   }
 
-  save_batch(
-    c(back$result, master_seed = run$seed, seeds_made_with = seeds_made_with),
-    batch$file
-  )
+  folder <- run$tasks[[batch$task]]$folder
+  run$not_saved[[folder]][[as.character(batch$number)]] <-
+    c(back$result, master_seed = run$seed, seeds_made_with = seeds_made_with)
   run$tasks[[batch$task]]$datasets <- rbind(run$tasks[[batch$task]]$datasets, back$result$datasets)
   if (!over()) {
     go_on(run, batch$group)
@@ -150,7 +148,7 @@ queue_missing <- function(run, group) {
     }
     batches <- batches_of(run, id, datasets)
     run$tasks[[id]]$in_batches <- c(task$in_batches, datasets)
-    run$tasks[[id]]$files <- c(task$files, vapply(batches, `[[`, "", "file"))
+    run$tasks[[id]]$batches <- c(task$batches, vapply(batches, `[[`, 1L, "number"))
     run$queue <- c(run$queue, batches)
     run$status[[group]]$state <- "running"
   }
@@ -159,14 +157,15 @@ queue_missing <- function(run, group) {
 batches_of <- function(run, id, datasets) {
   task <- run$tasks[[id]]
   parts <- unname(split(datasets, ceiling(seq_along(datasets) / task$batch)))
-  files <- free_files(task$folder, length(parts), task$files)
+  # the smallest numbers that no saved batch has, and none that is still to come
+  numbers <- setdiff(seq_len(length(task$batches) + length(parts)), task$batches)
   Map(
-    function(datasets, file) {
+    function(datasets, number) {
       list(
-        id = file,
+        id = file.path(task$folder, sprintf("batch_%03d", number)),
         task = id,
         group = task$group,
-        file = file,
+        number = number,
         lost = 0,
         work = list(
           fns = task$fns,
@@ -177,7 +176,7 @@ batches_of <- function(run, id, datasets) {
       )
     },
     parts,
-    files,
+    utils::head(numbers, length(parts)),
     USE.NAMES = FALSE
   )
 }

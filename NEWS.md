@@ -25,6 +25,8 @@
 * A missing label in `measured` is measured like any other. Before, its rows were left out.
 * `run_plans()` stops when another run is working on the same study. After a crash a new run
   goes on as usual.
+* All batches of a task are in one file, `batches.rds`, and no longer in a file each. A study with
+  the old files can be read and continued.
 * A target function gets only the columns of `measured`, with `task`, `method`, `dataset` and the
   plan's arguments. Using another column, such as one of `other`, is an error that names it.
   This can break a study: put what the precision needs in `measured`.

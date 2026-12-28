@@ -39,7 +39,7 @@ check_task <- function(fns, arguments, folder, extra) {
     extra = extra,
     dir = folder,
     on_change = "stop",
-    rerun = length(batch_files(folder)) == 0
+    rerun = !has_batches(folder)
   )))
   NULL
 }

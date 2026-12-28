@@ -5,38 +5,48 @@
 ##    asked_for.csv         how many datasets each task has been given so far, and for which
 ##                          target
 ##    <task>/task.rds       what cached() compares the code and arguments with
-##    <task>/batch_001.rds  list(results, measured, datasets, master_seed, seeds_made_with):
-##                          `measured` are the names of the columns to measure, `datasets` has per
-##                          dataset its seed, seconds, error (NA: it succeeded) and warning
+##    <task>/batches.rds    every batch by its number: list(results, measured, datasets,
+##                          master_seed, seeds_made_with). `measured` are the names of the
+##                          columns to measure, `datasets` has per dataset its seed, seconds,
+##                          error (NA: it succeeded) and warning
+##    <task>/batch_001.rds  one such batch, from an older version. They are read too
 ## =====================================================================
 
 ## ---- Batches -----------------------------------------------------------------------------
 
-batch_file <- function(folder, number) file.path(folder, sprintf("batch_%03d.rds", number))
+batches_file <- function(folder) file.path(folder, "batches.rds")
 
-batch_files <- function(folder) list.files(folder, "^batch_[0-9]+[.]rds$", full.names = TRUE)
+is_batch_file <- "^(batches|batch_[0-9]+)[.]rds$"
 
-## The files of new batches: the smallest numbers that are not there, and not `promised` to a
-## batch that is still to come
-free_files <- function(folder, how_many, promised) {
-  taken <- c(batch_files(folder), promised)
-  utils::head(setdiff(batch_file(folder, seq_len(length(taken) + how_many)), taken), how_many)
-}
+has_batches <- function(folder) length(list.files(folder, is_batch_file)) > 0
 
-save_batch <- function(batch, file) {
-  if (file.exists(file)) {
-    stop(file, " exists already: is another run using this study?")
+## Every batch of a task: a list, by its number
+read_batches <- function(folder) {
+  older <- list.files(folder, "^batch_[0-9]+[.]rds$", full.names = TRUE)
+  batches <- lapply(older, readRDS)
+  names(batches) <- as.integer(sub("^batch_([0-9]+)[.]rds$", "\\1", basename(older)))
+  if (file.exists(batches_file(folder))) {
+    batches <- c(batches, readRDS(batches_file(folder)))
   }
-  write_whole(file, function(partial) saveRDS(batch, partial))
+  by_number(batches)
 }
 
-## Every batch of a task: a list
-read_batches <- function(folder) lapply(batch_files(folder), readRDS)
+by_number <- function(batches) batches[order(as.integer(names(batches)))]
+
+## Adds batches, by their number, to those in the file
+save_batches <- function(new, folder) {
+  file <- batches_file(folder)
+  batches <- c(if (file.exists(file)) readRDS(file), new)
+  if (anyDuplicated(names(batches))) {
+    stop(file, " has such a batch already: is another run using this study?")
+  }
+  write_whole(file, function(partial) saveRDS(by_number(batches), partial))
+}
 
 ## One of a study's saved batches, for what they all share (NULL: there are none)
 first_saved_batch <- function(folder) {
-  files <- list.files(folder, "^batch_[0-9]+[.]rds$", recursive = TRUE, full.names = TRUE)
-  if (length(files) > 0) readRDS(files[1])
+  files <- list.files(folder, is_batch_file, recursive = TRUE, full.names = TRUE)
+  if (length(files) > 0) read_batches(dirname(files[1]))[[1]]
 }
 
 
