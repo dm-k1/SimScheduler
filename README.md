@@ -160,9 +160,10 @@ summarise_plan(plan)
 #> 4 skewed 50      300 0.9400000 0.01421883
 ```
 
-When a study is done, `results/` in the project folder has everything as
-CSV files: all results in `per_dataset/`, and the tables of
-`summarise_study()` in `tables/`.
+When a study is done, `results/` in the project folder has everything:
+all results in `per_dataset/` and the tables of `summarise_study()` in
+`tables/`, as CSV files, and the versions of R and the packages in
+`versions/`.
 
 Coverage near 95% is known sooner than lower coverage, so those tasks
 stop earlier. One dataset again, with its results:

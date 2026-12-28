@@ -66,7 +66,7 @@ test_that("a mistake in summarise_study() keeps the results, and can be correcte
 test_that("a study without summarise_study() has no tables, and that is fine", {
   plan <- fake_project(code = sub("summarise_study", "other_name", fake_code))
   expect_no_warning(quiet_run(plan))
-  expect_identical(list.files(file.path(project_of(plan), "results")), "per_dataset")
+  expect_identical(list.files(file.path(project_of(plan), "results")), c("per_dataset", "versions"))
 })
 
 saved_table <- function(plan) {

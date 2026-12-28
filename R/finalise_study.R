@@ -2,12 +2,23 @@
 ##  What came out? A manager: load_scheduler.R starts it at the end of the run
 ## =====================================================================
 
-## Every study of which all tasks are done gets its results and its tables. Then the checks of the
+## Every study of which all tasks are done gets its results, its tables and its versions. Then the checks of the
 ## mode. Gives list(progress, found, replaced, fine)
 finalise_study <- function(run, progress) {
   for (study in run$studies) {
     if (all(progress$status[progress$study == study$name] == "done")) {
       save_finished(study, results_in_run(run, study))
+      tryCatch(
+        save_versions(run$tasks[names(study$tasks)], study),
+        error = function(e) {
+          warning(
+            study$name,
+            ": its versions are not saved. ",
+            rlang::cnd_message(e),
+            call. = FALSE
+          )
+        }
+      )
     }
   }
   if (length(run$settings$checks) == 0) {

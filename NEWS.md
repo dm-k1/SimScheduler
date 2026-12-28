@@ -37,6 +37,8 @@
   This can break a study: put what the precision needs in `measured`.
 * When a study is done, `run_plans()` also saves the tables of `summarise_study()`, in
   `results/tables/`.
+* When a study is done, `results/versions/<study>.txt` says with which versions of R and the
+  packages its tasks started.
 * `"estimate"` also says how long the longest batches take, so you can choose `batch`.
 * Of the batches that wait, the one that is expected to take longest starts first.
 * A run leaves the settings for threads in your session as they were.

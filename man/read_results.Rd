@@ -44,6 +44,11 @@ one table. So \verb{results/} is all that someone else needs. Columns that hold 
 the files, and so does what is not a table, such as a plot. After a change in
 \code{summarise_study()}, call \code{run_plans()} again: it makes the tables again and runs nothing
 twice.
+
+\verb{results/versions/<study>.txt} says with which versions of R and the packages each task
+started: those that were loaded in your own R session, and those that the study's functions use
+with \code{::}. A package that a function loads itself, with \code{library()} inside it, is not there. To
+have it too, put \code{library()} at the top of the study's file.
 }
 \examples{
 plan <- example_study()
