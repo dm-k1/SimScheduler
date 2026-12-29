@@ -36,6 +36,7 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_p
   # the study's functions go along with each batch, as they were checked: nothing is
   # read again. A worker loads this package itself, for run_batch()
   attached <- rev(setdiff(.packages(), c("base", getOption("defaultPackages"))))
+  folders <- .libPaths()
   started <- list() # when, of the batches that run
   minutes <- function(id) as.numeric(difftime(Sys.time(), started[[id]], units = "mins"))
   list(
@@ -43,10 +44,14 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_p
     start = function(batch) {
       started[[batch$id]] <<- Sys.time()
       controller$push(
-        command = with_cores(cores_per_worker, do.call(run_batch, work)),
-        data = list(work = batch$work, cores_per_worker = cores_per_worker),
+        command = {
+          .libPaths(folders) # again: a startup file such as .Rprofile can have changed them
+          with_cores(cores_per_worker, do.call(run_batch, work))
+        },
+        data = list(work = batch$work, cores_per_worker = cores_per_worker, folders = folders),
         globals = list(run_batch = run_batch, with_cores = with_cores),
         packages = attached,
+        library = folders,
         name = batch$id
       )
     },
