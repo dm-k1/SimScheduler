@@ -33,7 +33,7 @@ save_tables <- function(tables, folder) {
   can_be_saved <- vapply(tables, is_table, NA)
   left_out <- names(tables)[!can_be_saved]
   if (length(left_out) > 0) {
-    message("Not saved, because it is not a table: ", toString(left_out))
+    cli::cli_inform("Not saved, because it is not a table: {left_out}")
   }
   tables <- tables[can_be_saved]
   files <- table_files(names(tables))
@@ -42,7 +42,7 @@ save_tables <- function(tables, folder) {
   }
   older <- setdiff(list.files(folder, "[.]csv$"), files)
   if (length(older) > 0) {
-    message("Not from this run, but also in ", folder, ": ", toString(older))
+    cli::cli_inform("Not from this run, but also in {.file {folder}}: {older}")
   }
   files
 }
@@ -89,11 +89,8 @@ save_table <- function(table, file) {
     NA
   )
   if (any(lists)) {
-    message(
-      "Not in ",
-      basename(file),
-      ", because it is a list: ",
-      toString(names(table)[lists])
+    cli::cli_inform(
+      "Not in {basename(file)}, because it is a list: {names(table)[lists]}"
     )
   }
   write_whole(file, function(partial) {

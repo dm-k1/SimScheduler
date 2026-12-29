@@ -11,11 +11,8 @@ finalise_study <- function(run, progress) {
       tryCatch(
         save_versions(run$tasks[names(opened$tasks)], opened),
         error = function(e) {
-          warning(
-            opened$name,
-            ": its versions are not saved. ",
-            condition_text(e),
-            call. = FALSE
+          cli::cli_warn(
+            "{opened$name}: its versions are not saved. {condition_text(e)}"
           )
         }
       )
@@ -45,7 +42,8 @@ finalise_study <- function(run, progress) {
 ## The results are safe before the tables are made, so a mistake in summarise_study() is only a
 ## warning
 save_finished <- function(opened, results) {
-  message(opened$name, ": all results in ", write_results(opened, results))
+  file <- write_results(opened, results) # nolint: object_usage_linter. In the message.
+  cli::cli_inform("{opened$name}: all results in {.file {file}}")
   if (!has_summary(opened)) {
     return(invisible())
   }
@@ -56,23 +54,16 @@ save_finished <- function(opened, results) {
         opened$tables_folder
       )
       if (length(files) > 0) {
-        message(
-          opened$name,
-          ": results tables in ",
-          opened$tables_folder,
-          ": ",
-          toString(files)
+        cli::cli_inform(
+          "{opened$name}: results tables in {.file {opened$tables_folder}}: {files}"
         )
       }
     },
     error = function(e) {
-      warning(
-        opened$name,
-        ": all results are saved, but not the results tables. summarise_study(): ",
-        condition_text(e),
-        "\nCorrect it and run again: no dataset runs twice.",
-        call. = FALSE
-      )
+      cli::cli_warn(c(
+        "{opened$name}: all results are saved, but not the results tables. summarise_study(): {condition_text(e)}",
+        i = "Correct it and run again: no dataset runs twice."
+      ))
     }
   )
 }

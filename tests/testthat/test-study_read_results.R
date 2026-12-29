@@ -171,7 +171,7 @@ test_that("results that have a column of the plan fail before all of them have r
     as_it_is <- function(data) list(measured = data.frame(n = 99))"
   plan <- local_study("arg_n,target_type,target,batch\n1,count,100,1", code)
   progress <- quiet_run(plan)
-  expect_match(progress$status, "failed: The results have a column `n`")
+  expect_match(progress$status, "max_failed = 5: The results have a column `n`")
   expect_equal(progress$failed, 6)
 })
 

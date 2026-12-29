@@ -21,9 +21,8 @@ hours_expected <- function(
   vapply(
     run$tasks[ids],
     function(task) {
-      aside <- startsWith(run$status[[task$group]]$state, "set aside")
       missing <- lacks(task)
-      if (aside || length(missing) == 0) {
+      if (is_aside(run, task) || length(missing) == 0) {
         return(0)
       }
       in_hours(run, length(missing) * seconds_per_dataset(task))

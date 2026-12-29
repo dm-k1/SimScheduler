@@ -11,7 +11,14 @@ next_step <- function(run, group) {
   ids <- run$groups[[group]]
   too_many <- failed_too_often(run$tasks[ids], run$settings$max_failed)
   if (any(too_many)) {
-    return(set_aside(run, group, too_many_failed(run$tasks[ids[too_many]])))
+    return(set_aside(
+      run,
+      group,
+      too_many_failed(
+        run$tasks[ids[too_many]],
+        run$settings$max_failed
+      )
+    ))
   }
   repeat {
     tasks <- lapply(run$tasks[ids], in_this_round)
@@ -124,39 +131,47 @@ finish <- function(run, group) {
     run$tasks[[id]]$wanted <- run$tasks[[id]]$round
   }
   tasks <- run$tasks[run$groups[[group]]]
-  once <- !duplicated(vapply(tasks, `[[`, "", "name")) # methods share their datasets
+  # methods share their datasets
+  once <- !duplicated(vapply(tasks, `[[`, "", "name"))
+  # nolint next: object_usage_linter. In the message.
   datasets <- sum(vapply(tasks[once], `[[`, 1, "wanted"))
   warned <- stats::na.omit(unlist(lapply(tasks, function(task) {
     task$datasets$warning
   })))
-  message(
-    group,
-    ": done, ",
-    datasets,
-    " datasets",
-    if (length(warned) > 0) {
-      c(
-        "; ",
-        length(warned),
-        " with a warning, the first: ",
-        sub("\n.*", "", warned[[1]])
-      )
-    }
-  )
+  # nolint next: object_usage_linter. In the message.
+  with_warning <- if (length(warned) > 0) {
+    paste0(
+      "; ",
+      length(warned),
+      " with a warning, the first: ",
+      sub("\n.*", "", warned[[1]])
+    )
+  }
+  cli::cli_inform("{group}: done, {datasets} dataset{?s}{with_warning}")
 }
 
 ## With the first line of the first error, so it is clear at once what to look at
-too_many_failed <- function(tasks) {
+too_many_failed <- function(tasks, max_failed) {
   errors <- unlist(lapply(tasks, function(task) {
     stats::na.omit(task$datasets$error)
   }))
-  paste0("too many datasets failed: ", sub("\n.*", "", errors[[1]]))
+  most <- max(vapply(tasks, function(task) length(failed_datasets(task)), 1L))
+  sprintf(
+    "too many datasets failed, %d with max_failed = %s: %s",
+    most,
+    format(max_failed),
+    sub("\n.*", "", errors[[1]])
+  )
 }
 
 ## The other groups go on
 set_aside <- function(run, group, reason) {
   run$status[[group]]$state <- paste("set aside:", reason)
-  message(group, ": set aside, ", reason)
+  cli::cli_inform("{group}: set aside, {reason}")
+}
+
+is_aside <- function(run, task) {
+  startsWith(run$status[[task$group]]$state, "set aside")
 }
 
 ## The datasets a task lacks and that may run. With `only_first_round` those of its first round

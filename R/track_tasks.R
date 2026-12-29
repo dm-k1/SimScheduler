@@ -59,10 +59,8 @@ what_is_needed <- function(run, changed) {
 
 ## The budget was not enough for these
 track_stopped <- function(run) {
-  message(
-    "Stopped: more than the budget of ",
-    run$settings$budget,
-    " core hours is needed."
+  cli::cli_inform(
+    "Stopped: more than the budget of {run$settings$budget} core hours is needed."
   )
   for (group in names(run$groups)) {
     if (run$status[[group]]$state == "running") {
@@ -83,11 +81,9 @@ tasks_so_far <- function(opened) {
     suppressMessages(next_step(run, group))
     state <- run$status[[group]]$state
     if (startsWith(state, "set aside")) {
-      warning(
-        group,
-        ": its precision cannot be measured, so there may be more datasets than these. ",
-        sub("^set aside: ", "", state),
-        call. = FALSE
+      why <- sub("^set aside: ", "", state) # nolint: object_usage_linter. In the message.
+      cli::cli_warn(
+        "{group}: its precision cannot be measured, so there may be more datasets than these. {why}"
       )
     }
   }

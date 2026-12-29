@@ -26,3 +26,6 @@ condition_text <- function(condition) {
 
 ## Text that is part of the message itself, and not a value in it: cli would run what is between { }
 as_plain_text <- function(text) gsub("([{}])", "\\1\\1", text)
+
+## Lines below another one in a message of cli
+indented <- function(lines) stats::setNames(lines, rep(" ", length(lines)))

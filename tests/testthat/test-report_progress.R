@@ -45,18 +45,49 @@ test_that("the slowest tasks come first, without those that are quick or have no
   expect_length(slowest_tasks(run), 0)
 })
 
-test_that("the report gives the time on the workers, and says what is not known yet", {
-  run <- part_of_a_run()
+## Part of a run with a fixed number of datasets, or one that is measured
+expected_of <- function(hours, measured = FALSE, state = "running") {
+  run <- part_of_a_run(state)
   run$settings <- list(workers = 5)
+  run$tasks <- lapply(hours, function(x) {
+    c(run$tasks$a, target = list(list(measured = measured)))
+  })
+  expected_in_words(run, hours)
+}
+
+test_that("the report gives the time on the workers", {
   expect_identical(
-    expected_in_words(run, c(10, 30)),
+    expected_of(c(a = 10, b = 30)),
     "about 40.0 more expected (2.0 hours on 5 workers)."
   )
-  expect_match(expected_in_words(run, c(10, NA, NA)), "without 2 tasks")
-  run$settings$workers <- 0
+  expect_match(expected_of(c(a = 0.01)), "^less than 0.1 more")
+  expect_match(expected_of(c(a = 0)), "^about 0.0 more")
+})
+
+test_that("the report does not promise less than it can take", {
+  # it can need more after it is measured
+  expect_identical(
+    expected_of(c(a = 10, b = 30), measured = TRUE),
+    "at least 40.0 more expected (at least 2.0 hours on 5 workers)."
+  )
+  expect_match(expected_of(c(a = 0), measured = TRUE, "done"), "^about 0.0")
+  expect_match(expected_of(c(a = 0.01), measured = TRUE), "expected so far")
+  # the time on the clock can be too short to say more
   expect_match(
-    expected_in_words(run, 0.01),
-    "^less than 0.1 more.*on 1 worker[)]"
+    expected_of(c(a = 0.2), measured = TRUE),
+    "at least 0.2 more expected (less than 0.1 hours",
+    fixed = TRUE
+  )
+  aside <- expected_of(c(a = 0), measured = TRUE, "set aside: why")
+  expect_match(aside, "^about 0.0 more expected [(]")
+  # nothing is known of a task of which no dataset is back
+  expect_identical(
+    expected_of(c(a = 40, b = NA, c = NA)),
+    "at least 40.0 more expected (at least 2.0 hours on 5 workers), and 2 tasks not known yet."
+  )
+  expect_identical(
+    expected_of(c(a = 0.01, b = NA)),
+    "it is not known yet how many more, and 1 task has nothing back."
   )
 })
 
@@ -68,8 +99,8 @@ test_that("an estimate says per study what is left", {
     workers = 0,
     budget = 1
   ))
-  expect_match(said, "  a: .* more expected", all = FALSE)
-  expect_match(said, "  b: .* more expected", all = FALSE)
+  expect_match(said, "^  a: .* more expected so far", all = FALSE)
+  expect_match(said, "^  b: .* more expected so far", all = FALSE)
   expect_match(
     said,
     "a/number_n1: .* per dataset, so a batch of 5 takes",
@@ -101,12 +132,54 @@ test_that("the progress table has the median time of a dataset", {
   expect_equal(progress$seconds_per_dataset, median(seconds))
 })
 
-test_that("the report counts the groups that are done and those that are set aside", {
+test_that("the report counts groups and datasets, so it moves while a group is busy", {
   run <- part_of_a_run()
   run$settings <- list(workers = 1)
+  one <- c(run$tasks$a, target = list(list(measured = FALSE)))
+  other <- function(id, wanted) {
+    replace(one, c("same_datasets", "wanted", "group"), list(id, wanted, id))
+  }
+  run$tasks <- list(a = one, done = other("done", 3), aside = other("aside", 9))
   run$status <- lapply(
-    c(g = "running", a = "done", b = "done", c = "set aside: why"),
+    c(g = "running", done = "done", aside = "set aside: why"),
     function(state) list(state = state)
   )
-  expect_message(report(run), "^2 of 4 groups done, 1 set aside[.]")
+  run$running <- list(
+    list(work = list(datasets = 4)),
+    list(work = list(datasets = 5:6))
+  )
+  # 3 of 5, and 3 of 3; those of a task that is set aside are not needed
+  expect_message(
+    report(run),
+    "^1 of 3 groups done, 1 set aside. Datasets: 6 of 8 back, 3 running.\n.*Core hours: "
+  )
+  run$tasks$a$target$measured <- TRUE
+  expect_message(report(run), "Datasets: 6 of at least 8 back")
+})
+
+test_that("messages and warnings show names as they are, also with braces", {
+  code <- paste(fake_code, "\nsummarise_study <- function(results) stop('{n}')")
+  plan <- local_study(code = code, name = "fake {n}")
+  expect_warning(
+    said <- capture_messages(run_plans(plan, workers = 0, budget = 1)),
+    "fake \\{n\\}: all results are saved.*\\{n\\}"
+  )
+  expect_match(said, "fake \\{n\\}/number_n1: done, ", all = FALSE)
+})
+
+test_that("the plan of a smoke test can be copied from the message, however long", {
+  withr::local_options(cli.condition_width = 30)
+  plan <- local_study()
+  folder <- withr::local_tempdir("a folder with spaces ")
+  settings <- list(mode = "smoke", workers = 0, folder = folder)
+  local_mocked_bindings(run_managers = function(plan_file, settings) {
+    run <- list(
+      studies = list(list(plan_file = file.path(folder, "a b c d.csv")))
+    )
+    list(fine = checks_in_words(run, list()))
+  })
+  said <- paste(capture_messages(try_managers(plan, settings)), collapse = "")
+  # Windows gives the folder with \\, and the message has it with /
+  path <- gsub("\\", "/", file.path(folder, "a b c d.csv"), fixed = TRUE)
+  expect_match(said, path, fixed = TRUE)
 })

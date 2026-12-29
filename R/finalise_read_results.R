@@ -18,7 +18,9 @@ results_of <- function(tasks) {
     NA
   ))
   if (short > 0) {
-    warning(short, " tasks do not have all their datasets yet", call. = FALSE)
+    cli::cli_warn(
+      "{short} task{?s} do{?es/} not have all {?its/their} datasets yet."
+    )
   }
   each <- lapply(tasks, results_of_task, tasks)
   empty <- without_rows(tasks, each)

@@ -202,7 +202,7 @@ test_that("after a change of target, only what the new one needs is run", {
   expect_identical(read_results(plan), read_results(loose))
 
   write_fake_plan(project_of(plan), with_target(0.1))
-  expect_warning(some <- read_results(plan), "do not have all their datasets")
+  expect_warning(some <- read_results(plan), "not have all its datasets")
   expect_identical(nrow(some), nrow(read_results(loose)))
   quiet_run(plan)
   expect_identical(read_results(plan), read_results(strict))

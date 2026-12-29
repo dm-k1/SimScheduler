@@ -62,21 +62,14 @@ warn_about_cores <- function(workers, cores_per_worker, cores = cores_here()) {
   if (asked <= cores) {
     return(invisible())
   }
-  warning(
-    workers,
-    if (workers == 1) " worker x " else " workers x ",
-    cores_per_worker,
-    if (cores_per_worker == 1) " core = " else " cores = ",
-    asked,
-    " cores, but there are ",
-    cores,
-    ". Use at most ",
-    if (cores_per_worker <= cores) {
-      c(cores %/% cores_per_worker, " of these workers")
-    } else {
-      c(cores, " cores per worker")
-    },
-    call. = FALSE
+  # nolint next: object_usage_linter. In the message.
+  at_most <- if (cores_per_worker <= cores) {
+    paste(cores %/% cores_per_worker, "of these workers")
+  } else {
+    paste(cores, "cores per worker")
+  }
+  cli::cli_warn(
+    "{workers} worker{?s} x {cores_per_worker} core{?s} = {asked} cores, but there are {cores}. Use at most {at_most}."
   )
 }
 

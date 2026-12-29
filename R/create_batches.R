@@ -144,7 +144,7 @@ take_back <- function(run, back) {
     return(list(batch = batch, result = back$result))
   }
   batch$lost <- batch$lost + 1
-  message(batch$id, ": lost, ", back$lost)
+  cli::cli_inform("{batch$id}: lost, {back$lost}")
   if (run$needed[[batch$task]]$over) {
     return(NULL)
   }

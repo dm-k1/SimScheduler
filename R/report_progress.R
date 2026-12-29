@@ -35,14 +35,35 @@ report_end <- function(run) {
 
 report <- function(run) {
   states <- vapply(run$status, `[[`, "", "state")
-  message(sprintf(
-    "%d of %d groups done, %d set aside. Core hours: %s spent, %s",
-    sum(states == "done"),
-    length(states),
-    sum(startsWith(states, "set aside")),
-    hours_in_words(hours_spent(run)),
-    expected_in_words(run, hours_expected(run))
+  # nolint next: object_usage_linter. In the message.
+  aside <- startsWith(states, "set aside")
+  # nolint next: object_usage_linter. In the message.
+  count <- count_datasets(run)
+  expected <- hours_expected(run)
+  # nolint next: object_usage_linter. In the message.
+  at_least <- if (may_need_more(run, expected)) "at least "
+  cli::cli_inform(c(
+    "{sum(states == 'done')} of {length(states)} groups done, {sum(aside)} set aside. Datasets: {count$back} of {at_least}{count$needed} back, {count$running} running.",
+    " " = "Core hours: {hours_in_words(hours_spent(run))} spent, {expected_in_words(run, expected)}"
   ))
+}
+
+## The datasets that are needed so far, those of them that are back, and those at
+## a worker. With `methods` a dataset counts once per method. A task that is set
+## aside needs nothing more
+count_datasets <- function(run) {
+  tasks <- Filter(function(task) !is_aside(run, task), run$tasks)
+  needed <- sum(vapply(tasks, `[[`, 1, "wanted"))
+  missing <- lapply(tasks, datasets_missing, run$tasks)
+  list(
+    needed = needed,
+    back = needed - sum(lengths(missing)),
+    running = sum(vapply(
+      run$running,
+      function(batch) length(batch$work$datasets),
+      1L
+    ))
+  )
 }
 
 ## After an estimate: what each study still needs, how long the batches take, and what the numbers
@@ -52,19 +73,19 @@ report_estimate <- function(run) {
     expected <- hours_expected(run)
     study <- vapply(run$tasks, `[[`, "", "study")
     for (name in unique(study)) {
-      message("  ", name, ": ", expected_in_words(run, expected[study == name]))
+      words <- expected_in_words(run, expected[study == name]) # nolint: object_usage_linter. In the message.
+      cli::cli_inform(c(" " = "{name}: {words}"))
     }
   }
   longest <- longest_batches(run)
   if (length(longest) > 0) {
-    message(
-      "The longest batches, if you want to change `batch` in the plan before the full run:\n",
-      paste0("  ", longest, collapse = "\n")
-    )
+    cli::cli_inform(c(
+      "The longest batches, if you want to change {.code batch} in the plan before the full run:",
+      indented(as_plain_text(longest))
+    ))
   }
-  message(
-    "This is an estimate: a group may need more once its next datasets are back. ",
-    "What ran is kept for the full run."
+  cli::cli_inform(
+    "This is an estimate: a group may need more once its next datasets are back. What ran is kept for the full run."
   )
 }
 
@@ -72,7 +93,10 @@ report_estimate <- function(run) {
 report_slowest <- function(run) {
   slowest <- slowest_tasks(run)
   if (length(slowest) > 0) {
-    message("The slowest tasks:\n", paste0("  ", slowest, collapse = "\n"))
+    cli::cli_inform(c(
+      "The slowest tasks:",
+      indented(as_plain_text(slowest))
+    ))
   }
 }
 
@@ -171,17 +195,56 @@ write_progress <- function(run) {
 
 ## ---- What is still expected ----------------------------------------------------------------
 
+## `expected`: the hours of some tasks, by their names, NA when none of its
+## datasets is back
 expected_in_words <- function(run, expected) {
   unknown <- sum(is.na(expected))
   hours <- sum(expected, na.rm = TRUE)
+  more <- may_need_more(run, expected)
+  if (unknown > 0 && hours < 0.05) {
+    # "less than 0.1" would sound as if it were almost done
+    has <- if (unknown == 1) "task has" else "tasks have"
+    return(sprintf(
+      "it is not known yet how many more, and %d %s nothing back.",
+      unknown,
+      has
+    ))
+  }
+  at_least <- if (more && hours >= 0.05) "at least "
+  clock <- time_in_words(hours, run$settings$workers, run$cores_per_worker)
   paste0(
-    hours_in_words(hours, "about "),
-    " more expected (",
-    time_in_words(hours, run$settings$workers, run$cores_per_worker),
+    if (!is.null(at_least)) {
+      sprintf("at least %.1f", hours)
+    } else {
+      hours_in_words(hours, "about ")
+    },
+    " more expected ",
+    if (more && is.null(at_least)) "so far ",
+    "(",
+    if (!startsWith(clock, "less than")) at_least,
+    clock,
     ")",
     if (unknown > 0) {
-      paste0(", without ", unknown, " tasks of which none has run yet")
+      sprintf(
+        ", and %d %s not known yet",
+        unknown,
+        if (unknown == 1) "task" else "tasks"
+      )
     },
     "."
   )
+}
+
+## Can it take longer than what is counted now? When a task has nothing back, or
+## when a group is measured again and may then need another round
+may_need_more <- function(run, expected) {
+  not_ready <- vapply(
+    run$tasks[names(expected)],
+    function(task) {
+      over <- run$status[[task$group]]$state == "done" || is_aside(run, task)
+      task$target$measured && !over
+    },
+    NA
+  )
+  anyNA(expected) || any(not_ready)
 }

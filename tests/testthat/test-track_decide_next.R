@@ -32,7 +32,7 @@ test_that("a task with too many failures is set aside and the others go on", {
   progress <- quiet_run(plan, max_failed = 3)
   expect_identical(
     progress$status[1],
-    "set aside: too many datasets failed: no fit"
+    "set aside: too many datasets failed, 4 with max_failed = 3: no fit"
   )
   expect_identical(progress$status[2], "done")
   expect_equal(progress$failed[1], 4) # its other batches did not run

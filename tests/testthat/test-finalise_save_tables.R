@@ -52,7 +52,7 @@ test_that("it says what is not in the files, and which files are older", {
   )
   expect_identical(files, "new.csv")
   expect_named(saved_table(folder, "new.csv"), "a")
-  expect_match(said, "not a table: plot, none", all = FALSE)
+  expect_match(said, "not a table: plot and none", all = FALSE)
   expect_match(said, "Not in new.csv, because it is a list: draws", all = FALSE)
   expect_match(said, "Not from this run.*old.csv", all = FALSE)
 })

@@ -92,13 +92,8 @@ gives_sign_of_life <- function(file, computer, what, wait) {
     wait - as.numeric(difftime(Sys.time(), last, units = "secs"))
   )
   if (left > 0) {
-    message(
-      what,
-      " was running on ",
-      computer,
-      ". Looking if it still is, for at most ",
-      ceiling(left / 60),
-      " minutes"
+    cli::cli_inform(
+      "{what} was running on {computer}. Looking if it still is, for at most {ceiling(left / 60)} minute{?s}"
     )
   }
   until <- Sys.time() + left

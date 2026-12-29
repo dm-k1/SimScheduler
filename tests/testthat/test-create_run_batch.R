@@ -75,7 +75,7 @@ test_that("warnings are saved per dataset and counted, and the results stay the 
   expect_no_warning(
     expect_message(
       progress <- run_plans(plan, workers = 0, budget = 1),
-      "3 datasets; 1 with a warning, the first: did not converge\n"
+      "3 datasets; 1 with a warning, the first: did not converge$"
     ) |>
       suppressMessages()
   )

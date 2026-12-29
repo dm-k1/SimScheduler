@@ -36,10 +36,13 @@ try_managers <- function(plan_file, settings) {
     suppressWarnings(quiet(run_managers(plan_file, settings))),
     error = function(e) list(problem = condition_text(e))
   )
-  message(
-    sub("[.]csv$", "", basename(plan_file)),
-    ": ",
-    outcome$problem %||% outcome$fine
+  lines <- outcome$problem %||% outcome$fine
+  lines <- as_plain_text(unlist(strsplit(lines, "\n")))
+  study <- sub("[.]csv$", "", basename(plan_file)) # nolint: object_usage_linter. In the message.
+  # not cut into lines: summarise_plan("...") is there to be copied
+  withr::with_options(
+    list(cli.condition_width = Inf),
+    cli::cli_inform(c(paste("{study}:", lines[1]), indented(lines[-1])))
   )
   outcome
 }

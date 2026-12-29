@@ -19,10 +19,15 @@
   older ones.
 * A dataset for which `measured` has no rows was silently not in the results. Now a warning counts them.
 * The code of a study is compared with `cached::cached_changed()`, so cached 0.2.0.9000 or newer is needed.
+* The progress message also counts datasets, so it moves while a group is busy. It says "at least" when more can be
+  needed than is known now, and how many tasks have nothing back yet.
+* A task that is set aside says how many datasets failed, and how many may.
+* Messages and warnings are made with cli too. In an interactive session, messages go to the output and not to
+  the error stream, as in other packages that use cli.
 * An argument whose name only begins with `method` no longer changes the seeds of the analysis, or stops
   the run when it is a number.
 * Errors are made with cli and name the function that you called. Errors and warnings of a study's functions are
-  saved whole, without colours or line breaks for the width of the console.
+  saved whole, without colors or line breaks for the width of the console.
 
 # SimScheduler 0.1.0
 

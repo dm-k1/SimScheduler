@@ -96,18 +96,20 @@ criteria <- list(
 
 ## ---- In words ----------------------------------------------------------------------------
 
-## What the checks of one study say when there is no problem. `found`: from check_criteria()
+## What the checks of one study say when there is no problem, in lines. `found`:
+## from check_criteria()
 checks_in_words <- function(run, found) {
-  paste0(
-    if (length(found$tables_made) > 0) {
-      "no errors, but see the warning."
-    } else {
-      "fine."
-    },
-    " Its tables, with numbers that mean nothing:\n  summarise_plan(",
-    in_code(run$studies[[1]]$plan_file),
-    ")",
-    if (!is.null(found$cost_known)) paste0("\n  ", found$cost_known)
+  c(
+    paste(
+      if (length(found$tables_made) > 0) {
+        "no errors, but see the warning."
+      } else {
+        "fine."
+      },
+      "Its tables, with numbers that mean nothing:"
+    ),
+    paste0("summarise_plan(", in_code(run$studies[[1]]$plan_file), ")"),
+    found$cost_known
   )
 }
 
@@ -130,21 +132,19 @@ check_outcomes <- function(outcomes, settings) {
     unlist(lapply(outcomes, `[[`, "replaced"))
   )
   if (length(not_there) > 0) {
-    message(
-      "Not used, because no study has a function with that name: ",
-      toString(not_there)
+    cli::cli_inform(
+      "Not used, because no study has a function with that name: {not_there}"
     )
   }
   odd <- unlist(lapply(outcomes, function(outcome) outcome$found$tables_made))
   if (length(odd) > 0) {
-    warning(
-      "Look at these results:\n",
-      paste0("  ", odd, "\n", collapse = ""),
-      "This can come from so few datasets",
-      if (settings$mode == "dry") " or from a stand-in",
-      ". Otherwise it is a mistake.",
-      call. = FALSE
-    )
+    # nolint next: object_usage_linter. In the message.
+    or_stand_in <- if (settings$mode == "dry") " or from a stand-in"
+    cli::cli_warn(c(
+      "Look at these results:",
+      stats::setNames(as_plain_text(odd), rep("*", length(odd))),
+      i = "This can come from so few datasets{or_stand_in}. Otherwise it is a mistake."
+    ))
   }
 }
 

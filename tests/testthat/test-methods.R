@@ -33,7 +33,7 @@ test_that("a dataset that fails with one method counts for none", {
   )
   expect_message(
     progress <- run_plans(plan, max_failed = 50, workers = 0, budget = 1),
-    "done, 12 datasets\n" # and not 12 for each method
+    "done, 12 datasets$" # and not 12 for each method
   ) |>
     suppressMessages()
   expect_gt(progress$failed[1], 0)
