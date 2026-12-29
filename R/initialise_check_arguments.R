@@ -4,7 +4,7 @@
 
 ## `arguments`: those of run_plans(), NULL when `workers` or `budget` was not given. Gives them
 ## complete
-check_arguments_given <- function(arguments) {
+complete_arguments <- function(arguments) {
   check_no_names(arguments$plans)
   with(arguments, check_mode(mode, replace, if (datasets_given) datasets))
   if (arguments$mode %in% c("dry", "smoke")) {

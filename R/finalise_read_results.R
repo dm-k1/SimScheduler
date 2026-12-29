@@ -16,7 +16,9 @@ results_of <- function(tasks) {
 }
 
 ## Those of a study in the run
-results_in_run <- function(run, study) results_of(run$tasks[names(study$tasks)])
+results_in_run <- function(run, opened) {
+  results_of(run$tasks[names(opened$tasks)])
+}
 
 ## Which tasks were measured together says nothing about a result, so it stays out of it
 write_results <- function(opened, results) {

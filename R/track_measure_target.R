@@ -82,8 +82,9 @@ only_measured <- function(results) {
 
 stop_without_column <- function(x, columns) {
   if (is.character(columns) && !all(columns %in% names(x))) {
-    column <- setdiff(columns, names(x))[1]
-    cli::cli_abort("the results have no column {.code {column}}")
+    cli::cli_abort(
+      "the results have no column {.code {setdiff(columns, names(x))[1]}}"
+    )
   }
 }
 

@@ -9,12 +9,12 @@ test_that("the function must take the arguments of the plan", {
     "no value for the argument `n`"
   )
   f <- function(a, b = 1, dataset) NULL
-  expect_null(check_arguments(f, "a", "task"))
-  expect_null(check_arguments(function(...) NULL, "a", "task"))
+  expect_null(check_values_given(f, "a", "task"))
+  expect_null(check_values_given(function(...) NULL, "a", "task"))
 })
 
 test_that("an argument of the plan is not taken for one with a longer name", {
-  check <- function(fn, given) check_arguments(fn, given, "task")
+  check <- function(fn, given) check_values_given(fn, given, "task")
   expect_error(
     check(function(data, n_draws = 100, ...) NULL, c("data", "n")),
     "use the argument `n` of the plan as `n_draws`"

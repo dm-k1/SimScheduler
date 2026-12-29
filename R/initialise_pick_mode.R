@@ -26,16 +26,16 @@ modes <- list(
 ## stop the others
 pick_mode <- function(settings) {
   settings <- c(settings, modes[[settings$mode]])
-  study <- settings$study
+  study_file <- settings$study
   if (settings$small) {
     settings$folder <- tempfile(paste0(settings$mode, "-run-"))
     settings$max_failed <- 0
     if (has_data_frame(settings$plans)) {
       # the plan of the project stays as it is
-      study <- copy_study(study, file.path(settings$folder, "given"))
+      study_file <- copy_study(study_file, file.path(settings$folder, "given"))
     }
   }
-  plan_files <- plan_files_of(settings$plans, study)
+  plan_files <- plan_files_of(settings$plans, study_file)
   if (settings$small && anyDuplicated(basename(plan_files))) {
     cli::cli_abort("Two plans have the same name.", call = called_function())
   }
@@ -44,22 +44,27 @@ pick_mode <- function(settings) {
 }
 
 ## The files to run; a plan that is a data frame becomes one first
-plan_files_of <- function(plans, study) {
+plan_files_of <- function(plans, study_file) {
   if (!has_data_frame(plans)) {
     if (length(plans) == 0) {
       cli::cli_abort("Give at least one plan.", call = called_function())
     }
     return(vapply(unlist(plans), plan_file_of, "", USE.NAMES = FALSE))
   }
-  if (length(plans) > 1 || is.null(study) || !file.exists(study)) {
+  if (length(plans) > 1 || !is_file(study_file)) {
     cli::cli_abort(
       "A plan that is a data frame runs alone, with its R file in {.arg study}.",
       call = called_function()
     )
   }
-  name <- sub("[.]R$", ".csv", basename(study))
-  write_plan(plans[[1]], file.path(dirname(dirname(study)), "plan", name))
+  name <- sub("[.]R$", ".csv", basename(study_file))
+  write_plan(
+    plans[[1]],
+    file.path(dirname(dirname(study_file)), "plan", name)
+  )
 }
+
+is_file <- function(path) !is.null(path) && file.exists(path)
 
 has_data_frame <- function(plans) any(vapply(plans, is.data.frame, NA))
 
@@ -67,13 +72,13 @@ has_data_frame <- function(plans) any(vapply(plans, is.data.frame, NA))
 ## ---- A small copy ------------------------------------------------------------------------
 
 ## The study's file, for a plan that has no file of its own
-copy_study <- function(study, folder) {
-  if (is.null(study) || !file.exists(study)) {
-    return(study) # plan_files_of() says what is wrong
+copy_study <- function(study_file, folder) {
+  if (!is_file(study_file)) {
+    return(study_file) # plan_files_of() says what is wrong
   }
   dir.create(file.path(folder, "studies"), recursive = TRUE)
-  copy <- file.path(folder, "studies", basename(study))
-  file.copy(study, copy)
+  copy <- file.path(folder, "studies", basename(study_file))
+  file.copy(study_file, copy)
   copy
 }
 
@@ -88,8 +93,7 @@ copy_small <- function(plan_file, folder, replace, datasets) {
   copy <- file.path(folder, "plan", basename(plan_file))
   write_plan(plan, copy)
 
-  study <- file.path("studies", sub("csv$", "R", basename(plan_file)))
-  code <- readLines(file.path(dirname(dirname(plan_file)), study), warn = FALSE)
+  code <- readLines(study_file_of(plan_file), warn = FALSE)
   if (length(replace) > 0) {
     stand_ins <- file.path(normalizePath(folder), "stand_ins.rds")
     saveRDS(replace, stand_ins)
@@ -99,7 +103,7 @@ copy_small <- function(plan_file, folder, replace, datasets) {
     )
   }
   dir.create(file.path(folder, "studies"), showWarnings = FALSE)
-  writeLines(code, file.path(folder, study))
+  writeLines(code, study_file_of(copy))
   copy
 }
 

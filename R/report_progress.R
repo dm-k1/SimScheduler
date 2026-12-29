@@ -157,10 +157,10 @@ progress_of <- function(run) {
 
 write_progress <- function(run) {
   progress <- progress_of(run)
-  for (study in run$studies) {
-    write_whole(study$progress_file, function(partial) {
+  for (opened in run$studies) {
+    write_whole(opened$progress_file, function(partial) {
       utils::write.csv(
-        progress[progress$study == study$name, ],
+        progress[progress$study == opened$name, ],
         partial,
         row.names = FALSE
       )

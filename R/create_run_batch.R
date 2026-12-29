@@ -20,41 +20,7 @@ run_batch <- function(
   withr::local_options(cli.condition_width = Inf, cli.num_colors = 1L)
   finished <- Map(
     function(dataset, seed, analysis_seed) {
-      started <- proc.time()[["elapsed"]]
-      warned <- character()
-      one <- tryCatch(
-        withCallingHandlers(
-          {
-            one <- run_dataset(fns, arguments, dataset, seed, analysis_seed)
-            results <- results_in(one$returned, taken)
-            results$dataset <- rep(dataset, nrow(results))
-            list(
-              results = results,
-              measured = names(one$returned$measured),
-              error = NA_character_
-            )
-          },
-          # a worker's warnings are seen by nobody, so they are saved
-          warning = function(w) {
-            warned <<- c(warned, condition_text(w))
-            tryInvokeRestart("muffleWarning")
-          }
-        ),
-        error = function(e) list(error = condition_text(e))
-      )
-      seconds <- proc.time()[["elapsed"]] - started
-      one$info <- data.frame(
-        dataset,
-        seed,
-        seconds,
-        error = one$error,
-        warning = if (length(warned) > 0) {
-          paste(unique(warned), collapse = "\n")
-        } else {
-          NA_character_
-        }
-      )
-      one
+      try_dataset(fns, arguments, dataset, seed, analysis_seed, taken)
     },
     datasets,
     seeds,
@@ -67,6 +33,51 @@ run_batch <- function(
     measured = unique(unlist(lapply(finished, `[[`, "measured"))),
     datasets = dplyr::bind_rows(lapply(finished, `[[`, "info"))
   )
+}
+
+## One dataset, with its time, its warnings and its error: list(results, measured, info), only
+## `info` when it failed
+try_dataset <- function(fns, arguments, dataset, seed, analysis_seed, taken) {
+  started <- proc.time()[["elapsed"]]
+  error <- NA_character_
+  warned <- character()
+  one <- tryCatch(
+    withCallingHandlers(
+      {
+        returned <- run_dataset(
+          fns,
+          arguments,
+          dataset,
+          seed,
+          analysis_seed
+        )$returned
+        results <- results_in(returned, taken)
+        results$dataset <- rep(dataset, nrow(results))
+        list(results = results, measured = names(returned$measured))
+      },
+      # a worker's warnings are seen by nobody, so they are saved
+      warning = function(w) {
+        warned <<- c(warned, condition_text(w))
+        tryInvokeRestart("muffleWarning")
+      }
+    ),
+    error = function(e) {
+      error <<- condition_text(e)
+      list()
+    }
+  )
+  one$info <- data.frame(
+    dataset,
+    seed,
+    seconds = proc.time()[["elapsed"]] - started,
+    error,
+    warning = if (length(warned) > 0) {
+      paste(unique(warned), collapse = "\n")
+    } else {
+      NA_character_
+    }
+  )
+  one
 }
 
 ## One dataset of one task, once, from start to finish. The seeds are all that differs

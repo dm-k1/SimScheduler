@@ -112,17 +112,7 @@ mcse_of_means <- function(results, target, measured) {
   }
   dplyr::bind_rows(lapply(results[measured[number]], function(column) {
     each <- split(column, quantity)
-    precision <- vapply(
-      each,
-      function(x) {
-        if (all(x %in% c(0, 1))) {
-          mcse_proportion(x)
-        } else {
-          stats::sd(x) / sqrt(length(x))
-        }
-      },
-      1
-    )
+    precision <- vapply(each, mcse_of_mean, 1)
     data.frame(
       precision,
       target,
@@ -130,6 +120,15 @@ mcse_of_means <- function(results, target, measured) {
       row.names = NULL
     )
   }))
+}
+
+## A column of 1 and 0 is one of TRUE and FALSE
+mcse_of_mean <- function(x) {
+  if (all(x %in% c(0, 1))) {
+    mcse_proportion(x)
+  } else {
+    stats::sd(x) / sqrt(length(x))
+  }
 }
 
 built_in_targets <- list(

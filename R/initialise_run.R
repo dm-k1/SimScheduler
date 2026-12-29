@@ -4,7 +4,7 @@
 
 ## Once per call of run_plans(): gives the settings, with what their mode asks
 initialise_settings <- function(arguments) {
-  pick_mode(check_arguments_given(arguments))
+  pick_mode(complete_arguments(arguments))
 }
 
 ## For each run: locks its studies, so that no other run changes them, and opens them. A small copy
@@ -45,8 +45,8 @@ new_run <- function(plan_files, settings, locks) {
     seed = settings$seed,
     retry_failed = settings$retry_failed
   )
-  for (study in run$studies) {
-    check_seeds_made_with(study)
+  for (opened in run$studies) {
+    check_seeds_made_with(opened)
   }
   names(run$studies) <- vapply(run$studies, `[[`, "", "folder")
   run$queue <- list() # batches waiting for a worker

@@ -37,35 +37,40 @@ arguments_for <- function(fn, arguments) {
 with_methods <- function(plan, functions) {
   rows <- lapply(seq_len(nrow(plan)), function(i) {
     row <- plan[i, ]
-    row$id <- row$task
     if (is.na(row$methods)) {
+      row$id <- row$task
       return(row)
     }
-    methods <- get0(as.character(row$methods), functions, inherits = FALSE)
-    are_functions <- is.list(methods) && all(vapply(methods, is.function, NA))
-    if (
-      !are_functions ||
-        length(methods) == 0 ||
-        !all(nzchar(names(methods) %||% ""))
-    ) {
-      cli::cli_abort(
-        "The study needs {.code {row$methods}}, a list of functions with names.",
-        call = called_function()
-      )
-    }
-    methods <- names(methods)
+    methods <- names_of_methods(as.character(row$methods), functions)
     row <- row[rep(1, length(methods)), ]
     row$arg_method <- methods
     row$id <- file.path(row$task, as_file_name(methods))
-    if (anyDuplicated(tolower(row$id))) {
-      cli::cli_abort(
-        "Two methods in {.code {row$methods[1]}} have the same name.",
-        call = called_function()
-      )
-    }
     row
   })
   dplyr::bind_rows(rows)
+}
+
+## The names in the study's list `name`. Each is a function, with a folder of its own
+names_of_methods <- function(name, functions) {
+  methods <- get0(name, functions, inherits = FALSE)
+  are_functions <- is.list(methods) && all(vapply(methods, is.function, NA))
+  if (
+    !are_functions ||
+      length(methods) == 0 ||
+      !all(nzchar(names(methods) %||% ""))
+  ) {
+    cli::cli_abort(
+      "The study needs {.code {name}}, a list of functions with names.",
+      call = called_function()
+    )
+  }
+  if (anyDuplicated(tolower(as_file_name(names(methods))))) {
+    cli::cli_abort(
+      "Two methods in {.code {name}} have the same name.",
+      call = called_function()
+    )
+  }
+  names(methods)
 }
 
 ## Before anything runs: do the functions take what the plan gives them?
@@ -94,12 +99,13 @@ check_task_arguments <- function(fns, given, task) {
       call = called_function()
     )
   }
-  check_arguments(fns$generate, given, task)
-  check_arguments(fns$analyse, c("data", given), task)
+  check_values_given(fns$generate, given, task)
+  check_values_given(fns$analyse, c("data", given), task)
 }
 
-## `given`: all that the plan has, also what the function does not take
-check_arguments <- function(fn, given, task) {
+## Can the function be called with what the plan has? `given`: all of it, also what the function does
+## not take
+check_values_given <- function(fn, given, task) {
   takes <- names(formals(fn))
   no_default <- vapply(
     formals(fn),
@@ -141,15 +147,30 @@ check_not_shortened <- function(fn, given, task) {
 ## A study's functions, in an environment of their own. They find the master seed
 ## there as `master_seed`.
 load_study <- function(plan_file, seed = 0) {
-  file <- file.path(
-    dirname(dirname(plan_file)),
-    "studies",
-    sub("csv$", "R", basename(plan_file))
-  )
+  file <- study_file_of(plan_file)
   functions <- new.env(parent = globalenv())
   functions$master_seed <- as.integer(seed)
   sys.source(file, functions, keep.source = FALSE)
   plan <- read_plan(plan_file)
+  check_functions_there(plan, functions, file, plan_file)
+  check_targets(plan, functions, file)
+  each <- with_methods(plan, functions)
+  for (i in seq_len(nrow(each))) {
+    fns <- functions_of(each[i, ], functions)
+    check_task_arguments(fns, names(arguments_of(each, i)), each$task[i])
+  }
+  functions
+}
+
+study_file_of <- function(plan_file) {
+  file.path(
+    dirname(dirname(plan_file)),
+    "studies",
+    sub("csv$", "R", basename(plan_file))
+  )
+}
+
+check_functions_there <- function(plan, functions, file, plan_file) {
   own_targets <- setdiff(plan$target_type, names(built_in_targets))
   for (name in unique(c(plan$generate, plan$analyse, own_targets))) {
     if (!is.function(functions[[name]])) {
@@ -159,6 +180,10 @@ load_study <- function(plan_file, seed = 0) {
       )
     }
   }
+}
+
+## A study's own target function gets the results and the target
+check_targets <- function(plan, functions, file) {
   for (name in unique(plan$target_type)) {
     target <- target_of(name, functions)
     if (target$own && length(formals(target$measure)) != 2) {
@@ -173,10 +198,4 @@ load_study <- function(plan_file, seed = 0) {
       )
     }
   }
-  each <- with_methods(plan, functions)
-  for (i in seq_len(nrow(each))) {
-    fns <- functions_of(each[i, ], functions)
-    check_task_arguments(fns, names(arguments_of(each, i)), each$task[i])
-  }
-  functions
 }

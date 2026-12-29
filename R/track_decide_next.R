@@ -9,30 +9,15 @@
 ## and it is done or the next round begins.
 next_step <- function(run, group) {
   ids <- run$groups[[group]]
-  failed <- vapply(
-    run$tasks[ids],
-    function(task) length(failed_datasets(task)),
-    1L
-  )
-  too_many <- failed > run$settings$max_failed
+  too_many <- failed_too_often(run$tasks[ids], run$settings$max_failed)
   if (any(too_many)) {
     return(set_aside(run, group, too_many_failed(run$tasks[ids[too_many]])))
   }
   repeat {
     tasks <- lapply(run$tasks[ids], in_this_round)
-    back <- vapply(
-      tasks,
-      function(task) length(datasets_missing(task, run$tasks)) == 0,
-      NA
-    )
+    back <- vapply(tasks, round_is_back, NA, run$tasks)
     if (!all(back)) {
-      if (!run$settings$only_first_round) {
-        return(start_early(run, group, tasks, back))
-      }
-      if (all(lengths(lapply(run$tasks[ids], to_run_now, run)) == 0)) {
-        run$status[[group]]$state <- "needs more"
-      }
-      return(invisible())
+      return(wait_for_round(run, group, tasks, back))
     }
     if (!tasks[[1]]$target$measured) {
       return(finish(run, group))
@@ -42,23 +27,45 @@ next_step <- function(run, group) {
     if (inherits(now, "error")) {
       return(set_aside(run, group, condition_text(now)))
     }
-    run$status[[group]][c("precision", "target")] <- now[c(
-      "precision",
-      "target"
-    )]
+    found <- c("precision", "target")
+    run$status[[group]][found] <- now[found]
     if (now$precision <= now$target) {
       return(finish(run, group))
     }
-    # what a method asked for early does not count: only what is saved decides how many
-    for (id in ids) {
-      run$tasks[[id]]$wanted <- run$tasks[[id]]$round
-    }
-    ask_more(run, group, tasks, now)
-    for (id in ids) {
-      run$tasks[[id]]$round <- run$tasks[[id]]$wanted
-    }
-    run$status[[group]]$measured_early <- NULL
+    begin_round(run, group, tasks, now$needed)
   }
+}
+
+failed_too_often <- function(tasks, max_failed) {
+  vapply(tasks, function(task) length(failed_datasets(task)) > max_failed, NA)
+}
+
+## `task`: with the datasets of this round only. `tasks`: all of them
+round_is_back <- function(task, tasks) {
+  length(datasets_missing(task, tasks)) == 0
+}
+
+## Something of this round is still to come. With `only_first_round` nothing starts early, and what
+## is not in the first round never comes
+wait_for_round <- function(run, group, tasks, back) {
+  if (!run$settings$only_first_round) {
+    return(start_early(run, group, tasks, back))
+  }
+  to_run <- lapply(run$tasks[run$groups[[group]]], to_run_now, run)
+  if (all(lengths(to_run) == 0)) {
+    run$status[[group]]$state <- "needs more"
+  }
+}
+
+## The next round of every task. What a method asked for early does not count: only what is saved
+## decides how many datasets there are
+begin_round <- function(run, group, tasks, needed) {
+  for (id in run$groups[[group]]) {
+    round <- in_batches(tasks[[id]], needed)
+    run$tasks[[id]]$round <- round
+    run$tasks[[id]]$wanted <- round
+  }
+  run$status[[group]]$measured_early <- NULL
 }
 
 ## With `methods`: some have the datasets of this round, others not yet. When one of those is
@@ -80,7 +87,7 @@ start_early <- function(run, group, tasks, back) {
     {
       now <- measure(run, tasks[method %in% new])
       if (now$precision > now$target) {
-        ask_more(run, group, tasks, now)
+        ask_early(run, group, tasks, now$needed)
       }
     },
     # it may need the other methods too: then it waits for them
@@ -95,12 +102,12 @@ in_this_round <- function(task) {
   task
 }
 
-## Every task of the group gets as many datasets as are needed, and never less than before
-ask_more <- function(run, group, tasks, now) {
+## Every task of the group may already run what one method needs, and never less than before
+ask_early <- function(run, group, tasks, needed) {
   for (id in run$groups[[group]]) {
     run$tasks[[id]]$wanted <- max(
       run$tasks[[id]]$wanted,
-      in_batches(tasks[[id]], now$needed)
+      in_batches(tasks[[id]], needed)
     )
   }
 }
