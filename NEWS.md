@@ -18,7 +18,8 @@
 * When you change a target, the next run measures again and runs only what the new target needs.
 * `target_type` `mcse` treats a column of 1 and 0 as one of `TRUE` and `FALSE`.
 * `TRUE` and `FALSE` in a plan are passed to the study's functions as logical values.
-* `run_plans()` also takes the name of a study, and workers use the libraries of your session.
+* `run_plans()` also takes the name of a study, and workers use the libraries of your
+  session, also when a startup file such as `.Rprofile` sets others.
 * Seeds are made with MD5. Before, a task with many datasets could have several with the same seed
   and so the same data. All random numbers are other ones now. Results of an older version can be
   read, but such a study is not continued: run it from the start.

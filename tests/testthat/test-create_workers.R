@@ -41,6 +41,13 @@ test_that("workers find packages where this process does", {
   quiet_run(plan, workers = 1)
   expect_identical(read_results(plan)$folder, .libPaths()[1])
   expect_identical(Sys.getenv("R_LIBS"), before)
+
+  # also when a startup file sets other folders
+  startup <- withr::local_tempfile(lines = ".libPaths(c(tempdir(), .libPaths()))")
+  withr::local_envvar(R_PROFILE_USER = startup)
+  plan <- fake_project("arg_n,target_type,target,batch\n1,count,1,1", code)
+  quiet_run(plan, workers = 1)
+  expect_identical(read_results(plan)$folder, .libPaths()[1])
 })
 
 test_that("a batch that takes too long is stopped, and the other groups are finished", {
