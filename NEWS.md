@@ -1,4 +1,4 @@
-# SimScheduler (development version)
+# SimScheduler 0.1.0
 
 * First version, moved out of the flatcor simulation studies.
 * A plan names two functions, `generate` and `analyse`, and a list of `methods` that each run on

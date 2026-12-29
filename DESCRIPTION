@@ -1,6 +1,6 @@
 Package: SimScheduler
 Title: Run Simulation Studies Until They Are Precise Enough
-Version: 0.0.0.9000
+Version: 0.1.0
 Date: 2026-12-26
 Authors@R: 
     person("D.M.", "Kloppenburg", , "dm.kloppenburg@outlook.com", role = c("aut", "cre"))
