@@ -12,3 +12,7 @@ docs/
 notes/
 scratch/
 cache/
+
+# What testthat leaves after a failure
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds

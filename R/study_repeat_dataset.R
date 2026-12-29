@@ -5,7 +5,7 @@
 #'
 #' @param study The study's name, when the working folder is its project or the
 #'   folder around it, or else its plan file.
-#' @param task,dataset Which one, as in the columns of the results.
+#' @param task,dataset Which one: one task and one number, as in the columns of the results.
 #' @param method For a plan with `methods`: one of them. `NULL`: all.
 #' @returns A list with `data`, what the function in `generate` made, and
 #'   `results`, its `measured` and `other` in one table.
@@ -138,6 +138,7 @@ find_tasks <- function(opened, task, method = NULL) {
 find_one_task <- function(opened, task, method) {
   tasks <- find_tasks(opened, task, method)
   if (length(tasks) > 1) {
+    # nolint next: object_usage_linter. In the message.
     methods <- vapply(tasks, function(one) one$arguments$method, "")
     cli::cli_abort(
       "Give the {.arg method}: {.or {.val {methods}}}.",

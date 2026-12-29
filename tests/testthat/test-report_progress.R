@@ -45,37 +45,6 @@ test_that("the slowest tasks come first, without those that are quick or have no
   expect_length(slowest_tasks(run), 0)
 })
 
-test_that("a smoke test and a full run say which tasks are slowest, a dry run does not", {
-  code <- "
-    number <- function(n) { Sys.sleep(n); rnorm(1) }
-    as_it_is <- function(data) list(measured = data.frame(value = data))
-    summarise_study <- function(results) aggregate(value ~ n, results, mean)
-  "
-  plan <- fake_project("arg_n,target_type,target,batch\n1.1,count,1,1", code)
-  said <- function(...) {
-    capture_messages(
-      progress <<- run_plans(plan, ..., workers = 0, budget = 1)
-    )
-  }
-  progress <- NULL
-  slowest <- "The slowest tasks:\n  fake/number_n1.1: about 1 seconds per dataset"
-
-  smoke <- said(mode = "smoke", datasets = 2)
-  expect_match(smoke, slowest, fixed = TRUE, all = FALSE)
-  expect_gt(progress$seconds_per_dataset, 1)
-
-  full <- said(mode = "full")
-  expect_match(full, slowest, fixed = TRUE, all = FALSE)
-  expect_gt(progress$seconds_per_dataset, 1)
-
-  slow_too <- list(number = function(n) {
-    Sys.sleep(n)
-    rnorm(1)
-  })
-  dry <- said(mode = "dry", datasets = 2, replace = slow_too)
-  expect_no_match(dry, "slowest")
-})
-
 test_that("the report gives the time on the workers, and says what is not known yet", {
   run <- part_of_a_run()
   run$settings <- list(workers = 5)
@@ -92,7 +61,7 @@ test_that("the report gives the time on the workers, and says what is not known 
 })
 
 test_that("an estimate says per study what is left", {
-  plans <- c(fake_project(name = "a"), fake_project(name = "b"))
+  plans <- c(local_study(name = "a"), local_study(name = "b"))
   said <- capture_messages(run_plans(
     plans,
     mode = "estimate",
@@ -106,4 +75,38 @@ test_that("an estimate says per study what is left", {
     "a/number_n1: .* per dataset, so a batch of 5 takes",
     all = FALSE
   )
+})
+
+test_that("a smoke test and a full run say which tasks are slowest, a dry run does not", {
+  local_mocked_bindings(slowest_tasks = function(run) "fake: slow")
+  plan <- local_study()
+  said <- function(...) {
+    paste(capture_messages(run_plans(plan, ...)), collapse = "")
+  }
+  slowest <- "The slowest tasks:\n  fake: slow"
+  expect_match(said(mode = "smoke"), slowest)
+  expect_match(said(workers = 0, budget = 1), slowest)
+  stand_in <- list(draw = function(n) stats::rnorm(1))
+  expect_no_match(said(mode = "dry", replace = stand_in), "slowest")
+})
+
+test_that("the progress table has the median time of a dataset", {
+  plan <- local_study(
+    "arg_n,target_type,target,batch\n1,count,3,3",
+    with_number("Sys.sleep(if (dataset == 1) 0.3 else 0.03)")
+  )
+  progress <- quiet_run(plan)
+  seconds <- saved_batches(plan)[[1]]$datasets$seconds
+  expect_gt(seconds[1], 0.2)
+  expect_equal(progress$seconds_per_dataset, median(seconds))
+})
+
+test_that("the report counts the groups that are done and those that are set aside", {
+  run <- part_of_a_run()
+  run$settings <- list(workers = 1)
+  run$status <- lapply(
+    c(g = "running", a = "done", b = "done", c = "set aside: why"),
+    function(state) list(state = state)
+  )
+  expect_message(report(run), "^2 of 4 groups done, 1 set aside[.]")
 })

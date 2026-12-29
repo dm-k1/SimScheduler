@@ -1,5 +1,5 @@
 test_that("changed code stops the run before anything runs or is overwritten", {
-  plan <- fake_project()
+  plan <- local_study()
   quiet_run(plan, extra = "1.0")
   before <- snapshot(plan)
   stops <- function(why, ...) {
@@ -27,7 +27,7 @@ test_that("changed code stops the run before anything runs or is overwritten", {
 })
 
 test_that("it says which tasks changed and what to do, also when a name has braces", {
-  plan <- fake_project(name = "fake {n}")
+  plan <- local_study(name = "fake {n}")
   quiet_run(plan, mode = "estimate")
   write_code(
     project_of(plan),
@@ -35,4 +35,28 @@ test_that("it says which tasks changed and what to do, also when a name has brac
     "fake {n}"
   )
   expect_snapshot(quiet_run(plan), error = TRUE)
+})
+
+test_that("code may change as long as nothing is saved, and a task.rds that is broken is not trusted", {
+  plan <- local_study()
+  with_mocked_bindings(
+    expect_error(quiet_run(plan), "no workers"),
+    start_workers = function(...) stop("no workers")
+  )
+  expect_length(saved_files(plan), 0)
+  write_code(
+    project_of(plan),
+    sub("sd = n", "sd = n + 1", fake_code, fixed = TRUE)
+  )
+  expect_identical(quiet_run(plan)$status, c("done", "done"))
+
+  file <- file.path(
+    project_of(plan),
+    "batches",
+    "fake",
+    "number_n2",
+    "task.rds"
+  )
+  writeLines("broken", file)
+  expect_error(quiet_run(plan), "fake/number_n2: task.rds cannot be read")
 })

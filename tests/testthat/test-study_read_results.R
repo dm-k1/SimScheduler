@@ -1,15 +1,9 @@
-test_that("there is no final table before every task is done", {
-  plan <- fake_project()
-  quiet_run(plan, mode = "estimate")
-  expect_false(dir.exists(file.path(project_of(plan), "results")))
-})
-
 test_that("a results table with random numbers in it is the same every time", {
   code <- paste(
     fake_code,
     "\nsummarise_study <- function(results) mean(sample(results$value, 5))"
   )
-  plan <- fake_project(code = code)
+  plan <- local_study(code = code)
   quiet_run(plan)
   expect_identical(summarise_plan(plan), summarise_plan(plan))
 })
@@ -17,17 +11,9 @@ test_that("a results table with random numbers in it is the same every time", {
 test_that("it says so when a study has no function for its tables", {
   code <- sub("summarise_study", "other_name", fake_code)
   expect_error(
-    summarise_plan(fake_project(code = code)),
+    summarise_plan(local_study(code = code)),
     "no function `summarise_study"
   )
-})
-
-test_that("results of tasks that are not finished come with a warning", {
-  plan <- fake_project()
-  quiet_run(plan, mode = "estimate")
-  expect_warning(read_results(plan), "2 tasks do not have all their datasets")
-  quiet_run(plan)
-  expect_no_warning(read_results(plan))
 })
 
 test_that("a missing value is a blank cell in the final table", {
@@ -36,7 +22,7 @@ test_that("a missing value is a blank cell in the final table", {
     as_it_is <- function(data) {
       list(measured = data.frame(value = data), other = data.frame(note = NA, text = 'a'))
     }"
-  plan <- fake_project("arg_n,target_type,target,batch\n1,count,1,1", code)
+  plan <- local_study("arg_n,target_type,target,batch\n1,count,1,1", code)
   quiet_run(plan)
   lines <- readLines(file.path(
     project_of(plan),
@@ -52,7 +38,7 @@ tables_of <- function(plan) {
 }
 
 test_that("a study that is done gets its results tables as files", {
-  plan <- fake_project()
+  plan <- local_study()
   quiet_run(plan, mode = "estimate")
   expect_false(dir.exists(tables_of(plan)))
   expect_message(
@@ -67,8 +53,8 @@ test_that("a study that is done gets its results tables as files", {
 
 test_that("a mistake in summarise_study() keeps the results, and can be corrected", {
   wrong <- "\nsummarise_study <- function(results) stop('no such column')"
-  plan <- fake_project(code = paste(fake_code, wrong))
-  good <- fake_project(name = "good")
+  plan <- local_study(code = paste(fake_code, wrong))
+  good <- local_study(name = "good")
   progress <- NULL
   expect_warning(
     progress <- quiet_run(c(plan, good)),
@@ -97,7 +83,7 @@ test_that("a mistake in summarise_study() keeps the results, and can be correcte
 })
 
 test_that("a study without summarise_study() has no tables, and that is fine", {
-  plan <- fake_project(code = sub("summarise_study", "other_name", fake_code))
+  plan <- local_study(code = sub("summarise_study", "other_name", fake_code))
   expect_no_warning(quiet_run(plan))
   expect_identical(
     list.files(file.path(project_of(plan), "results")),
@@ -110,26 +96,18 @@ saved_table <- function(plan) {
 }
 
 test_that("reading gives the datasets that the run used", {
-  for (plan in list(fake_project(), compare())) {
+  for (plan in list(local_study(), local_compare())) {
     asked <- quiet_run(plan)$asked_for
     results <- expect_no_warning(read_results(plan))
     expect_equal(nrow(results), sum(asked))
     expect_equal(results$value, saved_table(plan)$value)
-    expect_length(
-      list.files(
-        file.path(project_of(plan), "batches"),
-        "asked_for",
-        recursive = TRUE
-      ),
-      0
-    )
   }
 })
 
 test_that("a study that was stopped is read with a warning, and goes on from there", {
-  whole <- fake_project()
+  whole <- local_study()
   quiet_run(whole)
-  plan <- fake_project()
+  plan <- local_study()
   quiet_run(plan, mode = "estimate")
   expect_warning(
     some <- read_results(plan),
@@ -141,7 +119,7 @@ test_that("a study that was stopped is read with a warning, and goes on from the
 })
 
 test_that("after a change of the target, reading follows the plan as it is now", {
-  plan <- fake_project()
+  plan <- local_study()
   asked <- quiet_run(plan)$asked_for
   target <- function(first, second) {
     new <- sub(
@@ -162,7 +140,7 @@ test_that("after a change of the target, reading follows the plan as it is now",
 })
 
 test_that("reading says so when a target function does not work any more", {
-  plan <- fake_project()
+  plan <- local_study()
   quiet_run(plan)
   wrong <- "\nmcse <- function(results, target) stop('oops')"
   write_code(project_of(plan), paste(fake_code, wrong))
@@ -179,7 +157,7 @@ test_that("a result with the name of a column on how much to run is in the final
     as_it_is <- function(data) {
       list(measured = data.frame(first = 3), other = data.frame(target = 4))
     }"
-  plan <- fake_project("arg_n,target_type,target,batch\n1,count,1,1", code)
+  plan <- local_study("arg_n,target_type,target,batch\n1,count,1,1", code)
   quiet_run(plan)
   expect_named(
     saved_table(plan),
@@ -191,7 +169,7 @@ test_that("results that have a column of the plan fail before all of them have r
   code <- "
     number <- function(n) 1
     as_it_is <- function(data) list(measured = data.frame(n = 99))"
-  plan <- fake_project("arg_n,target_type,target,batch\n1,count,100,1", code)
+  plan <- local_study("arg_n,target_type,target,batch\n1,count,100,1", code)
   progress <- quiet_run(plan)
   expect_match(progress$status, "failed: The results have a column `n`")
   expect_equal(progress$failed, 6)

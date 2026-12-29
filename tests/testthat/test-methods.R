@@ -3,7 +3,7 @@
 change <- function(from, to) sub(from, to, compare_code, fixed = TRUE)
 
 test_that("every method runs on its own, on the same data, and they are measured together", {
-  plan <- compare()
+  plan <- local_compare()
   progress <- quiet_run(plan)
   expect_identical(progress$method, c("mean", "the median"))
   expect_identical(progress$status, c("done", "done"))
@@ -27,11 +27,15 @@ test_that("every method runs on its own, on the same data, and they are measured
 })
 
 test_that("a dataset that fails with one method counts for none", {
-  plan <- compare(
+  plan <- local_compare(
     change("mean(x),", "if (x[1] > 1) stop('no fit') else mean(x),"),
     sub("mcse,0.1,10,5", "count,12,,4", compare_plan)
   )
-  progress <- quiet_run(plan, max_failed = 50)
+  expect_message(
+    progress <- run_plans(plan, max_failed = 50, workers = 0, budget = 1),
+    "done, 12 datasets\n" # and not 12 for each method
+  ) |>
+    suppressMessages()
   expect_gt(progress$failed[1], 0)
   expect_equal(progress$failed[2], 0)
   results <- read_results(plan)
@@ -42,7 +46,7 @@ test_that("a dataset that fails with one method counts for none", {
 })
 
 test_that("a new or changed method says nothing about the others; other changes do", {
-  plan <- compare()
+  plan <- local_compare()
   asked <- quiet_run(plan)$asked_for[1]
   before <- snapshot(plan)
   write_code(
@@ -68,7 +72,7 @@ test_that("a new or changed method says nothing about the others; other changes 
 })
 
 test_that("one dataset can be run again with all methods or one", {
-  plan <- compare()
+  plan <- local_compare()
   quiet_run(plan)
   results <- read_results(plan)
   one <- run_one(plan, "sample_of_n5", 3)
@@ -95,19 +99,25 @@ test_that("one dataset can be run again with all methods or one", {
 
 test_that("a plan with methods that do not fit the study is refused", {
   expect_error(
-    read_study(compare(sub("compared <-", "others <-", compare_code))),
+    read_study(local_compare(sub("compared <-", "others <-", compare_code))),
     "needs `compared`"
   )
   same <- change("`the median`", "Mean")
-  expect_error(read_study(compare(same)), "the same name")
+  expect_error(read_study(local_compare(same)), "the same name")
   plan <- sub("arg_n", "label_method", compare_plan)
-  expect_error(read_study(compare(plan = plan)), "no other column can be that")
+  expect_error(
+    read_study(local_compare(plan = plan)),
+    "no other column can be that"
+  )
   no_argument <- change("function(data, method)", "function(data)")
-  expect_error(read_study(compare(no_argument)), "has an argument `method`")
+  expect_error(
+    read_study(local_compare(no_argument)),
+    "has an argument `method`"
+  )
   names_only <- change("compared <- list(", "compared <- c(1, ")
-  expect_error(read_study(compare(names_only)), "a list of functions")
+  expect_error(read_study(local_compare(names_only)), "a list of functions")
   expect_named(
-    read_study(compare())$arguments,
+    read_study(local_compare())$arguments,
     c("sample_of_n5/mean", "sample_of_n5/the-median")
   )
   made <- create_plan(
@@ -131,8 +141,8 @@ test_that("a plan with methods that do not fit the study is refused", {
   )
 })
 
-test_that("a dry run goes through every method", {
-  expect_message(run_plans(compare(), mode = "smoke"), "fake: fine")
+test_that("a smoke test goes through every method", {
+  expect_message(run_plans(local_compare(), mode = "smoke"), "fake: fine")
 })
 
 test_that("the next round starts when one method is back, and the results stay the same", {
@@ -156,7 +166,7 @@ test_that("the next round starts when one method is back, and the results stay t
     )
   }
   plan_file <- sub("mcse,0.1,10,5", "mcse,0.05,15,5", compare_plan)
-  plan <- compare(with_time(0.1), plan_file)
+  plan <- local_compare(with_time(0.1), plan_file)
   progress <- quiet_run(plan, workers = 2)
   expect_identical(progress$status, c("done", "done"))
   results <- read_results(plan)
@@ -164,17 +174,17 @@ test_that("the next round starts when one method is back, and the results stay t
   first_round <- results$dataset <= 15
   expect_lt(min(results$started[!first_round]), max(results$ended[first_round]))
 
-  one_by_one <- compare(with_time(0), plan_file)
+  one_by_one <- local_compare(with_time(0), plan_file)
   expect_equal(quiet_run(one_by_one)$asked_for, progress$asked_for)
   columns <- c("method", "dataset", "value")
   expect_equal(read_results(one_by_one)[columns], results[columns])
 })
 
 test_that("a run that stops in between goes on to the same results", {
-  plan <- compare()
+  plan <- local_compare()
   quiet_run(plan, budget = 1e-12)
   progress <- quiet_run(plan)
-  whole <- compare()
+  whole <- local_compare()
   expect_equal(progress$asked_for, quiet_run(whole)$asked_for)
   expect_equal(read_results(plan), read_results(whole))
 })
@@ -191,7 +201,7 @@ test_that("a measure that needs all methods waits for them", {
       data.frame(precision = mcse, target, needed = datasets_needed(mcse, target, n))
     }"
   )
-  progress <- quiet_run(compare(
+  progress <- quiet_run(local_compare(
     code,
     sub("mcse,0.1", "difference,0.05", compare_plan)
   ))
@@ -206,13 +216,13 @@ test_that("the data and the analysis each get their own arguments", {
     "arg_n,arg_times,",
     sub("centre,5,", "centre,5,3,", compare_plan)
   )
-  one <- run_one(compare(code, plan), "sample_of_n5_times3", 3)
+  one <- run_one(local_compare(code, plan), "sample_of_n5_times3", 3)
   expect_length(one$data, 5)
   expect_equal(one$results$value[1], 3 * mean(one$data))
 
   refused <- function(from, to, why) {
     expect_error(
-      read_study(compare(sub(from, to, code, fixed = TRUE), plan)),
+      read_study(local_compare(sub(from, to, code, fixed = TRUE), plan)),
       why
     )
   }
@@ -234,7 +244,7 @@ test_that("datasets that were asked for early do not run when they are not neede
       data.frame(precision = 1 / nrow(results), target, needed = 15)
     }"
   )
-  plan <- compare(code, sub("mcse,0.1", "pooled,0.07", compare_plan))
+  plan <- local_compare(code, sub("mcse,0.1", "pooled,0.07", compare_plan))
   progress <- quiet_run(plan)
   expect_identical(progress$status, c("done", "done"))
   expect_equal(progress$asked_for, c(10, 10))

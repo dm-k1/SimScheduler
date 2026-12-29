@@ -12,3 +12,5 @@
 ^scratch$
 ^cache$
 ^CITATION\.cff$
+^tests/testthat/_problems$
+^tests/testthat/testthat-problems\.rds$

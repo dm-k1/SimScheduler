@@ -1,5 +1,5 @@
 test_that("one dataset can be run again, from the final table's task and dataset", {
-  plan <- fake_project()
+  plan <- local_study()
   quiet_run(plan, seed = 3)
   table <- read.csv(file.path(
     project_of(plan),
@@ -17,7 +17,7 @@ test_that("one dataset can be run again, from the final table's task and dataset
 })
 
 test_that("one dataset is one: anything else is refused", {
-  plan <- fake_project()
+  plan <- local_study()
   for (wrong in list(1:2, 7.5, 0, "1", NA)) {
     expect_error(run_one(plan, "number_n1", wrong), "one whole number")
   }
@@ -32,7 +32,7 @@ test_that("an argument whose name begins with method is not the method", {
   value <- function(argument) {
     code <- sub("method_used", argument, study)
     plan <- paste0("arg_", argument, ",target_type,target,batch\nx,count,1,1")
-    run_one(fake_project(plan, code), "number_x", 1)$results$value
+    run_one(local_study(plan, code), "number_x", 1)$results$value
   }
   expect_identical(value("method_used"), value("used"))
 
@@ -41,11 +41,11 @@ test_that("an argument whose name begins with method is not the method", {
     number <- function(method_n) rnorm(1)
     as_it_is <- function(data) list(measured = data.frame(value = data))"
   plan <- "arg_method_n,target_type,first,target,batch\n5,mcse,4,100,2"
-  expect_identical(quiet_run(fake_project(plan, code))$status, "done")
+  expect_identical(quiet_run(local_study(plan, code))$status, "done")
 })
 
 test_that("a batch can be read, and rerun with the same result", {
-  plan <- fake_project()
+  plan <- local_study()
   quiet_run(plan)
   batch <- read_batch(plan, "number_n2", 2)
   expect_equal(batch$datasets$dataset, 6:10)
@@ -55,7 +55,7 @@ test_that("a batch can be read, and rerun with the same result", {
 })
 
 test_that("a batch that is not there is an error", {
-  plan <- fake_project()
+  plan <- local_study()
   quiet_run(plan)
   expect_error(
     read_batch(plan, "number_n1", 99),

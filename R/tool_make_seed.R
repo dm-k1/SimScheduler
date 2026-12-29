@@ -19,7 +19,7 @@
 check_master_seed <- function(seed) {
   whole <- is.numeric(seed) && length(seed) == 1 && (seed %% 1 == 0) %in% TRUE
   if (!whole || abs(seed) > .Machine$integer.max) {
-    largest <- .Machine$integer.max
+    largest <- .Machine$integer.max # nolint: object_usage_linter. In the message.
     cli::cli_abort(
       "{.arg seed} must be one whole number, at most {largest}.",
       call = called_function()

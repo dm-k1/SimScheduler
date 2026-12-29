@@ -1,5 +1,5 @@
 test_that("a task that is opened starts with the first round, whatever is saved", {
-  plan <- fake_project()
+  plan <- local_study()
   progress <- quiet_run(plan)
   expect_true(all(progress$asked_for > 10))
   tasks <- open_study(plan)$tasks
@@ -11,7 +11,7 @@ test_that("a task that is opened starts with the first round, whatever is saved"
 })
 
 test_that("batches with seeds that were made in another way are read, but not continued", {
-  plan <- fake_project()
+  plan <- local_study()
   quiet_run(plan)
   results <- read_results(plan)
   folder <- file.path(project_of(plan), "batches")
@@ -40,7 +40,7 @@ test_that("batches with seeds that were made in another way are read, but not co
 test_that("the master seed is that of the saved batches", {
   expect_equal(same_master_seed(NULL, NULL, "folder"), 0)
   expect_equal(same_master_seed(NULL, 3, "folder"), 3)
-  plan <- fake_project()
+  plan <- local_study()
   quiet_run(plan, seed = 1, mode = "estimate")
   before <- snapshot(plan)
   expect_error(quiet_run(plan, seed = 2), "master seed 1, not 2")

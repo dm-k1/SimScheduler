@@ -40,7 +40,7 @@ invisibly.
 For a study with several kinds of rows, make a plan of each and put them
 together with \code{\link[dplyr:bind_rows]{dplyr::bind_rows()}}. \code{write_plan()} checks a plan and saves it
 as the CSV file that \code{\link[=run_plans]{run_plans()}} reads. Any data frame with the right
-columns will do.
+columns will do. Text that a CSV file cannot keep, such as "01", is an error: use "a01".
 }
 \examples{
 plan <- create_plan(

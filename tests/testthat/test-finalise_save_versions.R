@@ -3,7 +3,7 @@ versions_file <- function(plan) {
 }
 
 test_that("a study that is done says with which versions it started, and that stays the same", {
-  plan <- fake_project()
+  plan <- local_study()
   quiet_run(plan, mode = "estimate")
   expect_false(file.exists(versions_file(plan)))
   quiet_run(plan)
@@ -19,7 +19,7 @@ test_that("a study that is done says with which versions it started, and that st
 })
 
 test_that("tasks that started with other versions are named", {
-  plan <- fake_project()
+  plan <- local_study()
   quiet_run(plan)
   # as if the second row was added earlier, with an older dplyr
   file <- file.path(
@@ -53,15 +53,9 @@ test_that("tasks that started with other versions are named", {
   expect_no_match(apart, "^R ")
 })
 
-test_that("a dry or smoke run leaves nothing in the project", {
-  plan <- fake_project()
-  quiet_run(plan, mode = "smoke")
-  expect_false(dir.exists(file.path(project_of(plan), "results")))
-})
-
 test_that("versions that cannot be saved are only a warning", {
   local_mocked_bindings(save_versions = function(...) stop("no space left"))
-  plan <- fake_project()
+  plan <- local_study()
   expect_warning(
     progress <- quiet_run(plan),
     "its versions are not saved. no space left"
@@ -136,7 +130,7 @@ test_that("a package that the study uses with :: is there, also when it is not l
     fake_code,
     fixed = TRUE
   )
-  plan <- fake_project(code = code)
+  plan <- local_study(code = code)
   quiet_run(plan)
   expect_match(
     readLines(versions_file(plan)),

@@ -59,6 +59,7 @@ stop_when_locked <- function(file, what, wait = seconds_until_gone) {
       gives_sign_of_life(file, lock$computer, what, wait)
     }
   ) {
+    # nolint next: object_usage_linter. In the message.
     where <- if (here) c("in process", lock$process) else c("on", lock$computer)
     cli::cli_abort(
       c(

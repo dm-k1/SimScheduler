@@ -1,4 +1,4 @@
-## A project in a temporary folder with one made-up study. A dataset is one
+## A project with one made-up study, in a folder that is gone when the test ends. A dataset is one
 ## random number, so the MCSE is the SD of the numbers / sqrt(datasets).
 fake_code <- "
 draw <- function(n) rnorm(1, sd = n)
@@ -15,13 +15,14 @@ summarise_study <- function(results) aggregate(value ~ n, results, mean)
 
 fake_plan <- "arg_n,target_type,first,batch,target\n1,mcse,10,5,0.2\n2,mcse,10,5,0.4"
 
-fake_project <- function(
+local_study <- function(
   plan = fake_plan,
   code = fake_code,
   name = "fake",
-  ...
+  ...,
+  env = parent.frame()
 ) {
-  folder <- tempfile("project-")
+  folder <- withr::local_tempdir("project-", .local_envir = env)
   for (part in c("plan", "studies")) {
     dir.create(file.path(folder, part), recursive = TRUE)
   }
@@ -120,8 +121,12 @@ summarise_study <- function(results) aggregate(value ~ method, results, mean)
 compare_plan <- "generate,analyse,arg_n,methods,target_type,target,first,batch
 sample_of,centre,5,compared,mcse,0.1,10,5"
 
-compare <- function(code = compare_code, plan = compare_plan) {
-  fake_project(plan, code)
+local_compare <- function(
+  code = compare_code,
+  plan = compare_plan,
+  env = parent.frame()
+) {
+  local_study(plan, code, env = env)
 }
 
 ## Part of a run: a task that needs 5 datasets and has these

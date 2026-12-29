@@ -1,17 +1,3 @@
-test_that("what is not known yet starts first, and then the longest batch", {
-  code <- "
-    number <- function(n) { Sys.sleep(n / 1000); as.numeric(Sys.time()) }
-    as_it_is <- function(data) list(measured = data.frame(at = data))
-  "
-  plan <- fake_project(
-    "arg_n,target_type,target,batch\n1,count,3,1\n60,count,3,1",
-    code
-  )
-  quiet_run(plan)
-  results <- read_results(plan)
-  expect_equal(results$n[order(results$at)], c(1, 60, 60, 60, 1, 1))
-})
-
 test_that("a batch has a number that is free, and both seeds of each dataset, for its method", {
   run <- new.env()
   run$seed <- 3
@@ -87,6 +73,7 @@ test_that("the others go on while a batch is on its way, and a result is given b
   # what a worker has already does not join the queue again
   create_batches(run, needs(c(1, 3)))
   expect_length(run$started, 3)
+  expect_length(run$queue, 0)
 })
 
 test_that("a lost batch goes first, until it was lost too often", {
@@ -119,4 +106,30 @@ test_that("over the budget nothing new starts, and what was asked for early is n
   # also when there is room again
   create_batches(run, needs(7))
   expect_length(run$queue, 0)
+})
+
+test_that("what is not known yet starts first, and then the longest batch", {
+  # batches of tasks that take these seconds per dataset
+  starts <- function(seconds, datasets, early = NULL) {
+    names(seconds) <- letters[seq_along(seconds)]
+    run <- list(
+      queue = Map(
+        function(task, n) list(task = task, work = list(datasets = seq_len(n))),
+        names(seconds),
+        datasets
+      ),
+      tasks = lapply(seconds, function(one) list(group = "g")),
+      needed = lapply(seconds, function(one) list(seconds = one))
+    )
+    for (task in early) {
+      run$needed[[task]]$this_round <- 99
+    }
+    names(first_to_start(run))
+  }
+  expect_identical(starts(c(1, NA, 60), c(9, 1, 1)), "b")
+  expect_identical(starts(c(1, 60, 2), c(9, 1, 40)), "c")
+  expect_identical(starts(c(5, 5), c(2, 2)), "a") # the first in the queue
+  # what was asked for early waits for the others of its group
+  expect_identical(starts(c(60, 1), c(1, 1), early = "a"), "b")
+  expect_identical(starts(c(60, 1), c(1, 1), early = c("a", "b")), "a")
 })

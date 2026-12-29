@@ -54,7 +54,7 @@ test_that("a dataset that failed is saved at once: its task may have to stop", {
   expect_equal(save_batches(run, back(3, error = "no fit"))$a$dataset, 2:3)
 
   progress <- quiet_run(
-    fake_project(
+    local_study(
       "arg_n,target_type,target,batch\n1,count,30,1",
       failing("dataset > 2")
     ),
@@ -85,16 +85,17 @@ test_that("only what is in the file counts, for every task, and so is measured",
   # results of the second task wait while the slow last batch of the first one runs
   plan <- "arg_n,target_type,first,batch,target\n1,mcse,5,1,100\n2,mcse,60,1,100"
   quiet_run(
-    fake_project(plan, with_number("if (n == 1) Sys.sleep(0.15)")),
+    local_study(plan, with_number("if (n == 1) Sys.sleep(0.15)")),
     workers = 2
   )
-  quiet_run(compare(), workers = 2)
+  quiet_run(local_compare(), workers = 2)
   expect_gt(measured, 3)
   expect_identical(wrong, character())
 })
 
 test_that("what is back is saved when a run stops with an error", {
-  plan <- fake_project()
+  # only the first batch is saved at once: more of the round is on its way
+  plan <- local_study("arg_n,target_type,target,batch\n1,count,10,1")
   calls <- 0
   original <- create_batches
   local_mocked_bindings(create_batches = function(run, needed) {
@@ -109,7 +110,7 @@ test_that("what is back is saved when a run stops with an error", {
 })
 
 test_that("a run stops as soon as another one has taken over, and saves nothing more", {
-  plan <- fake_project("arg_n,target_type,target,batch\n1,count,4,1")
+  plan <- local_study("arg_n,target_type,target,batch\n1,count,4,1")
   file <- gsub("\\", "/", lock_file(plan), fixed = TRUE)
   take_over <- sprintf(
     "if (dataset == 2) writeLines('of another run', '%s')",

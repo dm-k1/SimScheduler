@@ -19,6 +19,7 @@ every_task_done <- function(run, progress) {
     errors <- unlist(lapply(run$tasks[wrong], function(task) {
       stats::na.omit(task$datasets$error)
     }))
+    # nolint next: object_usage_linter. In the message.
     why <- if (length(errors) > 0) errors[[1]] else progress$status[wrong[1]]
     cli::cli_abort(
       "{progress$task[wrong[1]]}: {why}",
@@ -106,7 +107,7 @@ checks_in_words <- function(run, found) {
 check_outcomes <- function(outcomes, settings) {
   problems <- !vapply(lapply(outcomes, `[[`, "problem"), is.null, NA)
   if (any(problems)) {
-    studies <- sub("[.]csv$", "", basename(unlist(settings$runs)))
+    studies <- sub("[.]csv$", "", basename(unlist(settings$runs))) # nolint: object_usage_linter. In the message.
     cli::cli_abort(
       c(
         "The {settings$mode} run found a problem in {studies[problems]}.",

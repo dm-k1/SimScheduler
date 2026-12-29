@@ -6,6 +6,11 @@ test_that("the MCSE of a proportion is the usual one with many datasets, and nev
   expect_error(mcse_proportion(logical()), "for every dataset")
 })
 
+test_that("the MCSE of a mean is that of a proportion when there is only 0 and 1", {
+  expect_equal(mcse_of_mean(c(0, 1, 1)), mcse_proportion(c(0, 1, 1)))
+  expect_equal(mcse_of_mean(c(0, 1, 2)), 1 / sqrt(3))
+})
+
 test_that("half the MCSE takes four times the datasets, and the answer is the total", {
   expect_equal(datasets_needed(0.10, 0.05, datasets_now = 50), 200)
   expect_equal(datasets_needed(c(0.3, 0.1), 0.1, c(10, 10)), c(90, 10))
@@ -67,13 +72,9 @@ test_that("a count starts with all its datasets and is not measured", {
   row <- data.frame(target = 30, batch = 7, first = 4)
   count <- built_in_targets$count
   expect_equal(c(count$starts_with(row), count$first_round(row)), c(30, 7))
+  expect_equal(count$first_round(data.frame(target = 5, batch = 7)), 5)
   expect_false(count$measured)
   mcse <- built_in_targets$mcse
   expect_equal(c(mcse$starts_with(row), mcse$first_round(row)), c(4, 4))
   expect_true(mcse$measured)
-
-  local_mocked_bindings(measure = function(...) stop("a count is measured"))
-  plan <- fake_project("arg_n,target_type,target,batch\n1,count,6,2")
-  expect_identical(quiet_run(plan)$status, "done")
-  expect_identical(quiet_run(plan, mode = "estimate")$status, "done")
 })

@@ -47,6 +47,11 @@
 #' * `other`: a data frame with as many rows, with what is only saved, such as
 #'   diagnostics. May be left out. It is not used to decide when it is enough.
 #'
+#' Their columns need other names than the arguments and labels of the plan, `method` (with `methods`),
+#' `task`, `dataset`, `master_seed` and `measured_together`: the results get those from the plan and
+#' from SimScheduler. A name that is taken is an error, unless it is of an argument or label that is
+#' blank in that row.
+#'
 #' Each of them gets the `arg_...` columns it has an argument for, and `dataset`, the
 #' number of the dataset, if it has an argument with that name.
 #'
@@ -151,7 +156,7 @@ NULL
 #' For a study with several kinds of rows, make a plan of each and put them
 #' together with [dplyr::bind_rows()]. `write_plan()` checks a plan and saves it
 #' as the CSV file that [run_plans()] reads. Any data frame with the right
-#' columns will do.
+#' columns will do. Text that a CSV file cannot keep, such as "01", is an error: use "a01".
 #'
 #' @param generate,analyse The study's functions that make one dataset and analyse it.
 #' @param ... The columns `arg_...` and `label_...`, each with one or more

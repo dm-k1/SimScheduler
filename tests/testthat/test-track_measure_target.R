@@ -34,7 +34,7 @@ test_that("a target function that fails or gives something unusable never counts
   }
   code <- paste(fake_code, "\nmcse <- function(results, target) stop('oops')")
   expect_identical(
-    quiet_run(fake_project(code = code))$status,
+    quiet_run(local_study(code = code))$status,
     rep("set aside: oops", 2)
   )
 })
@@ -48,7 +48,7 @@ test_that("the package measures the MCSE of every mean itself", {
         other = data.frame(noise = rnorm(2, sd = 100))
       )
     }"
-  plan <- fake_project(
+  plan <- local_study(
     "arg_n,target_type,target,first,batch\n1,mcse,0.5,10,5",
     code
   )
@@ -69,7 +69,7 @@ test_that("tasks measured together are measured on all their rows and extended t
       data.frame(precision = c(0, 10 / nrow(results)), target = target / 2, needed = c(99, 14))
     }"
   )
-  plan <- fake_project(
+  plan <- local_study(
     "arg_n,target_type,target,first,batch,measured_together\n1,together,1,4,2,slope\n2,together,1,6,3,slope",
     code
   )
@@ -97,7 +97,7 @@ status_with <- function(code, before = "") {
     "\n  data.frame(precision = 0, target, needed = nrow(results))\n}"
   )
   plan <- "arg_n,label_part,target_type,first,batch,target\n1,one,mcse,4,2,1"
-  quiet_run(fake_project(plan, study))$status
+  quiet_run(local_study(plan, study))$status
 }
 
 test_that("a column that is not in `measured` is an error, however it is asked for", {
@@ -154,5 +154,5 @@ test_that("a target function gets `measured`, the task, dataset and arguments", 
     summarise_study",
     compare_code
   )
-  expect_identical(quiet_run(compare(code))$status, c("done", "done"))
+  expect_identical(quiet_run(local_compare(code))$status, c("done", "done"))
 })

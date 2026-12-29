@@ -1,5 +1,5 @@
 test_that("wrong settings and misspelled arguments are refused before anything runs", {
-  plan <- fake_project()
+  plan <- local_study()
   refused <- function(why, ..., workers = 0, budget = 1) {
     expect_error(run_plans(plan, ..., workers = workers, budget = budget), why)
   }
@@ -15,7 +15,6 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   refused("`max_lost` must be", max_lost = 0)
   refused("`max_minutes` must be", max_minutes = 0)
   refused("`retry_failed` must be TRUE or FALSE", retry_failed = NA)
-  refused("`mode` must be one of \"full\"", mode = "quick")
   refused("`mode` must be one of", mode = NULL)
   refused("`replace` is only for", replace = list(draw = function(n) 1))
   refused(
@@ -25,12 +24,27 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   )
   refused("`datasets` is only for", datasets = 4)
   refused("`datasets` is only for", mode = "estimate", datasets = 10)
-  refused("no argument `max_minute`", max_minute = 1)
   expect_error(run_plans(plan, worker = 1, budget = 1), "no argument `worker`")
   expect_error(run_plans(workers = 0, budget = 1), "at least one plan")
   expect_length(saved_files(plan), 0)
   progress <- quiet_run(plan, budget = Inf, max_failed = Inf, max_lost = Inf)
   expect_identical(progress$status, c("done", "done"))
+})
+
+test_that("a dry run and a smoke test check what only they have", {
+  plan <- local_study()
+  refused <- function(why, ..., mode = "dry") {
+    expect_error(run_plans(plan, ..., mode = mode), why)
+  }
+  refused("2 or more", datasets = 1, mode = "smoke")
+  refused("same name", plan, mode = "smoke")
+  refused("each with the name", replace = list(function(n) 1))
+  refused("each with the name", replace = list(draw = 1))
+  expect_message(
+    run_plans(plan, mode = "dry", replace = list(no_such = function(n) 1)),
+    "Not used.*no_such"
+  ) |>
+    suppressMessages()
 })
 
 test_that("more cores than there are give a warning that says what would fit", {
@@ -45,7 +59,7 @@ test_that("more cores than there are give a warning that says what would fit", {
   )
   expect_no_warning(warn_about_cores(8, 4, cores = 32))
   expect_no_warning(warn_about_cores(0, 1, cores = 1))
-  plan <- fake_project()
+  plan <- local_study()
   expect_warning(quiet_run(plan, cores_per_worker = 1e5), "Use at most")
 })
 
@@ -56,7 +70,7 @@ test_that("the option mc.cores of a session is not the number of cores there are
 })
 
 test_that("an error about the arguments says what is wrong and what to do", {
-  plan <- fake_project()
+  plan <- local_study()
   expect_snapshot(error = TRUE, {
     run_plans(plan, workers = 1.5, budget = 1)
     run_plans(plan, mode = "quick")

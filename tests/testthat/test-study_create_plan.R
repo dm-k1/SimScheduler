@@ -13,8 +13,11 @@ test_that("a plan has a row for every combination, and is the same after saving"
     paste(plan$arg_shape, plan$arg_n),
     c("normal 10", "normal 50", "skewed 10", "skewed 50")
   )
-  file <- write_plan(plan, tempfile())
-  expect_identical(readLines(file), readLines(example_study())) # the example's plan
+  file <- write_plan(plan, withr::local_tempfile())
+  expect_identical(
+    readLines(file),
+    readLines(example_study(withr::local_tempfile()))
+  ) # the example's plan
 })
 
 test_that("plans with other columns can be put together", {
@@ -29,7 +32,7 @@ test_that("plans with other columns can be put together", {
     target = 0.1,
     first = 3
   )
-  file <- write_plan(dplyr::bind_rows(one, two), tempfile())
+  file <- write_plan(dplyr::bind_rows(one, two), withr::local_tempfile())
   expect_identical(
     readLines(file),
     c(
@@ -48,7 +51,7 @@ test_that("plans with other columns can be put together", {
 test_that("numbers are saved as people write them", {
   file <- write_plan(
     create_plan("a", "z", arg_n = c(1e5, 0.0255, NA), target = 1),
-    tempfile()
+    withr::local_tempfile()
   )
   expect_identical(
     sub("a,z,(.*?),.*", "\\1", readLines(file)[-1], perl = TRUE),
@@ -57,7 +60,7 @@ test_that("numbers are saved as people write them", {
 })
 
 test_that("a plan with a mistake is not saved", {
-  file <- tempfile()
+  file <- withr::local_tempfile()
   expect_error(
     write_plan(create_plan("a", "z", arg_n = 1, target = 1.5), file),
     "whole numbers"
@@ -88,8 +91,8 @@ test_that("text is the same after saving, or it is not saved", {
 })
 
 test_that("a data frame runs as its CSV file does, which is saved", {
-  by_file <- fake_project()
-  other <- fake_project("arg_n,target_type,target,batch\n9,count,1,1")
+  by_file <- local_study()
+  other <- local_study("arg_n,target_type,target,batch\n9,count,1,1")
   plan <- create_plan(
     "number",
     "as_it_is",

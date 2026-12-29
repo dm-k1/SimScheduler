@@ -1,5 +1,6 @@
 test_that("a seed gives the same numbers with other generators, and leaves the random state", {
   before <- from_seed(1, c(rnorm(2), sample(10)))
+  withr::local_seed(1) # a state to go back to, or the other generator stays
   withr::local_seed(
     1,
     .rng_kind = "L'Ecuyer-CMRG",

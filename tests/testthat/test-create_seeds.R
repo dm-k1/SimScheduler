@@ -32,13 +32,14 @@ test_that("a target function and summarise_study() do not depend on RNGkind()", 
     summarise_study <- function(results) rnorm(1)
   "
   both <- function() {
-    plan <- fake_project(
+    plan <- local_study(
       "arg_n,target_type,target,first,batch\n1,drawn,2,2,2",
       code
     )
     c(quiet_run(plan)$precision, summarise_plan(plan))
   }
   usual <- both()
+  withr::local_seed(1) # a state to go back to, or the other generator stays
   withr::local_seed(1, .rng_kind = "L'Ecuyer-CMRG")
   expect_identical(both(), usual)
 })

@@ -16,8 +16,6 @@ test_that("a run has the tasks of every study in groups, and a batch adds its da
   add_datasets(run, "s/b", data.frame(dataset = 2:3))
   expect_equal(run$tasks[["s/b"]]$datasets$dataset, 1:3)
   expect_equal(run$tasks[["s/a"]]$datasets$dataset, 1)
-  run$studies[[2]] <- run$studies[[1]]
-  expect_error(list_tasks(run), "Two plans have the same name")
 })
 
 ## A task of the plan's row generate_n5 with a label, that must have `wanted` datasets, and a batch

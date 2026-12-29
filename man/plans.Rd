@@ -55,6 +55,11 @@ text say what a number belongs to, such as the name of a slope.
 diagnostics. May be left out. It is not used to decide when it is enough.
 }
 
+Their columns need other names than the arguments and labels of the plan, \code{method} (with \code{methods}),
+\code{task}, \code{dataset}, \code{master_seed} and \code{measured_together}: the results get those from the plan and
+from SimScheduler. A name that is taken is an error, unless it is of an argument or label that is
+blank in that row.
+
 Each of them gets the \code{arg_...} columns it has an argument for, and \code{dataset}, the
 number of the dataset, if it has an argument with that name.
 

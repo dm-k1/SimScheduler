@@ -1,5 +1,5 @@
 test_that("a task runs until its MCSE is at most the target, and not further", {
-  plan <- fake_project()
+  plan <- local_study()
   progress <- quiet_run(plan)
   expect_identical(progress$status, c("done", "done"))
   expect_true(all(progress$precision <= progress$target))
@@ -19,13 +19,8 @@ test_that("a task runs until its MCSE is at most the target, and not further", {
 })
 
 test_that("a count gets exactly its datasets and is not measured", {
-  code <- sub(
-    "mcse <- function(results, target) {",
-    "mcse <- function(results, target) {\nstop('measured')",
-    fake_code,
-    fixed = TRUE
-  )
-  plan <- fake_project("arg_n,target_type,target,batch\n1,count,7,3", code)
+  local_mocked_bindings(measure = function(...) stop("a count is measured"))
+  plan <- local_study("arg_n,target_type,target,batch\n1,count,7,3")
   progress <- quiet_run(plan)
   expect_identical(progress$status, "done")
   expect_equal(progress$asked_for, 7)
@@ -33,7 +28,7 @@ test_that("a count gets exactly its datasets and is not measured", {
 })
 
 test_that("rows have the arguments and labels, which are not saved with the batches", {
-  plan <- fake_project(
+  plan <- local_study(
     "arg_n,label_size,target_type,first,batch,target\n1,big,mcse,4,2,100"
   )
   quiet_run(plan)
@@ -54,7 +49,7 @@ test_that("a target function decides how many more, and at least one batch is ad
       ")
       }"
     )
-    quiet_run(fake_project(
+    quiet_run(local_study(
       "arg_n,target_type,target,first,batch\n1,own,0.041,10,5",
       code
     ))
@@ -67,8 +62,8 @@ test_that("a target function decides how many more, and at least one batch is ad
 })
 
 test_that("the results do not depend on the batch size or on the other rows", {
-  one <- fake_project("arg_n,target_type,target,batch\n1,count,7,7")
-  other <- fake_project(
+  one <- local_study("arg_n,target_type,target,batch\n1,count,7,7")
+  other <- local_study(
     "arg_n,target_type,target,batch\n5,count,2,1\n1,count,7,2"
   )
   quiet_run(one)
@@ -83,7 +78,7 @@ test_that("the order in which batches come back, lost batches and stops change n
     "arg_n,target_type,first,batch,target,measured_together\n",
     "1,mcse,10,5,0.25,a\n2,mcse,6,4,0.25,a"
   )
-  whole <- fake_project(results, code)
+  whole <- local_study(results, code)
   quiet_run(whole)
 
   # three batches at the same time, back in any order; some are lost, some runs stop
@@ -114,8 +109,8 @@ test_that("the order in which batches come back, lost batches and stops change n
   )
   halts <- 0
   for (trial in 1:8) {
-    set.seed(trial)
-    plan <- fake_project(results, code)
+    withr::local_seed(trial)
+    plan <- local_study(results, code)
     for (attempt in 1:100) {
       progress <- try(quiet_run(plan, max_lost = 100), silent = TRUE)
       if (!inherits(progress, "try-error")) {
@@ -130,7 +125,7 @@ test_that("the order in which batches come back, lost batches and stops change n
 })
 
 test_that("a group whose last batches come back during a budget stop is still measured", {
-  plan <- fake_project("arg_n,target_type,first,batch,target\n1,mcse,4,4,100")
+  plan <- local_study("arg_n,target_type,first,batch,target\n1,mcse,4,4,100")
   slow <- sub(
     "rnorm(1, sd = n)",
     "{ Sys.sleep(0.02); rnorm(1, sd = n) }",
@@ -148,7 +143,7 @@ test_that("over its budget the run stops, keeps its batches, and goes on with a 
     fake_code,
     fixed = TRUE
   )
-  plan <- fake_project(code = code)
+  plan <- local_study(code = code)
   progress <- quiet_run(plan, budget = 0.1 / 3600)
   expect_identical(progress$status, c("stopped", "stopped"))
   expect_gt(length(saved_files(plan)), 0)
@@ -156,13 +151,13 @@ test_that("over its budget the run stops, keeps its batches, and goes on with a 
   quiet_run(plan, budget = 0)
   expect_identical(saved_files(plan), before)
   expect_identical(quiet_run(plan)$status, c("done", "done"))
-  whole <- fake_project()
+  whole <- local_study()
   quiet_run(whole)
   expect_identical(read_results(plan), read_results(whole))
 })
 
 test_that("two plans share a run, and must have different names", {
-  plans <- c(fake_project(name = "a"), fake_project(name = "b"))
+  plans <- c(local_study(name = "a"), local_study(name = "b"))
   progress <- quiet_run(plans)
   expect_identical(progress$study, c("a", "a", "b", "b"))
   expect_true(all(progress$status == "done"))
@@ -177,7 +172,7 @@ test_that("another master seed gives other numbers, in the study's own seeds too
     fixed = TRUE
   )
   values <- function(seed) {
-    plan <- fake_project(code = code)
+    plan <- local_study(code = code)
     quiet_run(plan, seed = seed)
     expect_identical(read_batch(plan, "number_n1", 1)$master_seed, seed)
     rerun <- rerun_batch(plan, "number_n1", 1)$results
@@ -194,12 +189,12 @@ test_that("after a change of target, only what the new one needs is run", {
   with_target <- function(target) {
     paste0("arg_n,target_type,first,batch,target\n1,mcse,10,5,", target)
   }
-  loose <- fake_project(with_target(0.3))
+  loose <- local_study(with_target(0.3))
   quiet_run(loose)
-  strict <- fake_project(with_target(0.1))
+  strict <- local_study(with_target(0.1))
   quiet_run(strict)
 
-  plan <- fake_project(with_target(0.1))
+  plan <- local_study(with_target(0.1))
   asked <- quiet_run(plan, mode = "estimate")$asked_for
   write_fake_plan(project_of(plan), with_target(0.3))
   expect_equal(suppressWarnings(nrow(read_results(plan))), 10) # not more than there is
@@ -215,7 +210,7 @@ test_that("after a change of target, only what the new one needs is run", {
 
 test_that("a run stops when what it expects is over the budget, not only what it spent", {
   code <- with_number("Sys.sleep(0.02)")
-  plan <- fake_project("arg_n,target_type,target,batch\n1,count,500,1", code)
+  plan <- local_study("arg_n,target_type,target,batch\n1,count,500,1", code)
   progress <- quiet_run(plan, budget = 2 / 3600) # it needs 10 seconds
   expect_identical(progress$status, "stopped")
   expect_lt(progress$core_hours, 1 / 3600)

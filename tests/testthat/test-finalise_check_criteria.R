@@ -40,3 +40,22 @@ test_that("the first error of a dataset says more than the status of its task", 
   progress$status <- "done"
   expect_null(every_task_done(run, progress))
 })
+
+test_that("a smoke test says what the first round will cost", {
+  # `asked_for`: the plan itself, and not its small copy
+  plan <- "arg_n,target_type,first,batch,target\n1,mcse,900,500,0.1\n2,count,,300,9999"
+  opened <- open_study(local_study(plan))
+  run <- list(
+    asked_for = opened$plan_file,
+    tasks = opened$tasks,
+    settings = list(workers = 2),
+    cores_per_worker = 4
+  )
+  # 900 datasets of 0.01 hours and 300 of 0.05
+  progress <- data.frame(core_hours = c(0.02, 0.1), asked_for = 2)
+  expect_match(
+    cost_known(run, progress),
+    "first round will take about 24.0 core hours (3.0 hours on 2 workers)",
+    fixed = TRUE
+  )
+})
