@@ -29,7 +29,6 @@ Imports:
     utils,
     withr
 Suggests: 
-    spelling,
     testthat (>= 3.0.0)
 Remotes:
     dm-k1/cached

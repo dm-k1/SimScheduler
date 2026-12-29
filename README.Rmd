@@ -50,8 +50,17 @@ datasets than you need is then expensive, and so is losing them.
 
 ## Installation
 
+From [R-universe](https://dm-k1.r-universe.dev):
+
 ```r
 install.packages("SimScheduler", repos = c("https://dm-k1.r-universe.dev", "https://cloud.r-project.org"))
+```
+
+Or the newest version from GitHub:
+
+```r
+# install.packages("pak")
+pak::pak("dm-k1/SimScheduler")
 ```
 
 ## Example
