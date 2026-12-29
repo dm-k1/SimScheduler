@@ -48,8 +48,17 @@ them.
 
 ## Installation
 
+From [R-universe](https://dm-k1.r-universe.dev):
+
 ``` r
 install.packages("SimScheduler", repos = c("https://dm-k1.r-universe.dev", "https://cloud.r-project.org"))
+```
+
+Or the newest version from GitHub:
+
+``` r
+# install.packages("pak")
+pak::pak("dm-k1/SimScheduler")
 ```
 
 ## Example
@@ -146,8 +155,8 @@ progress <- run_plans(plan, workers = 2, budget = 1)
 #> t_interval/sample_of_skewed_n50: done, 300 datasets
 #> t_interval/sample_of_normal_n50: done, 250 datasets
 #> 4 of 4 groups done, 0 set aside. Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 2 workers).
-#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpgmClPE/example-696c5d72b6e2/results/per_dataset/t_interval.csv
-#> t_interval: results tables in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpgmClPE/example-696c5d72b6e2/results/tables/t_interval: table.csv
+#> t_interval: all results in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpXx9V1y/example-16514926a395/results/per_dataset/t_interval.csv
+#> t_interval: results tables in /var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpXx9V1y/example-16514926a395/results/tables/t_interval: table.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
 #>                   task status asked_for  precision target
 #> 1 sample_of_normal_n10   done       300 0.01486023  0.015
