@@ -115,10 +115,13 @@ test_that("it says what is wrong, and tries the other studies too", {
   ))
   expect_match(said, "fails: number_n1: no fit")
   expect_match(said, "tables: summarise_study(): no table", fixed = TRUE)
-  expect_match(said, "arguments: number_m1: neither function has an argument m")
+  expect_match(
+    said,
+    "arguments: number_m1: neither function has an argument `m`"
+  )
   expect_match(said, "precision: number_n1: .*no usable precision")
   expect_match(said, "good: fine")
-  expect_error(quiet_smoke(good, fails, tables), "problem in fails, tables")
+  expect_error(quiet_smoke(good, fails, tables), "problem in fails and tables")
 })
 
 test_that("a dataset that is not the same again is a problem", {

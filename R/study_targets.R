@@ -24,9 +24,8 @@
 #' mcse_proportion(rep(TRUE, 10)) # not 0
 mcse_proportion <- function(x) {
   if (length(x) == 0 || !all(x %in% c(0, 1))) {
-    stop(
-      "`x` must be TRUE or FALSE (or 1 or 0) for every dataset",
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg x} must be TRUE or FALSE (or 1 or 0) for every dataset."
     )
   }
   n <- length(x) + 4
@@ -87,7 +86,7 @@ mcse_of_means <- function(results, target, measured) {
     NA
   )
   if (!any(number)) {
-    stop("`measured` has no column with numbers", call. = FALSE)
+    cli::cli_abort("{.code measured} has no column with numbers.")
   }
   belongs_to <- unique(c(
     "task",
@@ -96,10 +95,8 @@ mcse_of_means <- function(results, target, measured) {
   ))
   for (name in measured[number]) {
     if (!all(is.finite(results[[name]]))) {
-      stop(
-        "`measured` has missing or infinite values in the column ",
-        name,
-        call. = FALSE
+      cli::cli_abort(
+        "{.code measured} has missing or infinite values in the column {.code {name}}."
       )
     }
   }
@@ -109,10 +106,8 @@ mcse_of_means <- function(results, target, measured) {
   })
   quantity <- do.call(paste, unname(numbered))
   if (anyDuplicated(data.frame(quantity, results$dataset))) {
-    stop(
-      "A dataset has several numbers for one mean: add a column to `measured` that says ",
-      "what each belongs to",
-      call. = FALSE
+    cli::cli_abort(
+      "A dataset has several numbers for one mean: add a column to {.code measured} that says what each belongs to."
     )
   }
   dplyr::bind_rows(lapply(results[measured[number]], function(column) {

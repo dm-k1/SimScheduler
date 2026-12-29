@@ -60,7 +60,7 @@ test_that("a new or changed method says nothing about the others; other changes 
   changed <- function(from, to) {
     write_code(project_of(plan), change(from, to))
     error <- conditionMessage(tryCatch(quiet_run(plan), error = identity))
-    sum(grepl("^  fake/", strsplit(error, "\n")[[1]]))
+    sum(grepl("^[*] fake/", strsplit(error, "\n")[[1]]))
   }
   expect_equal(changed("sd = 0.01", "sd = 0.02"), 1) # only that method
   expect_equal(changed("<- method(data)", "<- 2 * method(data)"), 2)
@@ -80,11 +80,11 @@ test_that("one dataset can be run again with all methods or one", {
   )
   expect_error(
     run_one(plan, "sample_of_n5", 3, method = "mode"),
-    "has no method mode"
+    "has no method \"mode\""
   )
   expect_error(
     read_batch(plan, "sample_of_n5", 1),
-    "Give the `method`: mean, the median"
+    "Give the `method`: \"mean\" or \"the median\""
   )
   batch <- read_batch(plan, "sample_of_n5", 1, "the median")
   expect_identical(
@@ -103,7 +103,7 @@ test_that("a plan with methods that do not fit the study is refused", {
   plan <- sub("arg_n", "label_method", compare_plan)
   expect_error(read_study(compare(plan = plan)), "no other column can be that")
   no_argument <- change("function(data, method)", "function(data)")
-  expect_error(read_study(compare(no_argument)), "has an argument method")
+  expect_error(read_study(compare(no_argument)), "has an argument `method`")
   names_only <- change("compared <- list(", "compared <- c(1, ")
   expect_error(read_study(compare(names_only)), "a list of functions")
   expect_named(
@@ -220,9 +220,9 @@ test_that("the data and the analysis each get their own arguments", {
   refused(
     "function(data, method",
     "function(x, method",
-    "needs an argument data"
+    "needs an argument `data`"
   )
-  refused(", times)", ")", "neither function has an argument times")
+  refused(", times)", ")", "neither function has an argument `times`")
 })
 
 test_that("datasets that were asked for early do not run when they are not needed", {

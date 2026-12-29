@@ -64,11 +64,11 @@ test_that("a plan with a mistake is not saved", {
   )
   expect_error(
     write_plan(create_plan("a", "z", n = 1, target = 1), file),
-    "begin with arg_ or label_: n"
+    "begin with arg_ or label_: `n`"
   )
   expect_error(
     write_plan(data.frame(arg_n = 1), file),
-    "has no column generate, analyse"
+    "has no column `generate`, `analyse`"
   )
   expect_error(create_plan("a", "z", 1, target = 1), "needs a name")
   expect_false(file.exists(file))

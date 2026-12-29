@@ -2,11 +2,11 @@ test_that("the function must take the arguments of the plan", {
   opened <- function(plan) open_study(fake_project(plan))
   expect_error(
     opened("arg_m,target_type,target,batch\n1,count,1,1"),
-    "has an argument m"
+    "has an argument `m`"
   )
   expect_error(
     opened("target_type,target,batch\ncount,1,1"),
-    "no value for the argument n"
+    "no value for the argument `n`"
   )
   f <- function(a, b = 1, dataset) NULL
   expect_null(check_arguments(f, "a", "task"))
@@ -33,7 +33,7 @@ test_that("a target function must take the results and the target", {
   plan <- "arg_n,target_type,target,first,batch\n1,own,1,2,1"
   expect_error(
     open_study(fake_project(plan, code)),
-    "own\\(\\) must take \\(results, target\\)"
+    "own\\(\\)` must take `\\(results, target\\)`"
   )
   # a helper that is called mcse() is a mistake only when the plan has that target
   helper <- paste(fake_code, "mcse <- function(x) sd(x) / sqrt(length(x))")

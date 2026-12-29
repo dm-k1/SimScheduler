@@ -18,6 +18,7 @@ Depends:
     R (>= 4.1.0)
 Imports: 
     cached (>= 0.1.0.9002),
+    cli,
     codetools,
     crew,
     digest,

@@ -13,7 +13,7 @@ test_that("one dataset can be run again, from the final table's task and dataset
   one <- run_one(plan, row$task, row$dataset)
   expect_equal(one$results$value, row$value)
   expect_identical(one$data, one$results$value)
-  expect_error(run_one(plan, "no such", 1), "has no task no such")
+  expect_error(run_one(plan, "no such", 1), "has no task \"no such\"")
 })
 
 test_that("one dataset is one: anything else is refused", {

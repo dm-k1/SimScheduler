@@ -7,7 +7,7 @@ test_that("what a function returns is checked, and a mistake is saved as the err
   expect_identical(error(list(measured = one)), NA_character_)
   expect_match(error(one), "list with a data frame `measured`")
   expect_match(error(list(measured = 1)), "list with a data frame `measured`")
-  expect_match(error(list(measured = one, extra = 1)), "not extra")
+  expect_match(error(list(measured = one, extra = 1)), "not `extra`")
   expect_match(
     error(list(measured = one, other = data.frame(a = 1:2))),
     "as many rows"
@@ -17,6 +17,29 @@ test_that("what a function returns is checked, and a mistake is saved as the err
     error(list(measured = one, other = data.frame(n = 1))),
     "a column `n`, .* another name"
   )
+})
+
+test_that("an error and a warning are saved as text that is the same on every computer", {
+  long <- strrep("a long line ", 20)
+  fns <- list(
+    generate = function() 1,
+    analyse = function(data) {
+      cli::cli_warn("{.val {long}}")
+      cli::cli_abort(c("{.val {long}}", i = "with {.code {'{braces}'}}"))
+    }
+  )
+  # as in a narrow console with colours
+  withr::local_options(
+    cli.num_colors = 256L,
+    cli.width = 40,
+    cli.condition_width = 40
+  )
+  saved <- run_batch(fns, list(), 1, 1, 1, "dataset")$datasets
+  expect_identical(
+    saved$error,
+    paste0('"', long, '"\ni with `{braces}`')
+  )
+  expect_identical(saved$warning, paste0('"', long, '"'))
 })
 
 test_that("a dataset does not depend on its batch, and gets its number if it asks", {

@@ -19,10 +19,10 @@
 check_master_seed <- function(seed) {
   whole <- is.numeric(seed) && length(seed) == 1 && (seed %% 1 == 0) %in% TRUE
   if (!whole || abs(seed) > .Machine$integer.max) {
-    stop(
-      "`seed` must be one whole number, at most ",
-      .Machine$integer.max,
-      call. = FALSE
+    largest <- .Machine$integer.max
+    cli::cli_abort(
+      "{.arg seed} must be one whole number, at most {largest}.",
+      call = called_function()
     )
   }
 }

@@ -18,7 +18,7 @@ test_that("it says so when a study has no function for its tables", {
   code <- sub("summarise_study", "other_name", fake_code)
   expect_error(
     summarise_plan(fake_project(code = code)),
-    "no function summarise_study"
+    "no function `summarise_study"
   )
 })
 

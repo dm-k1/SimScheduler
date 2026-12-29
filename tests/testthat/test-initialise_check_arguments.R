@@ -54,3 +54,13 @@ test_that("the option mc.cores of a session is not the number of cores there are
   withr::local_options(mc.cores = 1)
   expect_identical(cores_here(), there_are)
 })
+
+test_that("an error about the arguments says what is wrong and what to do", {
+  plan <- fake_project()
+  expect_snapshot(error = TRUE, {
+    run_plans(plan, workers = 1.5, budget = 1)
+    run_plans(plan, mode = "quick")
+    run_plans(plan, mode = "dry")
+    run_plans(plan, max_minute = 1)
+  })
+})

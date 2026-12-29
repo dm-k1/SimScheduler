@@ -11,6 +11,8 @@
 * `run_one()` refuses more than one dataset or task, and a number that is not whole.
 * An argument whose name only begins with `method` no longer changes the seeds of the analysis, or stops
   the run when it is a number.
+* Errors are made with cli and name the function that you called. Errors and warnings of a study's functions are
+  saved whole, without colours or line breaks for the width of the console.
 
 # SimScheduler 0.1.0
 

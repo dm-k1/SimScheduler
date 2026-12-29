@@ -25,3 +25,14 @@ test_that("changed code stops the run before anything runs or is overwritten", {
   expect_identical(quiet_run(plan, extra = "1.0")$status, c("done", "done"))
   expect_identical(snapshot(plan), before)
 })
+
+test_that("it says which tasks changed and what to do, also when a name has braces", {
+  plan <- fake_project(name = "fake {n}")
+  quiet_run(plan, mode = "estimate")
+  write_code(
+    project_of(plan),
+    sub("sd = n", "sd = n + 1", fake_code, fixed = TRUE),
+    "fake {n}"
+  )
+  expect_snapshot(quiet_run(plan), error = TRUE)
+})

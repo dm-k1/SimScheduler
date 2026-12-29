@@ -61,12 +61,9 @@ read_batch <- function(study, task, number, method = NULL) {
   opened <- open_study(plan_file_of(study))
   batches <- read_batches(find_one_task(opened, task, method)$folder)
   batches[[as.character(number)]] %||%
-    stop(
-      "There is no batch ",
-      number,
-      ". There are: ",
-      toString(names(batches)),
-      call. = FALSE
+    cli::cli_abort(
+      "There is no batch {number}. There are: {names(batches)}.",
+      call = called_function()
     )
 }
 
@@ -96,7 +93,10 @@ rerun_batch <- function(study, task, number, method = NULL) {
 ## Another number, such as 7.5, would silently give a dataset with the wrong number
 check_dataset <- function(dataset) {
   if (!rlang::is_integerish(dataset, n = 1, finite = TRUE) || dataset < 1) {
-    stop("`dataset` must be one whole number, 1 or more", call. = FALSE)
+    cli::cli_abort(
+      "{.arg dataset} must be one whole number, 1 or more.",
+      call = called_function()
+    )
   }
 }
 
@@ -106,11 +106,17 @@ check_dataset <- function(dataset) {
 ## The tasks of a row of the plan: one, or one per method. `method`: only that one
 find_tasks <- function(opened, task, method = NULL) {
   if (length(task) != 1) {
-    stop("`task` must be the name of one task", call. = FALSE)
+    cli::cli_abort(
+      "{.arg task} must be the name of one task.",
+      call = called_function()
+    )
   }
   tasks <- Filter(function(one) one$name == task, opened$tasks)
   if (length(tasks) == 0) {
-    stop(opened$name, " has no task ", task, call. = FALSE)
+    cli::cli_abort(
+      "{opened$name} has no task {.val {task}}.",
+      call = called_function()
+    )
   }
   if (is.null(method)) {
     return(tasks)
@@ -120,7 +126,10 @@ find_tasks <- function(opened, task, method = NULL) {
     tasks
   )
   if (length(found) == 0) {
-    stop(task, " has no method ", method, call. = FALSE)
+    cli::cli_abort(
+      "{task} has no method {.val {method}}.",
+      call = called_function()
+    )
   }
   found
 }
@@ -130,7 +139,10 @@ find_one_task <- function(opened, task, method) {
   tasks <- find_tasks(opened, task, method)
   if (length(tasks) > 1) {
     methods <- vapply(tasks, function(one) one$arguments$method, "")
-    stop("Give the `method`: ", toString(methods), call. = FALSE)
+    cli::cli_abort(
+      "Give the {.arg method}: {.or {.val {methods}}}.",
+      call = called_function()
+    )
   }
   tasks[[1]]
 }

@@ -16,6 +16,8 @@ run_batch <- function(
   analysis_seeds,
   taken
 ) {
+  # a warning gets its colours and lines when it is given, so condition_text() is too late for it
+  withr::local_options(cli.condition_width = Inf, cli.num_colors = 1L)
   finished <- Map(
     function(dataset, seed, analysis_seed) {
       started <- proc.time()[["elapsed"]]
@@ -34,11 +36,11 @@ run_batch <- function(
           },
           # a worker's warnings are seen by nobody, so they are saved
           warning = function(w) {
-            warned <<- c(warned, rlang::cnd_message(w))
+            warned <<- c(warned, condition_text(w))
             tryInvokeRestart("muffleWarning")
           }
         ),
-        error = function(e) list(error = rlang::cnd_message(e))
+        error = function(e) list(error = condition_text(e))
       )
       seconds <- proc.time()[["elapsed"]] - started
       one$info <- data.frame(
@@ -93,35 +95,34 @@ call_with <- function(fn, arguments) do.call(fn, arguments, quote = TRUE)
 ## What the function in `analyse` returned, as one table: `measured` with the columns of `other`
 results_in <- function(one, taken) {
   if (!is.list(one) || !is.data.frame(one[["measured"]])) {
-    stop(
-      "The function in `analyse` must return a list with a data frame `measured`",
-      call. = FALSE
+    cli::cli_abort(
+      "The function in {.code analyse} must return a list with a data frame {.code measured}.",
+      call = called_function()
     )
   }
   unknown <- setdiff(names(one), c("measured", "other"))
   if (length(unknown) > 0) {
-    stop(
-      "The list may only have `measured` and `other`, not ",
-      toString(unknown),
-      call. = FALSE
+    cli::cli_abort(
+      "The list may only have {.code measured} and {.code other}, not {.code {unknown}}.",
+      call = called_function()
     )
   }
   other <- one[["other"]]
   if (is.null(other)) {
     results <- one$measured
   } else if (!is.data.frame(other) || nrow(other) != nrow(one$measured)) {
-    stop(
-      "`other` must be a data frame with as many rows as `measured`",
-      call. = FALSE
+    cli::cli_abort(
+      "{.code other} must be a data frame with as many rows as {.code measured}.",
+      call = called_function()
     )
   } else {
     results <- cbind(one$measured, other)
   }
   check_not_taken(names(results), taken)
   if (anyDuplicated(names(results))) {
-    stop(
-      "`measured` and `other` have a column with the same name",
-      call. = FALSE
+    cli::cli_abort(
+      "{.code measured} and {.code other} have a column with the same name.",
+      call = called_function()
     )
   }
   results

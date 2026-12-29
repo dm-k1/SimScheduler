@@ -9,12 +9,9 @@ plan_file_of <- function(study) {
   }
   files <- Sys.glob(file.path(c(".", "*"), "plan", paste0(study, ".csv")))
   if (length(files) != 1) {
-    stop(
-      length(files),
-      " plans are called ",
-      study,
-      "; give the plan file",
-      call. = FALSE
+    cli::cli_abort(
+      "{length(files)} plans are called {.val {study}}; give the plan file.",
+      call = called_function()
     )
   }
   files
@@ -29,19 +26,17 @@ read_plan <- function(file) {
   plan$task <- vapply(seq_len(nrow(plan)), function(i) task_name(plan, i), "")
   same <- duplicated(tolower(plan$task))
   if (any(same)) {
-    stop(
-      file,
-      ": two rows have the same arguments: ",
-      toString(plan$task[same])
+    cli::cli_abort(
+      "{.file {file}}: two rows have the same arguments: {plan$task[same]}.",
+      call = called_function()
     )
   }
   # a task on its own is a group with the task's name
   both <- is.na(plan$measured_together) & plan$task %in% plan$measured_together
   if (any(both)) {
-    stop(
-      file,
-      ": `measured_together` has the name of another task: ",
-      toString(plan$task[both])
+    cli::cli_abort(
+      "{.file {file}}: {.code measured_together} has the name of another task: {plan$task[both]}.",
+      call = called_function()
     )
   }
   plan
@@ -88,25 +83,31 @@ how_much <- c(
 )
 
 check_plan <- function(plan, file) {
-  wrong <- function(...) stop(file, ": ", ..., call. = FALSE)
+  # `text` can use what is known here, in { }
+  wrong <- function(text) {
+    cli::cli_abort(
+      paste("{.file {file}}:", text),
+      call = called_function(),
+      .envir = parent.frame()
+    )
+  }
   twice <- names(plan)[duplicated(names(plan))]
   if (length(twice) > 0) {
-    wrong("has two columns `", twice[1], "`")
+    wrong("has two columns {.code {twice[1]}}.")
   }
   lacking <- setdiff(
     c(what_runs, "target_type", "target", "batch"),
     names(plan)
   )
   if (length(lacking) > 0) {
-    wrong("has no column ", toString(lacking))
+    wrong("has no column {.code {lacking}}.")
   }
   known <- names(plan) %in%
     c(what_runs, how_much) |
     grepl("^(arg|label)_.", names(plan))
   if (!all(known)) {
     wrong(
-      "the names of other columns must begin with arg_ or label_: ",
-      toString(names(plan)[!known])
+      "the names of other columns must begin with arg_ or label_: {.code {names(plan)[!known]}}."
     )
   }
   short <- names(for_results(plan))
@@ -115,22 +116,22 @@ check_plan <- function(plan, file) {
       short %in% c("task", "dataset", "master_seed", "data", how_much)
   ]
   if (length(taken) > 0) {
-    wrong("two columns would be called `", taken[1], "` in the results")
+    wrong("two columns would be called {.code {taken[1]}} in the results.")
   }
   if ("methods" %in% names(plan) && "method" %in% short) {
     wrong(
-      "`methods` makes a column `method` in the results, so no other column can be that"
+      "{.code methods} makes a column {.code method} in the results, so no other column can be that."
     )
   }
   if (nrow(plan) == 0) {
-    wrong("has no rows")
+    wrong("has no rows.")
   }
   needed <- c(what_runs, "target_type", "target")
   if (anyNA(plan[needed])) {
-    wrong("one of ", toString(needed), " is blank in some rows")
+    wrong("one of {.code {needed}} is blank in some rows.")
   }
   if (!is.numeric(plan$target) || any(plan$target <= 0)) {
-    wrong("`target` must be a number above 0")
+    wrong("{.code target} must be a number above 0.")
   }
   plan[setdiff(how_much, names(plan))] <- NA
   whole <- function(x) is.numeric(x) & !is.na(x) & x >= 1 & x %% 1 == 0
@@ -141,18 +142,22 @@ check_plan <- function(plan, file) {
       !all(whole(plan$target[count]))
   ) {
     wrong(
-      "`first`, `batch` and a count's `target` must be whole numbers, 1 or more"
+      "{.code first}, {.code batch} and a count's {.code target} must be whole numbers, 1 or more."
     )
   }
   if (any(plan$first[plan$target_type == "mcse"] < 2)) {
-    wrong("`first` must be 2 or more for an mcse: one dataset has no spread")
+    wrong(
+      "{.code first} must be 2 or more for an mcse: one dataset has no spread."
+    )
   }
   if (!all(is.na(plan$first[count]))) {
-    wrong("`first` must be blank for a count")
+    wrong("{.code first} must be blank for a count.")
   }
   how <- unique(plan[c("measured_together", "target_type", "target")])
   if (anyDuplicated(how$measured_together[!is.na(how$measured_together)])) {
-    wrong("tasks measured together need the same `target_type` and `target`")
+    wrong(
+      "tasks measured together need the same {.code target_type} and {.code target}."
+    )
   }
 }
 
@@ -201,11 +206,9 @@ taken_columns <- function(row) {
 check_not_taken <- function(columns, taken) {
   twice <- intersect(columns, taken)
   if (length(twice) > 0) {
-    stop(
-      "The results have a column `",
-      twice[1],
-      "`, but that comes from the plan or SimScheduler itself. Give it another name",
-      call. = FALSE
+    cli::cli_abort(
+      "The results have a column {.code {twice[1]}}, but that comes from the plan or SimScheduler itself. Give it another name.",
+      call = called_function()
     )
   }
 }

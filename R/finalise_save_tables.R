@@ -12,11 +12,9 @@ has_summary <- function(opened) is.function(opened$functions$summarise_study)
 ## From a seed, for a study that draws random numbers here (a bootstrap)
 summarise_results <- function(opened, results, ...) {
   if (!has_summary(opened)) {
-    stop(
-      "The study ",
-      opened$name,
-      " has no function summarise_study(results)",
-      call. = FALSE
+    cli::cli_abort(
+      "The study {opened$name} has no function {.code summarise_study(results)}.",
+      call = called_function()
     )
   }
   from_seed(

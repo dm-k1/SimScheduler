@@ -22,7 +22,10 @@ check_settings <- function(settings) {
   must <- function(name, ok, what) {
     value <- settings[[name]]
     if (!(is.numeric(value) && length(value) == 1 && ok(value) %in% TRUE)) {
-      stop("`", name, "` must be ", what, call. = FALSE)
+      cli::cli_abort(
+        "{.arg {name}} must be {what}.",
+        call = called_function()
+      )
     }
   }
   whole <- function(x) x == round(x)
@@ -45,7 +48,10 @@ check_settings <- function(settings) {
   must("max_lost", function(x) x >= 1 && whole(x), "a whole number, 1 or more")
   must("max_minutes", function(x) x > 0, "one number above 0")
   if (!isTRUE(settings$retry_failed) && !isFALSE(settings$retry_failed)) {
-    stop("`retry_failed` must be TRUE or FALSE", call. = FALSE)
+    cli::cli_abort(
+      "{.arg retry_failed} must be TRUE or FALSE.",
+      call = called_function()
+    )
   }
 }
 
@@ -89,44 +95,55 @@ cores_here <- function() {
 check_mode <- function(mode, replace, datasets) {
   modes <- c("full", "estimate", "smoke", "dry")
   if (!is.character(mode) || length(mode) != 1 || !mode %in% modes) {
-    stop(
-      "`mode` must be one of ",
-      toString(dQuote(modes, FALSE)),
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg mode} must be one of {.or {.val {modes}}}.",
+      call = called_function()
     )
   }
   if (mode == "dry" && length(replace) == 0) {
-    stop(
-      "A dry run needs stand-ins in `replace`. To try the real functions: mode = \"smoke\"",
-      call. = FALSE
+    cli::cli_abort(
+      c(
+        "A dry run needs stand-ins in {.arg replace}.",
+        i = "To try the real functions: {.code mode = \"smoke\"}."
+      ),
+      call = called_function()
     )
   }
   if (mode != "dry" && length(replace) > 0) {
-    stop("`replace` is only for mode = \"dry\"", call. = FALSE)
+    cli::cli_abort(
+      "{.arg replace} is only for {.code mode = \"dry\"}.",
+      call = called_function()
+    )
   }
   functions <- vapply(replace, is.function, NA)
   if (
     length(replace) > 0 &&
       (is.null(names(replace)) || !all(nzchar(names(replace)), functions))
   ) {
-    stop(
-      "`replace` must be a list of functions, each with the name it replaces",
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg replace} must be a list of functions, each with the name it replaces.",
+      call = called_function()
     )
   }
   if (is.null(datasets)) {
     return(invisible())
   }
   if (!mode %in% c("smoke", "dry")) {
-    stop(
-      "`datasets` is only for mode = \"smoke\" and \"dry\". Here the plan says how many",
-      call. = FALSE
+    cli::cli_abort(
+      c(
+        "{.arg datasets} is only for {.code mode = \"smoke\"} and {.code \"dry\"}.",
+        i = "Here the plan says how many."
+      ),
+      call = called_function()
     )
   }
   if (
     !is.numeric(datasets) || length(datasets) != 1 || !(datasets %in% 2:1000)
   ) {
-    stop("`datasets` must be a whole number, 2 or more", call. = FALSE)
+    cli::cli_abort(
+      "{.arg datasets} must be a whole number, 2 or more.",
+      call = called_function()
+    )
   }
 }
 
@@ -134,11 +151,12 @@ check_mode <- function(mode, replace, datasets) {
 check_no_names <- function(plans) {
   names <- setdiff(names(plans), "")
   if (length(names) > 0) {
-    stop(
-      "There is no argument `",
-      names[1],
-      "`. Is it misspelled? Studies are given without a name",
-      call. = FALSE
+    cli::cli_abort(
+      c(
+        "There is no argument {.arg {names[1]}}.",
+        i = "Is it misspelled? Studies are given without a name."
+      ),
+      call = called_function()
     )
   }
 }

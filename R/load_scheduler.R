@@ -34,7 +34,7 @@ try_managers <- function(plan_file, settings) {
   quiet <- if (settings$mode == "dry") suppressMessages else identity
   outcome <- tryCatch(
     suppressWarnings(quiet(run_managers(plan_file, settings))),
-    error = function(e) list(problem = rlang::cnd_message(e))
+    error = function(e) list(problem = condition_text(e))
   )
   message(
     sub("[.]csv$", "", basename(plan_file)),

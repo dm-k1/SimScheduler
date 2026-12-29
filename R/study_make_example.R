@@ -16,7 +16,7 @@
 #' cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")), sep = "\n")
 example_study <- function(folder = tempfile("example-")) {
   if (file.exists(folder)) {
-    stop(folder, " exists already", call. = FALSE)
+    cli::cli_abort("{.file {folder}} exists already.")
   }
   dir.create(folder, recursive = TRUE)
   parts <- list.files(

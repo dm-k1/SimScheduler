@@ -66,11 +66,9 @@ save_all <- function(run) {
 check_locks <- function(locks) {
   for (file in names(locks)) {
     if (!keep_lock(file, locks[[file]])) {
-      stop(
-        "This run stops, because another one has taken over: ",
-        file,
-        " has changed",
-        call. = FALSE
+      cli::cli_abort(
+        "This run stops, because another one has taken over: {.file {file}} has changed.",
+        call = called_function()
       )
     }
   }

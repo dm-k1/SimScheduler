@@ -50,7 +50,7 @@ test_that("a plan with a mistake is refused", {
   )
   refused(
     "arg_n,target_type,target,first,batch\n1,mcsse,1,1,1",
-    "needs a function mcsse"
+    "needs a function `mcsse"
   )
   refused(
     "arg_n,target_type,target,first,batch\n1,mcse,1,1,1",
@@ -58,17 +58,17 @@ test_that("a plan with a mistake is refused", {
   )
   refused(
     paste0("generate,", start, "numbr,1,count,1,1"),
-    "needs a function numbr"
+    "needs a function `numbr"
   )
   refused(paste0("generate,", start, ",1,count,1,1"), "blank")
   refused(paste0("label_task,", start, "1,1,count,1,1"), "called `task`")
   refused(paste0("label_n,", start, "1,1,count,1,1"), "called `n`")
   refused(
     paste0("size,", start, "1,1,count,1,1"),
-    "begin with arg_ or label_: size"
+    "begin with arg_ or label_: `size`"
   )
   refused(paste0("label_data,", start, "1,1,count,1,1"), "called `data`")
-  refused("arg_n,target_type,target\n1,count,1", "has no column batch")
+  refused("arg_n,target_type,target\n1,count,1", "has no column `batch`")
   refused(paste0("target,", start, "5,1,count,1,1"), "two columns `target`")
   together <- "arg_n,target_type,target,first,batch,measured_together\n"
   refused(

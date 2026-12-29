@@ -189,9 +189,8 @@ create_plan <- function(
 ) {
   columns <- list(generate = generate, analyse = analyse, ...)
   if (is.null(names(columns)) || !all(nzchar(names(columns)))) {
-    stop(
-      "Everything in `...` needs a name that begins with arg_ or label_",
-      call. = FALSE
+    cli::cli_abort(
+      "Everything in {.arg ...} needs a name that begins with arg_ or label_."
     )
   }
   # the first column changes slowest
@@ -256,12 +255,12 @@ check_text_kept <- function(given, saved) {
     }
     text[!nzchar(text)] <- NA
     if (!all(is.na(text)) && !identical(text, saved[[name]])) {
-      stop(
-        "The text in `",
-        name,
-        "` changes when it is saved as a CSV file: to a number, or without the spaces around it. ",
-        "Use text that stays the same, such as \"a01\" for \"01\"",
-        call. = FALSE
+      cli::cli_abort(
+        c(
+          "The text in {.code {name}} changes when it is saved as a CSV file: to a number, or without the spaces around it.",
+          i = "Use text that stays the same, such as {.val a01} for {.val 01}."
+        ),
+        call = called_function()
       )
     }
   }

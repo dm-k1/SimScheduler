@@ -15,12 +15,16 @@ check_code <- function(run, extra) {
   if (length(changed) == 0) {
     return(invisible())
   }
-  stop(
-    "Nothing was run: saved batches belong to other code or arguments.\n",
-    paste0("  ", names(changed), ": ", vapply(changed, toString, ""), "\n"),
-    "To run a task again, delete its folder in batches/. If the change cannot affect the\n",
-    "results, delete only its task.rds, and the batches are kept.",
-    call. = FALSE
+  lines <- paste0(names(changed), ": ", vapply(changed, toString, ""))
+  names(lines) <- rep("*", length(lines))
+  cli::cli_abort(
+    c(
+      "Nothing was run: saved batches belong to other code or arguments.",
+      as_plain_text(lines),
+      i = "To run a task again, delete its folder in {.file batches/}.",
+      i = "If the change cannot affect the results, delete only its {.file task.rds}, and the batches are kept."
+    ),
+    call = called_function()
   )
 }
 

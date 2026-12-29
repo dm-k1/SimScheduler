@@ -37,7 +37,7 @@ pick_mode <- function(settings) {
   }
   plan_files <- plan_files_of(settings$plans, study)
   if (settings$small && anyDuplicated(basename(plan_files))) {
-    stop("Two plans have the same name", call. = FALSE)
+    cli::cli_abort("Two plans have the same name.", call = called_function())
   }
   settings$runs <- if (settings$small) as.list(plan_files) else list(plan_files)
   settings
@@ -47,14 +47,14 @@ pick_mode <- function(settings) {
 plan_files_of <- function(plans, study) {
   if (!has_data_frame(plans)) {
     if (length(plans) == 0) {
-      stop("Give at least one plan", call. = FALSE)
+      cli::cli_abort("Give at least one plan.", call = called_function())
     }
     return(vapply(unlist(plans), plan_file_of, "", USE.NAMES = FALSE))
   }
   if (length(plans) > 1 || is.null(study) || !file.exists(study)) {
-    stop(
-      "A plan that is a data frame runs alone, with its R file in `study`",
-      call. = FALSE
+    cli::cli_abort(
+      "A plan that is a data frame runs alone, with its R file in {.arg study}.",
+      call = called_function()
     )
   }
   name <- sub("[.]R$", ".csv", basename(study))

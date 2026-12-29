@@ -48,11 +48,9 @@ with_methods <- function(plan, functions) {
         length(methods) == 0 ||
         !all(nzchar(names(methods) %||% ""))
     ) {
-      stop(
-        "The study needs `",
-        row$methods,
-        "`, a list of functions with names",
-        call. = FALSE
+      cli::cli_abort(
+        "The study needs {.code {row$methods}}, a list of functions with names.",
+        call = called_function()
       )
     }
     methods <- names(methods)
@@ -60,11 +58,9 @@ with_methods <- function(plan, functions) {
     row$arg_method <- methods
     row$id <- file.path(row$task, as_file_name(methods))
     if (anyDuplicated(tolower(row$id))) {
-      stop(
-        "Two methods in `",
-        row$methods[1],
-        "` have the same name",
-        call. = FALSE
+      cli::cli_abort(
+        "Two methods in {.code {row$methods[1]}} have the same name.",
+        call = called_function()
       )
     }
     row
@@ -79,27 +75,23 @@ check_task_arguments <- function(fns, given, task) {
     analyse = names(formals(fns$analyse))
   )
   if ("method" %in% takes$generate && !is.null(fns$method)) {
-    stop(
-      task,
-      ": the function in `generate` must not depend on `method`",
-      call. = FALSE
+    cli::cli_abort(
+      "{task}: the function in {.code generate} must not depend on {.arg method}.",
+      call = called_function()
     )
   }
   if (!"data" %in% takes$analyse) {
-    stop(
-      task,
-      ": the function in `analyse` needs an argument data",
-      call. = FALSE
+    cli::cli_abort(
+      "{task}: the function in {.code analyse} needs an argument {.arg data}.",
+      call = called_function()
     )
   }
   both <- unlist(takes)
   extra <- if (!"..." %in% both) setdiff(given, both)
   if (length(extra) > 0) {
-    stop(
-      task,
-      ": neither function has an argument ",
-      toString(extra),
-      call. = FALSE
+    cli::cli_abort(
+      "{task}: neither function has an argument {.arg {extra}}.",
+      call = called_function()
     )
   }
   check_arguments(fns$generate, given, task)
@@ -116,11 +108,9 @@ check_arguments <- function(fn, given, task) {
   )
   lacking <- setdiff(takes[no_default], c(given, "dataset", "..."))
   if (length(lacking) > 0) {
-    stop(
-      task,
-      ": the plan has no value for the argument ",
-      toString(lacking),
-      call. = FALSE
+    cli::cli_abort(
+      "{task}: the plan has no value for the argument {.arg {lacking}}.",
+      call = called_function()
     )
   }
   check_not_shortened(fn, given, task)
@@ -137,14 +127,12 @@ check_not_shortened <- function(fn, given, task) {
   for (name in setdiff(given, takes)) {
     longer <- can_be_taken[startsWith(can_be_taken, name)]
     if (length(longer) > 0) {
-      stop(
-        task,
-        ": R would use the argument `",
-        name,
-        "` of the plan as `",
-        longer[1],
-        "`, because the function has `...`. Give one of them another name",
-        call. = FALSE
+      cli::cli_abort(
+        c(
+          "{task}: R would use the argument {.arg {name}} of the plan as {.arg {longer[1]}}, because the function has {.arg ...}.",
+          i = "Give one of them another name."
+        ),
+        call = called_function()
       )
     }
   }
@@ -165,29 +153,23 @@ load_study <- function(plan_file, seed = 0) {
   own_targets <- setdiff(plan$target_type, names(built_in_targets))
   for (name in unique(c(plan$generate, plan$analyse, own_targets))) {
     if (!is.function(functions[[name]])) {
-      stop(
-        file,
-        " needs a function ",
-        name,
-        "(), for ",
-        plan_file,
-        call. = FALSE
+      cli::cli_abort(
+        "{.file {file}} needs a function {.code {name}()}, for {.file {plan_file}}.",
+        call = called_function()
       )
     }
   }
   for (name in unique(plan$target_type)) {
     target <- target_of(name, functions)
     if (target$own && length(formals(target$measure)) != 2) {
-      stop(
-        file,
-        ": ",
-        name,
-        "() must take (results, target), because the plan has `target_type` ",
-        name,
-        if (name == "mcse") {
-          ". For the usual MCSE, give your function another name"
-        },
-        call. = FALSE
+      cli::cli_abort(
+        c(
+          "{.file {file}}: {.code {name}()} must take {.code (results, target)}, because the plan has {.code target_type} {name}.",
+          i = if (name == "mcse") {
+            "For the usual MCSE, give your function another name."
+          }
+        ),
+        call = called_function()
       )
     }
   }

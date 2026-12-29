@@ -20,7 +20,10 @@ every_task_done <- function(run, progress) {
       stats::na.omit(task$datasets$error)
     }))
     why <- if (length(errors) > 0) errors[[1]] else progress$status[wrong[1]]
-    stop(progress$task[wrong[1]], ": ", why, call. = FALSE)
+    cli::cli_abort(
+      "{progress$task[wrong[1]]}: {why}",
+      call = called_function()
+    )
   }
 }
 
@@ -29,7 +32,10 @@ tables_made <- function(run, progress) {
   tables <- tryCatch(
     summarise_results(run$studies[[1]], results_in_run(run, run$studies[[1]])),
     error = function(e) {
-      stop("summarise_study(): ", rlang::cnd_message(e), call. = FALSE)
+      cli::cli_abort(
+        "summarise_study(): {condition_text(e)}",
+        call = called_function()
+      )
     }
   )
   odd <- odd_in_tables(tables)
@@ -44,10 +50,9 @@ same_again <- function(run, progress) {
   saved <- read_batch(plan_file, task, 1, method)
   again <- rerun_batch(plan_file, task, 1, method)
   if (!isTRUE(all.equal(saved$results, again$results))) {
-    stop(
-      task,
-      ": a dataset does not give the same results when it is run again",
-      call. = FALSE
+    cli::cli_abort(
+      "{task}: a dataset does not give the same results when it is run again.",
+      call = called_function()
     )
   }
 }
@@ -102,15 +107,12 @@ check_outcomes <- function(outcomes, settings) {
   problems <- !vapply(lapply(outcomes, `[[`, "problem"), is.null, NA)
   if (any(problems)) {
     studies <- sub("[.]csv$", "", basename(unlist(settings$runs)))
-    stop(
-      "The ",
-      settings$mode,
-      " run found a problem in ",
-      toString(studies[problems]),
-      ". Its files are in ",
-      in_code(settings$folder),
-      " until you close R",
-      call. = FALSE
+    cli::cli_abort(
+      c(
+        "The {settings$mode} run found a problem in {studies[problems]}.",
+        i = "Its files are in {.file {settings$folder}} until you close R."
+      ),
+      call = called_function()
     )
   }
   not_there <- setdiff(

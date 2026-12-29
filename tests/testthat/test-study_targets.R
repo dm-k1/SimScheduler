@@ -38,7 +38,7 @@ test_that("an MCSE is measured for every column with numbers, apart from the oth
   results$value[3] <- NA
   expect_error(
     mcse_of_means(results, 0.5, "value"),
-    "missing .* in the column value"
+    "missing .* in the column `value`"
   )
 })
 

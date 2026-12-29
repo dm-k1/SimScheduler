@@ -17,7 +17,7 @@
 list_tasks <- function(run) {
   run$tasks <- do.call(c, unname(lapply(run$studies, `[[`, "tasks")))
   if (anyDuplicated(names(run$tasks))) {
-    stop("Two plans have the same name", call. = FALSE)
+    cli::cli_abort("Two plans have the same name.", call = called_function())
   }
   group <- vapply(run$tasks, `[[`, "", "group")
   run$groups <- split(names(run$tasks), factor(group, unique(group)))

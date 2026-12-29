@@ -14,7 +14,7 @@ finalise_study <- function(run, progress) {
           warning(
             study$name,
             ": its versions are not saved. ",
-            rlang::cnd_message(e),
+            condition_text(e),
             call. = FALSE
           )
         }
@@ -65,7 +65,7 @@ save_finished <- function(opened, results) {
       warning(
         opened$name,
         ": all results are saved, but not the results tables. summarise_study(): ",
-        rlang::cnd_message(e),
+        condition_text(e),
         "\nCorrect it and run again: no dataset runs twice.",
         call. = FALSE
       )

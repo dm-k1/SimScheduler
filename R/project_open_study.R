@@ -44,14 +44,12 @@ open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
 same_master_seed <- function(seed, saved, folder) {
   seed <- seed %||% saved %||% 0
   if (!is.null(saved) && saved != seed) {
-    stop(
-      folder,
-      " has batches with master seed ",
-      saved,
-      ", not ",
-      seed,
-      ". Move or delete that folder to run the study with another seed.",
-      call. = FALSE
+    cli::cli_abort(
+      c(
+        "{.file {folder}} has batches with master seed {saved}, not {seed}.",
+        i = "Move or delete that folder to run the study with another seed."
+      ),
+      call = called_function()
     )
   }
   seed
@@ -60,11 +58,13 @@ same_master_seed <- function(seed, saved, folder) {
 ## Batches from before the present way to make seeds can be read, but not continued or made again
 check_seeds_made_with <- function(opened) {
   if (opened$old_seeds) {
-    stop(
-      opened$folder,
-      " has batches from an older SimScheduler, which made other seeds. read_results() and",
-      " summarise_plan() still work. Move or delete that folder to run the study from the start.",
-      call. = FALSE
+    cli::cli_abort(
+      c(
+        "{.file {opened$folder}} has batches from an older SimScheduler, which made other seeds.",
+        i = "{.code read_results()} and {.code summarise_plan()} still work.",
+        i = "Move or delete that folder to run the study from the start."
+      ),
+      call = called_function()
     )
   }
 }

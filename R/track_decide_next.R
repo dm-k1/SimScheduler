@@ -40,7 +40,7 @@ next_step <- function(run, group) {
 
     now <- tryCatch(measure(run, tasks), error = identity)
     if (inherits(now, "error")) {
-      return(set_aside(run, group, rlang::cnd_message(now)))
+      return(set_aside(run, group, condition_text(now)))
     }
     run$status[[group]][c("precision", "target")] <- now[c(
       "precision",

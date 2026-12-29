@@ -83,7 +83,7 @@ only_measured <- function(results) {
 stop_without_column <- function(x, columns) {
   if (is.character(columns) && !all(columns %in% names(x))) {
     column <- setdiff(columns, names(x))[1]
-    stop("the results have no column `", column, "`", call. = FALSE)
+    cli::cli_abort("the results have no column {.code {column}}")
   }
 }
 
@@ -98,33 +98,29 @@ with_only_measured <- function(own, left_out, code) {
     used
   )
   if (length(elsewhere) > 0) {
-    stop(
-      "the study also has an object `",
-      elsewhere[1],
-      "`, which would be used instead of the column. Give one of them another name. ",
-      only_these_columns(elsewhere),
-      call. = FALSE
+    cli::cli_abort(
+      "the study also has an object {.code {elsewhere[1]}}, which would be used instead of the column. Give one of them another name. {only_these_columns(elsewhere)}"
     )
   }
   tryCatch(
     withCallingHandlers(code, warning = function(w) {
       # a tibble only warns
-      said <- rlang::cnd_message(w)
+      said <- condition_text(w)
       if (
         startsWith(said, "Unknown or uninitialised column") &&
           any(words(said) %in% left_out)
       ) {
-        stop(said, call. = FALSE)
+        cli::cli_abort("{said}")
       }
     }),
     error = function(e) {
-      said <- rlang::cnd_message(e)
+      said <- condition_text(e)
       columns <- union(intersect(left_out, words(said)), used)
       if (length(columns) > 0) {
         said <- gsub("\\s*\n\\s*", " ", said)
         said <- paste0(only_these_columns(columns), ". R says: ", said)
       }
-      stop(said, call. = FALSE)
+      cli::cli_abort("{said}")
     }
   )
 }
@@ -182,7 +178,7 @@ least_precise <- function(now, name) {
     )) &&
     all(now$target > 0)
   if (!usable) {
-    stop(name, "() gave no usable precision, target and needed", call. = FALSE)
+    cli::cli_abort("{name}() gave no usable precision, target and needed")
   }
   short <- now$precision > now$target
   worst <- which.max(now$precision / now$target)

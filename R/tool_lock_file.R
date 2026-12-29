@@ -59,13 +59,13 @@ stop_when_locked <- function(file, what, wait = seconds_until_gone) {
       gives_sign_of_life(file, lock$computer, what, wait)
     }
   ) {
-    stop(
-      what,
-      " is already running, since ",
-      lock$since,
-      if (here) c(" in process ", lock$process) else c(" on ", lock$computer),
-      ". Wait until it is done, or stop it first",
-      call. = FALSE
+    where <- if (here) c("in process", lock$process) else c("on", lock$computer)
+    cli::cli_abort(
+      c(
+        "{what} is already running, since {lock$since} {where[1]} {where[2]}.",
+        i = "Wait until it is done, or stop it first."
+      ),
+      call = called_function()
     )
   }
 }
