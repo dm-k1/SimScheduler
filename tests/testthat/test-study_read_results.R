@@ -174,3 +174,113 @@ test_that("results that have a column of the plan fail before all of them have r
   expect_match(progress$status, "failed: The results have a column `n`")
   expect_equal(progress$failed, 6)
 })
+
+test_that("a label that is new does not replace a result, and the other way around", {
+  plan <- local_study()
+  quiet_run(plan)
+  both <- sub("target\n1", "target,label_value\n1", fake_plan, fixed = TRUE)
+  both <- sub("0.2\n", "0.2,a\n", sub("0.4", "0.4,b", both), fixed = TRUE)
+  write_fake_plan(project_of(plan), both)
+  expect_error(
+    suppressWarnings(read_results(plan)),
+    "a column `value`, but that comes from the plan"
+  )
+})
+
+changed_code <- sub("sd = n", "sd = n + 1", fake_code, fixed = TRUE)
+
+test_that("results of old code are given with a warning, also when they are saved", {
+  plan <- local_study()
+  quiet_run(plan, extra = "1.0")
+  results <- expect_no_warning(read_results(plan)) # `extra` is not known here
+  before <- snapshot(plan)
+  write_code(project_of(plan), changed_code)
+  for (read in list(read_results, summarise_plan, save_results)) {
+    expect_warning(read(plan), "other code.*fake/number_n1: draw")
+  }
+  expect_identical(suppressWarnings(read_results(plan)), results)
+  expect_identical(snapshot(plan), before)
+
+  write_code(project_of(plan), fake_code)
+  expect_no_warning(read_results(plan))
+})
+
+test_that("reading says so when it cannot tell which code the results are of", {
+  plan <- local_study()
+  quiet_run(plan)
+  tasks <- file.path(
+    project_of(plan),
+    "batches",
+    "fake",
+    c("number_n1", "number_n2")
+  )
+  writeLines("broken", file.path(tasks[1], "task.rds"))
+  expect_warning(read_results(plan), "number_n1: task.rds cannot be read")
+  # deleted on purpose, to keep the batches after a harmless change
+  unlink(file.path(tasks, "task.rds"))
+  expect_no_warning(read_results(plan))
+  expect_false(any(file.exists(file.path(tasks, "task.rds"))))
+  # the next run saves the code as it is now, to compare with later
+  quiet_run(plan)
+  write_code(project_of(plan), changed_code)
+  expect_error(quiet_run(plan), "fake/number_n1: draw")
+})
+
+test_that("a run that is not done says that the files in results/ are older", {
+  plan <- local_study()
+  expect_no_warning(quiet_run(plan, mode = "estimate"))
+  quiet_run(plan)
+  write_fake_plan(project_of(plan), sub("0.4", "0.1", fake_plan))
+  older <- "fake: not done.*results. are still .*earlier run"
+  expect_warning(quiet_run(plan, mode = "estimate"), older)
+  expect_warning(quiet_run(plan, budget = 0), older)
+  expect_no_warning(quiet_run(plan))
+})
+
+test_that("a run that refuses changed code says what the files in results/ are", {
+  plan <- local_study()
+  quiet_run(plan, mode = "estimate")
+  write_code(project_of(plan), changed_code)
+  said <- expect_error(quiet_run(plan))
+  expect_no_match(conditionMessage(said), "old code")
+  write_code(project_of(plan), fake_code)
+  quiet_run(plan)
+  write_code(project_of(plan), changed_code)
+  other <- local_study(name = "other")
+  quiet_run(other)
+  said <- conditionMessage(expect_error(quiet_run(plan, other)))
+  expect_match(said, "files in .*results. are of the old code")
+  expect_no_match(said, basename(project_of(other)))
+})
+
+test_that("datasets without rows in `measured` are counted, and not silently left out", {
+  code <- sub(
+    "as_it_is <- function(data) list(measured = data.frame(value = data))",
+    "as_it_is <- function(data, dataset, n) {
+      list(measured = data.frame(value = data)[n == 1 && dataset > 2, , drop = FALSE])
+    }",
+    fake_code,
+    fixed = TRUE
+  )
+  plan <- local_study(
+    "arg_n,target_type,target,batch\n1,count,5,5\n2,count,3,3",
+    code
+  )
+  empty <- "5 datasets gave no rows.*fake/number_n1: 2.*fake/number_n2: 3"
+  expect_warning(progress <- quiet_run(plan), empty)
+  expect_identical(progress$status, c("done", "done"))
+  expect_warning(results <- read_results(plan), empty)
+  expect_equal(results$dataset, 3:5)
+  # those that have not run yet are not counted
+  write_fake_plan(
+    project_of(plan),
+    "arg_n,target_type,target,batch\n1,count,9,5"
+  )
+  warnings <- capture_warnings(read_results(plan))
+  expect_match(warnings[2], "2 datasets gave no rows")
+  expect_warning(
+    quiet_run(plan, mode = "smoke", workers = 0),
+    "gave no rows in `measured`"
+  )
+  expect_no_warning(quiet_run(local_study()))
+})

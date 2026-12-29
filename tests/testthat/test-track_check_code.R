@@ -49,6 +49,7 @@ test_that("code may change as long as nothing is saved, and a task.rds that is b
     sub("sd = n", "sd = n + 1", fake_code, fixed = TRUE)
   )
   expect_identical(quiet_run(plan)$status, c("done", "done"))
+  expect_identical(quiet_run(plan)$status, c("done", "done")) # the new code
 
   file <- file.path(
     project_of(plan),
@@ -59,4 +60,44 @@ test_that("code may change as long as nothing is saved, and a task.rds that is b
   )
   writeLines("broken", file)
   expect_error(quiet_run(plan), "fake/number_n2: task.rds cannot be read")
+})
+
+## The task.rds files as if they were saved with an older rlang, that made other
+## hashes. Packages count by their version
+saved_with_older_rlang <- function(plan) {
+  folder <- file.path(project_of(plan), "batches")
+  for (file in list.files(
+    folder,
+    "^task",
+    recursive = TRUE,
+    full.names = TRUE
+  )) {
+    saved <- readRDS(file)
+    parts <- !startsWith(names(saved$fingerprint), "package ")
+    saved$fingerprint[parts] <- "another hash"
+    saved$session$loadedOnly$rlang$Version <- "1.0.0"
+    saved$session$otherPkgs$rlang <- NULL
+    saveRDS(saved, file)
+  }
+}
+
+test_that("a run and reading say once that another version of rlang can be the reason", {
+  plan <- local_study()
+  quiet_run(plan)
+  saved_with_older_rlang(plan)
+  times <- function(text) {
+    lengths(regmatches(
+      text,
+      gregexpr("rlang package changed from 1.0.0", text)
+    ))
+  }
+  # in the error and the warning, and not in messages of their own
+  said <- expect_no_message(expect_error(
+    run_plans(plan, workers = 0, budget = 1)
+  ))
+  expect_match(conditionMessage(said), "fake/number_n1.*fake/number_n2")
+  expect_identical(times(conditionMessage(said)), 1L)
+  warnings <- expect_no_message(capture_warnings(read_results(plan)))
+  expect_length(warnings, 1)
+  expect_identical(times(warnings), 1L)
 })

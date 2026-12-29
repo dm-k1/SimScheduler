@@ -2,7 +2,15 @@
 ##  The results of a study: every dataset that its tasks use, in one table and in its file
 ## =====================================================================
 
-## The results of these tasks of a study, with a warning when some are not finished
+## Those of a study that is read, with a warning when its code has changed
+results_so_far <- function(opened) {
+  tasks <- tasks_so_far(opened)
+  warn_about_old_code(opened)
+  results_of(tasks)
+}
+
+## The results of these tasks of a study, with a warning when some are not
+## finished, or have datasets without results
 results_of <- function(tasks) {
   short <- sum(vapply(
     tasks,
@@ -12,13 +20,44 @@ results_of <- function(tasks) {
   if (short > 0) {
     warning(short, " tasks do not have all their datasets yet", call. = FALSE)
   }
-  dplyr::bind_rows(lapply(tasks, results_of_task, tasks))
+  each <- lapply(tasks, results_of_task, tasks)
+  empty <- without_rows(tasks, each)
+  if (length(empty) > 0) {
+    cli::cli_warn(empty_in_words(empty))
+  }
+  dplyr::bind_rows(each)
+}
+
+## Per task the number of datasets that succeeded and gave no results, only where
+## there are any. `results`: those of each task
+without_rows <- function(tasks, results) {
+  empty <- mapply(
+    function(task, results) {
+      back <- intersect(datasets_used(task, tasks), task$datasets$dataset)
+      length(setdiff(back, results$dataset))
+    },
+    tasks,
+    results
+  )
+  empty[empty > 0]
+}
+
+empty_in_words <- function(empty) {
+  lines <- as_plain_text(paste0(names(empty), ": ", empty))
+  c(
+    "{sum(empty)} dataset{?s} gave no rows in {.code measured}, so the results do not have {cli::qty(sum(empty))}{?it/them}.",
+    stats::setNames(lines, rep("*", length(lines)))
+  )
 }
 
 ## Those of a study in the run
 results_in_run <- function(run, opened) {
   results_of(run$tasks[names(opened$tasks)])
 }
+
+results_folder <- function(opened) dirname(dirname(opened$results_file))
+
+has_result_files <- function(opened) file.exists(opened$results_file)
 
 ## Which tasks were measured together says nothing about a result, so it stays out of it
 write_results <- function(opened, results) {

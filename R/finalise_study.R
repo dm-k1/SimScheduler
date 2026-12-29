@@ -19,6 +19,10 @@ finalise_study <- function(run, progress) {
           )
         }
       )
+    } else if (has_result_files(opened)) {
+      cli::cli_warn(
+        "{opened$name}: not done, so its files in {.file {results_folder(opened)}} are still those of an earlier run."
+      )
     }
   }
   if (length(run$settings$checks) == 0) {

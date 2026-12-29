@@ -46,6 +46,35 @@ test_that("a plan that is a data frame is tried without writing it in the projec
   expect_error(quiet_smoke(plan), "with its R file")
 })
 
+test_that("the R file that is given is the one that runs, or it is an error", {
+  file <- local_study()
+  project <- project_of(file)
+  before <- readLines(file)
+  plan <- create_plan("number", "as_it_is", arg_n = 9, target = 1)
+  # another study with the same name, next to the folder studies/
+  dir.create(file.path(project, "mine"))
+  mine <- file.path(project, "mine", "fake.R")
+  writeLines(sub("rnorm(1, sd = n)", "100", fake_code, fixed = TRUE), mine)
+  for (mode in c("full", "smoke")) {
+    expect_error(
+      suppressMessages(
+        run_plans(plan, study = mine, mode = mode, workers = 0, budget = 1)
+      ),
+      "must be in a folder .*studies"
+    )
+  }
+  expect_error(quiet_smoke(plan, study = file), "must be in a folder")
+  text <- file.path(project, "studies", "fake.txt")
+  file.copy(mine, text)
+  expect_error(quiet_smoke(plan, study = text), "must be in a folder")
+  expect_identical(readLines(file), before)
+
+  # from inside that folder, where the path does not name it
+  withr::local_dir(file.path(project, "studies"))
+  quiet_run(plan, study = "fake.R")
+  expect_equal(read_plan(file)$arg_n, 9)
+})
+
 test_that("every task gets the datasets asked for, whatever its target", {
   plan <- "arg_n,target_type,first,batch,target\n1,mcse,1000,500,0.001\n2,count,,300,900"
   code <- sub(
@@ -102,6 +131,12 @@ test_that("it says what is wrong, and tries the other studies too", {
   expect_match(said, "precision: number_n1: .*no usable precision")
   expect_match(said, "good: fine")
   expect_error(quiet_smoke(good, fails, tables), "problem in fails and tables")
+})
+
+test_that("a problem is shown as it is, also with braces", {
+  plan <- local_study(code = with_number("stop('no {n}\\nsecond line')"))
+  said <- says(run_plans(plan, mode = "smoke"))
+  expect_match(said, "fake: number_n1: no {n} second line", fixed = TRUE)
 })
 
 test_that("a dataset that is not the same again is a problem", {

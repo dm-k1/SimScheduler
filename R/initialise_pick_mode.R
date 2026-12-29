@@ -27,6 +27,9 @@ modes <- list(
 pick_mode <- function(settings) {
   settings <- c(settings, modes[[settings$mode]])
   study_file <- settings$study
+  if (has_data_frame(settings$plans)) {
+    study_file <- check_study_file(study_file)
+  }
   if (settings$small) {
     settings$folder <- tempfile(paste0(settings$mode, "-run-"))
     settings$max_failed <- 0
@@ -51,9 +54,9 @@ plan_files_of <- function(plans, study_file) {
     }
     return(vapply(unlist(plans), plan_file_of, "", USE.NAMES = FALSE))
   }
-  if (length(plans) > 1 || !is_file(study_file)) {
+  if (length(plans) > 1) {
     cli::cli_abort(
-      "A plan that is a data frame runs alone, with its R file in {.arg study}.",
+      "A plan that is a data frame runs alone.",
       call = called_function()
     )
   }
@@ -64,18 +67,40 @@ plan_files_of <- function(plans, study_file) {
   )
 }
 
-is_file <- function(path) !is.null(path) && file.exists(path)
-
 has_data_frame <- function(plans) any(vapply(plans, is.data.frame, NA))
+
+## The study's R file, with its whole path. Its plan is saved in the folder next
+## to studies/, and from there the study is found again. So in another folder,
+## another file could run than the one that was given
+check_study_file <- function(file) {
+  is_text <- is.character(file) && length(file) == 1
+  if (!is_text || !file.exists(file) || dir.exists(file)) {
+    cli::cli_abort(
+      "A plan that is a data frame runs with its R file in {.arg study}.",
+      call = called_function()
+    )
+  }
+  if (!grepl("^([/~\\\\]|[A-Za-z]:)", file)) {
+    file <- file.path(getwd(), file)
+  }
+  file <- gsub("/([.]/)+", "/", file)
+  if (basename(dirname(file)) != "studies" || !endsWith(file, ".R")) {
+    cli::cli_abort(
+      c(
+        "The study must be in a folder {.file studies}, as {.file studies/<study>.R}, not {.file {file}}.",
+        i = "Its plan and results are saved next to that folder."
+      ),
+      call = called_function()
+    )
+  }
+  file
+}
 
 
 ## ---- A small copy ------------------------------------------------------------------------
 
 ## The study's file, for a plan that has no file of its own
 copy_study <- function(study_file, folder) {
-  if (!is_file(study_file)) {
-    return(study_file) # plan_files_of() says what is wrong
-  }
   dir.create(file.path(folder, "studies"), recursive = TRUE)
   copy <- file.path(folder, "studies", basename(study_file))
   file.copy(study_file, copy)

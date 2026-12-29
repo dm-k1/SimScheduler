@@ -10,6 +10,14 @@
 #' change of the target, the results are those for the new target, with a warning when some of
 #' their datasets have not run yet. A study's own function in `target_type` runs for this too.
 #'
+#' You get a warning when the code of the study has changed since its batches were
+#' saved, because the results are those of the old code. What is compared is in the
+#' help of [run_plans()], without its `extra`. The files in `results/` cannot
+#' warn you: they are of the last time that the study was done.
+#'
+#' A dataset for which `measured` has no rows is not in the results. A warning
+#' says how many there are.
+#'
 #' The file has a row per row that the analysis gave, with the master seed, `task` and
 #' `dataset` (what [run_one()] needs), the arguments and the labels. Columns that hold tables
 #' themselves are only in `read_results()`.
@@ -38,19 +46,19 @@
 #' head(read_results(plan))
 #' summarise_plan(plan)
 read_results <- function(study) {
-  results_of(tasks_so_far(open_study(plan_file_of(study))))
+  results_so_far(open_study(plan_file_of(study)))
 }
 
 #' @rdname read_results
 #' @export
 save_results <- function(study) {
   opened <- open_study(plan_file_of(study))
-  write_results(opened, results_of(tasks_so_far(opened)))
+  write_results(opened, results_so_far(opened))
 }
 
 #' @rdname read_results
 #' @export
 summarise_plan <- function(study, ...) {
   opened <- open_study(plan_file_of(study))
-  summarise_results(opened, results_of(tasks_so_far(opened)), ...)
+  summarise_results(opened, results_so_far(opened), ...)
 }

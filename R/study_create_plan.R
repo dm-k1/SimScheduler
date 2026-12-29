@@ -156,7 +156,11 @@ NULL
 #' For a study with several kinds of rows, make a plan of each and put them
 #' together with [dplyr::bind_rows()]. `write_plan()` checks a plan and saves it
 #' as the CSV file that [run_plans()] reads. Any data frame with the right
-#' columns will do. Text that a CSV file cannot keep, such as "01", is an error: use "a01".
+#' columns will do.
+#'
+#' A plan holds only text, numbers, `TRUE` and `FALSE`. A formula, a model or a
+#' function is an error: make it in the study's R file, and give its name. Text
+#' that a CSV file cannot keep, such as "01", is an error too: use "a01".
 #'
 #' @param generate,analyse The study's functions that make one dataset and analyse it.
 #' @param ... The columns `arg_...` and `label_...`, each with one or more
@@ -198,6 +202,7 @@ create_plan <- function(
       "Everything in {.arg ...} needs a name that begins with arg_ or label_."
     )
   }
+  check_plain_columns(columns)
   # the first column changes slowest
   rows <- rev(expand.grid(
     rev(columns),
@@ -223,6 +228,7 @@ create_plan <- function(
 #' @export
 write_plan <- function(plan, file) {
   plan <- in_order(as.data.frame(plan))
+  check_plain_columns(plan)
   factors <- vapply(plan, is.factor, NA)
   plan[factors] <- lapply(plan[factors], as.character)
   given <- plan
@@ -248,6 +254,27 @@ write_plan <- function(plan, file) {
     check_text_kept(given, saved)
   })
   invisible(file)
+}
+
+## The plan is a CSV file. A formula, a fitted model or a date would be saved as
+## text, and the study would get that text
+check_plain_columns <- function(columns) {
+  for (name in names(columns)) {
+    column <- columns[[name]]
+    one_kind <- is.factor(column) ||
+      is.character(column) ||
+      is.numeric(column) ||
+      is.logical(column)
+    if (!one_kind || !is.null(dim(column))) {
+      cli::cli_abort(
+        c(
+          "{.code {name}} is {.obj_type_friendly {column}}, but a plan holds only text, numbers, {.val {TRUE}} and {.val {FALSE}}.",
+          i = "Make it in the study's R file, and give its name here as text."
+        ),
+        call = called_function()
+      )
+    }
+  }
 }
 
 ## A CSV file does not say what is text: "01" is read as the number 1, and " a" as "a". A blank is

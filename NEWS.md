@@ -9,6 +9,16 @@
 * `write_plan()` refuses text that a CSV file changes, such as "01", and keeps all text of a factor.
 * A plan with two columns of the same name is refused.
 * `run_one()` refuses more than one dataset or task, and a number that is not whole.
+* `run_plans()` with a data frame refuses a `study` that is not in a folder `studies/`. It ran another file with
+  that name, when there was one, and could write over a plan one folder higher.
+* A plan with a formula, a fitted model, a function or a date is an error, in `create_plan()` and `write_plan()`.
+  It became text.
+* `read_results()`, `summarise_plan()` and `save_results()` warn when the code has changed since the results
+  were made. They gave the old numbers without saying so.
+* A run that ends before a study is done, or that refuses changed code, says that the files in `results/` are
+  older ones.
+* A dataset for which `measured` has no rows was silently not in the results. Now a warning counts them.
+* The code of a study is compared with `cached::cached_changed()`, so cached 0.2.0.9000 or newer is needed.
 * An argument whose name only begins with `method` no longer changes the seeds of the analysis, or stops
   the run when it is a number.
 * Errors are made with cli and name the function that you called. Errors and warnings of a study's functions are

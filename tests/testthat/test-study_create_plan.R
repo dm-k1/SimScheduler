@@ -90,6 +90,27 @@ test_that("text is the same after saving, or it is not saved", {
   }
 })
 
+test_that("a plan holds only text, numbers, TRUE and FALSE", {
+  file <- withr::local_tempfile()
+  model <- stats::lm(dist ~ speed, datasets::cars)
+  wrong <- list(y ~ x, model, mean, quote(a + b), list(y ~ x), Sys.Date())
+  for (value in wrong) {
+    expect_error(
+      create_plan("a", "z", arg_x = value, target = 1),
+      "`arg_x` .*only text, numbers"
+    )
+  }
+  expect_error(create_plan(mean, "z", target = 1), "`generate` .*only text")
+  plan <- create_plan("a", "z", arg_x = 1:2, target = 1)
+  tables <- list(matrix(1:4, 2), data.frame(a = 1:2))
+  lists <- list(list(y ~ x, y ~ z), list(mean, sd), Sys.Date() + 1:2)
+  for (value in c(tables, lists)) {
+    plan$arg_x <- value
+    expect_error(write_plan(plan, file), "`arg_x` .*only text, numbers")
+  }
+  expect_false(file.exists(file))
+})
+
 test_that("a data frame runs as its CSV file does, which is saved", {
   by_file <- local_study()
   other <- local_study("arg_n,target_type,target,batch\n9,count,1,1")

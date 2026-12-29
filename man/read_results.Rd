@@ -34,6 +34,14 @@ How many datasets a task uses follows from the plan and what is saved, as in a r
 change of the target, the results are those for the new target, with a warning when some of
 their datasets have not run yet. A study's own function in \code{target_type} runs for this too.
 
+You get a warning when the code of the study has changed since its batches were
+saved, because the results are those of the old code. What is compared is in the
+help of \code{\link[=run_plans]{run_plans()}}, without its \code{extra}. The files in \verb{results/} cannot
+warn you: they are of the last time that the study was done.
+
+A dataset for which \code{measured} has no rows is not in the results. A warning
+says how many there are.
+
 The file has a row per row that the analysis gave, with the master seed, \code{task} and
 \code{dataset} (what \code{\link[=run_one]{run_one()}} needs), the arguments and the labels. Columns that hold tables
 themselves are only in \code{read_results()}.

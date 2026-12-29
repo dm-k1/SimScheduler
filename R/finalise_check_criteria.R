@@ -28,10 +28,14 @@ every_task_done <- function(run, progress) {
   }
 }
 
-## summarise_study() works. Gives what is odd in its tables
+## summarise_study() works. Gives what is odd in its tables, and in the results
+## that they are made of
 tables_made <- function(run, progress) {
+  opened <- run$studies[[1]]
+  tasks <- run$tasks[names(opened$tasks)]
+  empty <- without_rows(tasks, lapply(tasks, results_of_task, tasks))
   tables <- tryCatch(
-    summarise_results(run$studies[[1]], results_in_run(run, run$studies[[1]])),
+    summarise_results(opened, results_in_run(run, opened)),
     error = function(e) {
       cli::cli_abort(
         "summarise_study(): {condition_text(e)}",
@@ -39,8 +43,13 @@ tables_made <- function(run, progress) {
       )
     }
   )
-  odd <- odd_in_tables(tables)
-  if (length(odd) > 0) paste0(run$studies[[1]]$name, ": ", odd)
+  odd <- c(
+    odd_in_tables(tables),
+    if (length(empty) > 0) {
+      paste(sum(empty), "datasets gave no rows in `measured`")
+    }
+  )
+  if (length(odd) > 0) paste0(opened$name, ": ", odd)
 }
 
 ## A dataset gives the same results when it is run again
@@ -129,7 +138,7 @@ check_outcomes <- function(outcomes, settings) {
   odd <- unlist(lapply(outcomes, function(outcome) outcome$found$tables_made))
   if (length(odd) > 0) {
     warning(
-      "Look at these results tables:\n",
+      "Look at these results:\n",
       paste0("  ", odd, "\n", collapse = ""),
       "This can come from so few datasets",
       if (settings$mode == "dry") " or from a stand-in",
