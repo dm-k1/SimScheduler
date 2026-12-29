@@ -31,8 +31,8 @@
 #' | `measured_together` | Rows with the same text here are measured as one group, such as for a slope over several sample sizes |
 #'
 #' A blank argument is not passed, so the function's default counts. Every
-#' value has a column of its own: two slopes are `arg_x1` and `arg_x2`. `TRUE` and `FALSE`
-#' in capitals are passed as such; all other text stays text.
+#' value has a column of its own: two slopes are `arg_x1` and `arg_x2`. `TRUE`
+#' and `FALSE` in capitals are passed as such; all other text stays text.
 #'
 #' Only the functions and their arguments decide what a dataset is. All other
 #' columns can change without making saved results invalid.
@@ -47,36 +47,39 @@
 #' * `other`: a data frame with as many rows, with what is only saved, such as
 #'   diagnostics. May be left out. It is not used to decide when it is enough.
 #'
-#' Their columns need other names than the arguments and labels of the plan, `method` (with `methods`),
-#' `task`, `dataset`, `master_seed` and `measured_together`: the results get those from the plan and
-#' from SimScheduler. A name that is taken is an error, unless it is of an argument or label that is
-#' blank in that row.
+#' Their columns need other names than the arguments and labels of the plan,
+#' `method` (with `methods`), `task`, `dataset`, `master_seed` and
+#' `measured_together`: the results get those from the plan and from
+#' SimScheduler. A name that is taken is an error, unless it is of an argument
+#' or label that is blank in that row.
 #'
-#' Each of them gets the `arg_...` columns it has an argument for, and `dataset`, the
-#' number of the dataset, if it has an argument with that name.
+#' Each of them gets the `arg_...` columns it has an argument for, and
+#' `dataset`, the number of the dataset, if it has an argument with that name.
 #'
-#' **The function in `target_type`**, when it is one of the study's own, is called with
-#' `(results, target)`; see below.
+#' **The function in `target_type`**, when it is one of the study's own, is
+#' called with `(results, target)`; see below.
 #'
-#' There `results` has the columns of `measured`, with `task`, `method`, `dataset` and the
-#' arguments, and nothing else. Using another column, such as one of `other`, is an error: put it
-#' in `measured` if the precision needs it.
+#' There `results` has the columns of `measured`, with `task`, `method`,
+#' `dataset` and the arguments, and nothing else. Using another column, such as
+#' one of `other`, is an error: put it in `measured` if the precision needs it.
 #'
-#' **`summarise_study(results)`** makes the results tables: a data frame, or a list of them with
-#' names. [run_plans()] saves them when the study is done, and [summarise_plan()] gives them.
+#' **`summarise_study(results)`** makes the results tables: a data frame, or a
+#' list of them with names. [run_plans()] saves them when the study is done, and
+#' [summarise_plan()] gives them.
 #'
-#' Its `results` has the rows of all datasets, with `measured`, `other`, `dataset`, `task`, the
-#' arguments and the labels.
+#' Its `results` has the rows of all datasets, with `measured`, `other`,
+#' `dataset`, `task`, the arguments and the labels.
 #'
 #' @section Several methods:
-#' With `compared` in the column `methods`, the study has a list with a function per method,
-#' and `analyse` gets one of them as `method`:
+#' With `compared` in the column `methods`, the study has a list with a function
+#' per method, and `analyse` gets one of them as `method`:
 #'
 #' ```
 #' compared <- list(mean = function(x) mean(x), median = function(x) median(x))
 #' ```
 #'
-#' A batch is a few datasets for one method, and this is what a worker does with it:
+#' A batch is a few datasets for one method, and this is what a worker does with
+#' it:
 #'
 #' ```
 #' for each dataset:
@@ -85,21 +88,23 @@
 #'   result <- analyse(data, method)
 #' ```
 #'
-#' * **The same data.** `generate` never sees the method, so every method gets the same data.
-#'   They are made again for each, not sent around.
-#' * **The same number of datasets** for every method: the one that needs most decides. When
-#'   a method is back and not precise enough, more datasets start for all of them, without
-#'   waiting for the others.
-#' * **A dataset that fails with one method** does not count for the others either.
-#' * **A method can be added or changed** later, and only that one has to run: the code of the
-#'   others is still the same. When `generate` or `analyse` changes, everything has to.
+#' * **The same data.** `generate` never sees the method, so every method gets
+#'   the same data. They are made again for each, not sent around.
+#' * **The same number of datasets** for every method: the one that needs most
+#'   decides. When a method is back and not precise enough, more datasets start
+#'   for all of them, without waiting for the others.
+#' * **A dataset that fails with one method** does not count for the others
+#'   either.
+#' * **A method can be added or changed** later, and only that one has to run:
+#'   the code of the others is still the same. When `generate` or `analyse`
+#'   changes, everything has to.
 #'
 #' The results have a column `method`, with its name in the list.
 #'
 #' @section When is it enough?:
-#' When the batches of a group are back, the function in `target_type` says how precise the
-#' results are, and how many datasets they need. It returns a data frame with a row per
-#' quantity, such as each method:
+#' When the batches of a group are back, the function in `target_type` says how
+#' precise the results are, and how many datasets they need. It returns a data
+#' frame with a row per quantity, such as each method:
 #'
 #' | Column | Meaning |
 #' | --- | --- |
@@ -107,9 +112,10 @@
 #' | `target` | What that should be at most. Often the plan's `target`, or a share of something |
 #' | `needed` | How many datasets would reach it, in all, for each row of the plan |
 #'
-#' The group is done when every precision is at most its target. If not, every task of the
-#' group gets the largest number that is needed, in whole batches and at least one batch
-#' more. Then it is measured again. For an MCSE, [datasets_needed()] calculates `needed`:
+#' The group is done when every precision is at most its target. If not, every
+#' task of the group gets the largest number that is needed, in whole batches
+#' and at least one batch more. Then it is measured again. For an MCSE,
+#' [datasets_needed()] calculates `needed`:
 #'
 #' ```
 #' mcse_of_median <- function(results, target) {
@@ -122,11 +128,12 @@
 #' }
 #' ```
 #'
-#' With `mcse`, a mean's MCSE is `sd(x) / sqrt(length(x))`, and that of a column of
-#' `TRUE` and `FALSE`, or 1 and 0, is [mcse_proportion()]. It is measured for every numeric column
-#' of `measured`, apart for every combination of its other columns. With `count`, nothing is
-#' measured: `target` is the number that is needed. A function `mcse(results, target)` in the
-#' study is used instead of the usual one, so give a helper another name.
+#' With `mcse`, a mean's MCSE is `sd(x) / sqrt(length(x))`, and that of a column
+#' of `TRUE` and `FALSE`, or 1 and 0, is [mcse_proportion()]. It is measured for
+#' every numeric column of `measured`, apart for every combination of its other
+#' columns. With `count`, nothing is measured: `target` is the number that is
+#' needed. A function `mcse(results, target)` in the study is used instead of
+#' the usual one, so give a helper another name.
 #'
 #' Stopping on the precision you measured has a small price: results that look
 #' precise by chance stop earlier. Take `first` large enough for a fair
@@ -138,14 +145,15 @@
 #' everything random in the dataset follows from it, whatever the size of the
 #' batches. So the same dataset always gives the same numbers, and can be made
 #' again on its own with [run_one()]. A program outside R, such as Stan, needs a
-#' seed of its own: draw it in the function, as in `seed <- sample.int(1e9, 1)`. Random numbers
-#' drawn inside [parallel::mclapply()] on several cores do not follow from the seed either.
-#' The analysis starts at a seed of its own, made from the dataset's and the method's name.
-#' The functions can also use `master_seed`.
+#' seed of its own: draw it in the function, as in `seed <- sample.int(1e9, 1)`.
+#' Random numbers drawn inside [parallel::mclapply()] on several cores do not
+#' follow from the seed either. The analysis starts at a seed of its own, made
+#' from the dataset's and the method's name. The functions can also use
+#' `master_seed`.
 #'
-#' @references Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation studies to
-#'   evaluate statistical methods. *Statistics in Medicine, 38*(11), 2074-2102.
-#'   \doi{10.1002/sim.8086}
+#' @references Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using
+#'   simulation studies to evaluate statistical methods. *Statistics in
+#'   Medicine, 38*(11), 2074-2102. \doi{10.1002/sim.8086}
 #' @name plans
 #' @family running
 NULL
@@ -162,7 +170,8 @@ NULL
 #' function is an error: make it in the study's R file, and give its name. Text
 #' that a CSV file cannot keep, such as "01", is an error too: use "a01".
 #'
-#' @param generate,analyse The study's functions that make one dataset and analyse it.
+#' @param generate,analyse The study's functions that make one dataset and
+#'   analyse it.
 #' @param ... The columns `arg_...` and `label_...`, each with one or more
 #'   values, such as `arg_n = c(50, 200)` for two rows.
 #' @param methods,target_type,target,first,batch,measured_together
@@ -236,7 +245,8 @@ write_plan <- function(plan, file) {
   plan[] <- lapply(plan, function(column) {
     if (is.numeric(column)) {
       missing <- is.na(column)
-      column <- vapply(column, format, "", digits = 15, scientific = FALSE) # 100000, not 1e+05
+      # 100000, not 1e+05
+      column <- vapply(column, format, "", digits = 15, scientific = FALSE)
       column[missing] <- NA
     }
     special <- grepl("[,\"\n]", column)
@@ -277,8 +287,8 @@ check_plain_columns <- function(columns) {
   }
 }
 
-## A CSV file does not say what is text: "01" is read as the number 1, and " a" as "a". A blank is
-## an argument that is not passed
+## A CSV file does not say what is text: "01" is read as the number 1, and " a"
+## as "a". A blank is an argument that is not passed
 check_text_kept <- function(given, saved) {
   for (name in grep("^arg_", names(given), value = TRUE)) {
     text <- given[[name]]
@@ -298,8 +308,8 @@ check_text_kept <- function(given, saved) {
   }
 }
 
-## The function, its arguments, how much to run, the labels. Without the columns that
-## are blank in every row and not always needed
+## The function, its arguments, how much to run, the labels. Without the columns
+## that are blank in every row and not always needed
 in_order <- function(plan) {
   names <- names(plan)
   labels <- startsWith(names, "label_")

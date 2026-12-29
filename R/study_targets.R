@@ -1,7 +1,8 @@
 #' Monte Carlo standard error of a proportion
 #'
 #' For a proportion, such as coverage, power or a type I error rate. A plan with
-#' `target_type` `mcse` uses it for every column of `TRUE` and `FALSE`, or 1 and 0; see [plans].
+#' `target_type` `mcse` uses it for every column of `TRUE` and `FALSE`, or 1 and
+#' 0; see [plans].
 #'
 #' The usual formula, `sqrt(p * (1 - p) / n)`, is 0 when all datasets agree. A
 #' study would then stop as if it knew the proportion exactly: with a true
@@ -35,13 +36,13 @@ mcse_proportion <- function(x) {
 
 #' How many datasets would reach a target?
 #'
-#' For the functions in a plan's `target_type`; see [plans]. An MCSE is a spread divided by the
-#' square root of the number of datasets, and the spread stays about the same. So half the MCSE
-#' takes four times the datasets.
+#' For the functions in a plan's `target_type`; see [plans]. An MCSE is a spread
+#' divided by the square root of the number of datasets, and the spread stays
+#' about the same. So half the MCSE takes four times the datasets.
 #'
-#' It is an estimate, because the spread is one too. That is why [run_plans()] measures again
-#' when the new datasets are back. A precision that shrinks in another way needs a calculation
-#' of its own.
+#' It is an estimate, because the spread is one too. That is why [run_plans()]
+#' measures again when the new datasets are back. A precision that shrinks in
+#' another way needs a calculation of its own.
 #'
 #' @param mcse_now The Monte Carlo standard error now. One number per quantity.
 #' @param mcse_target What it should be at most.
@@ -57,14 +58,18 @@ datasets_needed <- function(mcse_now, mcse_target, datasets_now) {
 }
 
 
-## ---- The targets that every study can use ------------------------------------------------
+## ---- The targets that every study can use -----------------------------------
 
-## A target of the plan's `target_type`. Each task carries its own: see target_of()
-##   starts_with(row)   how many datasets a task gets at first. `row`: its row of the plan
+## A target of the plan's `target_type`. Each task carries its own: see
+## target_of()
+##   starts_with(row)   how many datasets a task gets at first. `row`: its row
+##                      of the plan
 ##   first_round(row)   how many of these an estimate runs
-##   measured           FALSE: its datasets are enough, and nobody reads their results for it
-##   measure            how precise the results are: function(results, target, measured), with the
-##                      names of the columns in `measured`. Of a study's own: (results, target)
+##   measured           FALSE: its datasets are enough, and nobody reads their
+##                      results for it
+##   measure            how precise the results are: function(results, target,
+##                      measured), with the names of the columns in `measured`.
+##                      Of a study's own: (results, target)
 ##   own                TRUE: a function of the study
 new_target <- function(measure, own = FALSE) {
   first <- function(row) row$first
@@ -77,8 +82,8 @@ new_target <- function(measure, own = FALSE) {
   )
 }
 
-## `target_type` mcse: of the mean of every numeric column in `measured`, apart for each task
-## and each combination of the other columns, such as a method
+## `target_type` mcse: of the mean of every numeric column in `measured`, apart
+## for each task and each combination of the other columns, such as a method
 mcse_of_means <- function(results, target, measured) {
   number <- vapply(
     results[measured],

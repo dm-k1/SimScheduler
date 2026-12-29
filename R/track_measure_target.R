@@ -1,10 +1,11 @@
 ## =====================================================================
-##  How precise are the results of a group, and how many datasets do they need? Its target says so:
-##  here it gets the results, and its answer is checked
+##  How precise are the results of a group, and how many datasets do they need?
+##  Its target says so: here it gets the results, and its answer is checked
 ## =====================================================================
 
-## How precise a group is now: list(precision, target, needed). Only from what the study put in
-## `measured`, and what the plan says of a task: its name, method and arguments
+## How precise a group is now: list(precision, target, needed). Only from what
+## the study put in `measured`, and what the plan says of a task: its name,
+## method and arguments
 measure <- function(run, tasks) {
   chosen <- tasks[[1]]$target
   name <- tasks[[1]]$row$target_type
@@ -41,18 +42,21 @@ measure <- function(run, tasks) {
   })
 }
 
-## So a target function that draws random numbers (a bootstrap) gives the same answer every time
+## So a target function that draws random numbers (a bootstrap) gives the same
+## answer every time
 group_seed <- function(master_seed, study, group) {
   seeds_from("group", master_seed, study, group)
 }
 
 
-## ---- A target function gets only `measured` ----------------------------------------------
+## ---- A target function gets only `measured` ---------------------------------
 
-## R gives NULL for a column that is not there, and dplyr takes another object with that name.
-## The precision would then be wrong without anyone knowing, so both are an error here.
+## R gives NULL for a column that is not there, and dplyr takes another object
+## with that name. The precision would then be wrong without anyone knowing, so
+## both are an error here.
 
-## The results as a data frame of which a missing column is an error with $, [[ ]] and [ ]
+## The results as a data frame of which a missing column is an error with $, [[
+## ]] and [ ]
 only_measured <- function(results) {
   class(results) <- c("only_measured", class(results))
   results
@@ -88,8 +92,8 @@ stop_without_column <- function(x, columns) {
   }
 }
 
-## Runs `code`, which calls the target function `own`. An error says what to do when it may come
-## from a column of `left_out`
+## Runs `code`, which calls the target function `own`. An error says what to do
+## when it may come from a column of `left_out`
 with_only_measured <- function(own, left_out, code) {
   used <- intersect(names_used(own), left_out)
   elsewhere <- Filter(
@@ -140,8 +144,8 @@ words <- function(text) {
   sub("[.]+$", "", unlist(regmatches(text, gregexpr("[[:alnum:]_.]+", text))))
 }
 
-## The names of variables that a function of the study uses and does not make itself, also in
-## the study's other functions that it calls
+## The names of variables that a function of the study uses and does not make
+## itself, also in the study's other functions that it calls
 names_used <- function(fn) {
   home <- environment(fn)
   variables <- character()
@@ -162,11 +166,12 @@ names_used <- function(fn) {
 }
 
 
-## ---- What it needs -----------------------------------------------------------------------
+## ---- What it needs ----------------------------------------------------------
 
-## The function in `target_type` gives a row per quantity with its precision (such as an MCSE),
-## its target and the datasets it needs. Of these the one that is furthest from its target, with
-## the largest number that is needed by one that is not there.
+## The function in `target_type` gives a row per quantity with its precision
+## (such as an MCSE), its target and the datasets it needs. Of these the one
+## that is furthest from its target, with the largest number that is needed by
+## one that is not there.
 least_precise <- function(now, name) {
   numbers <- c("precision", "target", "needed")
   usable <- is.data.frame(now) &&

@@ -236,8 +236,8 @@ test_that("the data and the analysis each get their own arguments", {
 })
 
 test_that("datasets that were asked for early do not run when they are not needed", {
-  # per method 0.1, which is not enough; with both 0.05. The first method takes longest, but its
-  # early batch waits for the last one of the second method
+  # per method 0.1, which is not enough; with both 0.05. The first method takes
+  # longest, but its early batch waits for the last one of the second method
   code <- paste(
     sub("mean(x)", "{ Sys.sleep(0.02); mean(x) }", compare_code, fixed = TRUE),
     "pooled <- function(results, target) {

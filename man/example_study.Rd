@@ -16,13 +16,14 @@ The plan file, for \code{\link[=run_plans]{run_plans()}}. The study's functions 
 \description{
 Copies a small study to a folder, to run, read and change: how often does the
 95\% t interval of a mean contain the true mean, with normal and with skewed
-data? Each task runs until the coverage is known to an MCSE of 0.015. It takes
-about a second.
+data? Each task runs until the coverage is known to an MCSE of 0.015. It
+takes about a second.
 }
 \examples{
 plan <- example_study()
 read.csv(plan)
-cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")), sep = "\n")
+cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")),
+sep = "\n")
 }
 \seealso{
 Other running:

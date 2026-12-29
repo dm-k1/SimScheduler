@@ -2,96 +2,109 @@
 #'
 #' Runs the tasks of one or more plans on several workers. A task is a row of a
 #' plan, a batch some of its datasets, and a group the tasks that are measured
-#' together (most often one). With `methods` in the plan, every method is a task of
-#' its own, and those of a row are always measured together. When the last batch of a group is back, its
-#' precision is measured. If that is not enough, the datasets it still lacks
-#' join the queue, where the longest batch goes first. No group waits for another.
+#' together (most often one). With `methods` in the plan, every method is a task
+#' of its own, and those of a row are always measured together. When the last
+#' batch of a group is back, its precision is measured. If that is not enough,
+#' the datasets it still lacks join the queue, where the longest batch goes
+#' first. No group waits for another.
 #'
-#' When you change a target, the next run measures again from `first` datasets on. It uses the
-#' saved batches, so nothing runs twice.
+#' When you change a target, the next run measures again from `first` datasets
+#' on. It uses the saved batches, so nothing runs twice.
 #'
-#' Batches are saved in `batches/` in the project folder, in one file per task and method. That is
-#' at once, or within a minute or so when they are short and many. So a run that
-#' stopped goes on where it was when you call `run_plans()` again. Two runs cannot work on the
-#' same study at the same time: the second one stops with an error. `progress/`
-#' shows how far each task is, and a study whose tasks are all done gets its
-#' final table in `results/per_dataset/` and its results tables in `results/tables/`, and
-#' the versions of R and the packages in `results/versions/` (see [save_results()]).
+#' Batches are saved in `batches/` in the project folder, in one file per task
+#' and method. That is at once, or within a minute or so when they are short and
+#' many. So a run that stopped goes on where it was when you call `run_plans()`
+#' again. Two runs cannot work on the same study at the same time: the second
+#' one stops with an error. `progress/` shows how far each task is, and a study
+#' whose tasks are all done gets its final table in `results/per_dataset/` and
+#' its results tables in `results/tables/`, and the versions of R and the
+#' packages in `results/versions/` (see [save_results()]).
 #'
 #' @section Before the full run:
 #' `mode` says what kind of run it is. From quick to slow:
 #'
-#' * `"dry"`: does your own code work? A few datasets per task, with quick stand-ins (`replace`)
-#'   for the functions that take long, such as a fit with Stan. Everything around them is real.
-#' * `"smoke"`: do the real functions work too? The same without stand-ins. It also says what
-#'   the first round will cost, and which tasks are slowest.
-#' * `"estimate"`: how long will it take? Runs the first round of every task (`first` in the
-#'   plan, or one batch when the number of datasets is fixed), works out what is still needed,
-#'   and stops. Nothing is lost: the full run goes on from there. When the first round
-#'   is there already nothing runs, so you can also ask what is left of a run that stopped.
-#'   It also says how long the longest batches take. Start with a small `batch` in the plan if
-#'   you do not know that yet, and change it before the full run if needed. Then leave it as it
-#'   is: datasets come in whole batches, so another `batch` can give a few more or less of them.
-#' * `"full"`: until every group is precise enough. At the end it says which tasks were slowest.
+#' * `"dry"`: does your own code work? A few datasets per task, with quick
+#'   stand-ins (`replace`) for the functions that take long, such as a fit with
+#'   Stan. Everything around them is real.
+#' * `"smoke"`: do the real functions work too? The same without stand-ins. It
+#'   also says what the first round will cost, and which tasks are slowest.
+#' * `"estimate"`: how long will it take? Runs the first round of every task
+#'   (`first` in the plan, or one batch when the number of datasets is fixed),
+#'   works out what is still needed, and stops. Nothing is lost: the full run
+#'   goes on from there. When the first round is there already nothing runs, so
+#'   you can also ask what is left of a run that stopped. It also says how long
+#'   the longest batches take. Start with a small `batch` in the plan if you do
+#'   not know that yet, and change it before the full run if needed. Then leave
+#'   it as it is: datasets come in whole batches, so another `batch` can give a
+#'   few more or less of them.
+#' * `"full"`: until every group is precise enough. At the end it says which
+#'   tasks were slowest.
 #'
-#' `"dry"` and `"smoke"` work in a temporary folder, so nothing in your project changes. The
-#' numbers mean nothing. They check that the plan and its functions fit together, that no dataset
-#' fails, that the precision can be measured, that `summarise_study()` makes its tables, and
-#' that a dataset gives the same results when it is run again. The folder stays until you close
-#' R, and they say how to look at the tables in it. It is an error when a study has a problem;
-#' the other studies are tried first. You get a warning when a results table is empty or has
-#' `NaN` or `Inf`; with so few datasets that is not always a mistake.
+#' `"dry"` and `"smoke"` work in a temporary folder, so nothing in your project
+#' changes. The numbers mean nothing. They check that the plan and its functions
+#' fit together, that no dataset fails, that the precision can be measured, that
+#' `summarise_study()` makes its tables, and that a dataset gives the same
+#' results when it is run again. The folder stays until you close R, and they
+#' say how to look at the tables in it. It is an error when a study has a
+#' problem; the other studies are tried first. You get a warning when a results
+#' table is empty or has `NaN` or `Inf`; with so few datasets that is not always
+#' a mistake.
 #'
 #' @section When the code changes:
-#' Before anything runs, the code of each task, its arguments and the versions of
-#' the packages it uses are compared with those its saved batches were made
+#' Before anything runs, the code of each task, its arguments and the versions
+#' of the packages it uses are compared with those its saved batches were made
 #' with. If they differ the run stops, says what changed, and leaves the batches
 #' alone. What is compared, and what is not, is in the help of
 #' [cached::cached()].
 #'
-#' @param ... The studies: plan files (CSV), or names as in [run_one()]; see [plans]. Or
-#'   one plan as a data frame, with `study`.
+#' @param ... The studies: plan files (CSV), or names as in [run_one()]; see
+#'   [plans]. Or one plan as a data frame, with `study`.
 #' @param study For a plan that is a data frame: the study's R file,
 #'   `studies/<study>.R`. The plan is saved as `plan/<study>.csv` next to it,
 #'   over the one that is there, and that file is what runs.
-#' @param mode What kind of run: `"full"`, `"estimate"`, `"smoke"` or `"dry"`. See below.
-#' @param replace For `mode = "dry"`: a named list of stand-ins. `list(slow_fit = function(...) 1)`
-#'   replaces `slow_fit()` wherever the studies call it. This can be a function of the study or
-#'   one of a package, when it is called without `package::`. A stand-in must return what
-#'   the real one does, with the same columns. Give random numbers: with constant ones an MCSE
-#'   or an SD can be 0.
-#' @param datasets For `mode = "dry"` and `"smoke"`: datasets per task, at least 2. A spread needs
-#'   a few more than a mean.
+#' @param mode What kind of run: `"full"`, `"estimate"`, `"smoke"` or `"dry"`.
+#'   See below.
+#' @param replace For `mode = "dry"`: a named list of stand-ins.
+#'   `list(slow_fit = function(...) 1)` replaces `slow_fit()` wherever the
+#'   studies call it. This can be a function of the study or one of a package,
+#'   when it is called without `package::`. A stand-in must return what the real
+#'   one does, with the same columns. Give random numbers: with constant ones an
+#'   MCSE or an SD can be 0.
+#' @param datasets For `mode = "dry"` and `"smoke"`: datasets per task, at least
+#'   2. A spread needs a few more than a mean.
 #' @param seed The master seed, one whole number: every other seed is made from
 #'   it. Another one repeats the whole simulation with fresh random numbers.
 #' @param workers How many batches run at the same time, each in an R process of
-#'   its own. `0`: one by one in this process, for finding an error, and what `"dry"` and
-#'   `"smoke"` do if you do not give it.
+#'   its own. `0`: one by one in this process, for finding an error, and what
+#'   `"dry"` and `"smoke"` do if you do not give it.
 #' @param budget Core hours, over all runs so far. The run stops when what it
-#'   has spent and still expects is more; what is running is finished and saved. For
-#'   `"estimate"` only the first round counts. `"dry"` and `"smoke"` do not need it.
-#' @param cores_per_worker How many cores the code of one batch may use, such as 4 for a fit with
-#'   four chains. It is the option `mc.cores` while a batch runs, which brms, rstan, cmdstanr and
-#'   [parallel::mclapply()] use if the study gives them no number itself. Core hours are counted
-#'   with it. You get a warning when all workers together need more cores than there are (on a
+#'   has spent and still expects is more; what is running is finished and saved.
+#'   For `"estimate"` only the first round counts. `"dry"` and `"smoke"` do not
+#'   need it.
+#' @param cores_per_worker How many cores the code of one batch may use, such as
+#'   4 for a fit with four chains. It is the option `mc.cores` while a batch
+#'   runs, which brms, rstan, cmdstanr and [parallel::mclapply()] use if the
+#'   study gives them no number itself. Core hours are counted with it. You get
+#'   a warning when all workers together need more cores than there are (on a
 #'   cluster: than the job has).
 #' @param extra What the results also depend on and the code does not show, such
 #'   as a program's version.
 #' @param max_failed A task with more failed datasets than this is set aside.
 #'   Failed datasets do not count: others take their place.
-#' @param max_lost How often a batch may lose its worker (a crash) or take too long before its
-#'   group is set aside.
-#' @param max_minutes How long one batch may take, for a fit that never ends. Then it is stopped
-#'   and counts as lost. Take it much longer than a batch needs: a dataset that is only slow
-#'   should not be left out. Not used with `workers = 0`.
+#' @param max_lost How often a batch may lose its worker (a crash) or take too
+#'   long before its group is set aside.
+#' @param max_minutes How long one batch may take, for a fit that never ends.
+#'   Then it is stopped and counts as lost. Take it much longer than a batch
+#'   needs: a dataset that is only slow should not be left out. Not used with
+#'   `workers = 0`.
 #' @param retry_failed Run the datasets that failed in earlier runs again?
 #' @param log_folder Folder for what the workers print. `NULL`: not kept.
-#' @returns The progress table, invisibly: a row per task (and method) with its status, how
-#'   many datasets it was given, how many failed or gave a warning, how precise it is, the
-#'   median time of a dataset (`seconds_per_dataset`), and the core hours it took and still
-#'   needs (`core_hours_left`). Both are `NA` when none has run yet. After a dry run the times
-#'   say nothing, because of the stand-ins.
-#'   [read_batch()] has the errors and warnings themselves.
+#' @returns The progress table, invisibly: a row per task (and method) with its
+#'   status, how many datasets it was given, how many failed or gave a warning,
+#'   how precise it is, the median time of a dataset (`seconds_per_dataset`),
+#'   and the core hours it took and still needs (`core_hours_left`). Both are
+#'   `NA` when none has run yet. After a dry run the times say nothing, because
+#'   of the stand-ins. [read_batch()] has the errors and warnings themselves.
 #' @family running
 #' @export
 #' @examples

@@ -1,7 +1,7 @@
 ## =====================================================================
-##  Starts each manager of a run and passes its result on to the next. A manager does not call
-##  another one: initialise_run(), track_tasks(), create_batches(), save_batches(),
-##  report_progress() and finalise_study()
+##  Starts each manager of a run and passes its result on to the next. A manager
+##  does not call another one: initialise_run(), track_tasks(),
+##  create_batches(), save_batches(), report_progress() and finalise_study()
 ## =====================================================================
 
 ## `arguments`: those of run_plans(). Gives the progress table
@@ -27,9 +27,9 @@ run_managers <- function(plan_files, settings) {
   finalise_study(run, progress)
 }
 
-## The same for a small copy, where a problem is an outcome. A warning about so few datasets, or
-## about made-up numbers, says nothing. With the real functions it can take a while: then every
-## group says that it is done
+## The same for a small copy, where a problem is an outcome. A warning about so
+## few datasets, or about made-up numbers, says nothing. With the real functions
+## it can take a while: then every group says that it is done
 try_managers <- function(plan_file, settings) {
   quiet <- if (settings$mode == "dry") suppressMessages else identity
   outcome <- tryCatch(
@@ -38,7 +38,8 @@ try_managers <- function(plan_file, settings) {
   )
   lines <- outcome$problem %||% outcome$fine
   lines <- as_plain_text(unlist(strsplit(lines, "\n")))
-  study <- sub("[.]csv$", "", basename(plan_file)) # nolint: object_usage_linter. In the message.
+  # nolint next: object_usage_linter. In the message.
+  study <- sub("[.]csv$", "", basename(plan_file))
   # not cut into lines: summarise_plan("...") is there to be copied
   withr::with_options(
     list(cli.condition_width = Inf),
@@ -47,8 +48,9 @@ try_managers <- function(plan_file, settings) {
   outcome
 }
 
-## What is needed is calculated, what is back is saved, and what is saved may change what is
-## needed: until no worker has anything to do and everything is saved
+## What is needed is calculated, what is back is saved, and what is saved may
+## change what is needed: until no worker has anything to do and everything is
+## saved
 work <- function(run) {
   # as long as there are workers, so that they inherit it
   withr::local_envvar(settings_for_workers())

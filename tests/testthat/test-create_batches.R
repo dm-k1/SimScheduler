@@ -29,7 +29,8 @@ test_that("a batch has a number that is free, and both seeds of each dataset, fo
   )
 })
 
-## A run with one task in batches of one dataset, and two workers that give back what `back` says
+## A run with one task in batches of one dataset, and two workers that give back
+## what `back` says
 two_workers <- function(back) {
   run <- new.env()
   run$seed <- 0
@@ -85,7 +86,8 @@ test_that("a lost batch goes first, until it was lost too often", {
     given$gave_up,
     list(group = "g", reason = "a batch was lost 2 times, now: crash")
   )
-  # one of a group that is over does not run again, and what waits leaves the queue
+  # one of a group that is over does not run again, and what waits leaves the
+  # queue
   run$pool$next_back <- function() list(id = "f/batch_002", lost = "crash")
   suppressMessages(given <- create_batches(run, needs(NULL, over = TRUE)))
   expect_length(run$queue, 0)

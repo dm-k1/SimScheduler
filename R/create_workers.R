@@ -3,13 +3,16 @@
 ##  workers = 0 this process, for tests and for finding an error
 ##
 ##    size           how many batches can run at once
-##    start(batch)   starts a batch: list(id, work), `work` run_batch()'s arguments
+##    start(batch)   starts a batch: list(id, work), `work` run_batch()'s
+##                   arguments
 ##    next_back()    waits for a batch: list(id, result), or list(id, lost) with
-##                   the reason when its worker stopped. NULL: none was back within a minute
+##                   the reason when its worker stopped. NULL: none was back
+##                   within a minute
 ##    stop()         ends the workers
 ##
-##  A batch that takes longer than `max_minutes` is cancelled and comes back as lost. crew has a
-##  time limit of its own, but in version 1.3.3 that gives an error.
+##  A batch that takes longer than `max_minutes` is cancelled and comes back as
+##  lost. crew has a time limit of its own, but in version 1.3.3 that gives an
+##  error.
 ## =====================================================================
 start_workers <- function(
   workers,
@@ -38,8 +41,8 @@ start_workers <- function(
     options_local = crew::crew_options_local(log_directory = log_folder)
   )
   controller$start()
-  # the study's functions go along with each batch, as they were checked: nothing is
-  # read again. A worker loads this package itself, for run_batch()
+  # the study's functions go along with each batch, as they were checked:
+  # nothing is read again. A worker loads this package itself, for run_batch()
   attached <- rev(setdiff(.packages(), c("base", getOption("defaultPackages"))))
   folders <- .libPaths()
   started <- list() # when, of the batches that run
@@ -52,7 +55,8 @@ start_workers <- function(
       started[[batch$id]] <<- Sys.time()
       controller$push(
         command = {
-          .libPaths(folders) # again: a startup file such as .Rprofile can have changed them
+          # again: a startup file such as .Rprofile can have changed them
+          .libPaths(folders)
           with_cores(cores_per_worker, do.call(run_batch, work))
         },
         data = list(
@@ -99,15 +103,15 @@ start_workers <- function(
   )
 }
 
-## The number of cores that brms, rstan, cmdstanr and parallel::mclapply() use, when the study
-## gives them none itself
+## The number of cores that brms, rstan, cmdstanr and parallel::mclapply() use,
+## when the study gives them none itself
 with_cores <- function(cores, code) {
   withr::with_options(list(mc.cores = cores), code)
 }
 
-## Linear algebra on one thread: a thread per core in every worker overloads the machine. A value
-## set from outside is kept. And workers find packages where this process does, also after
-## .libPaths()
+## Linear algebra on one thread: a thread per core in every worker overloads the
+## machine. A value set from outside is kept. And workers find packages where
+## this process does, also after .libPaths()
 settings_for_workers <- function() {
   threads <- c(
     OPENBLAS_NUM_THREADS = "1",

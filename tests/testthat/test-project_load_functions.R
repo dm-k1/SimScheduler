@@ -45,7 +45,8 @@ test_that("a target function must take the results and the target", {
     open_study(local_study(plan, code)),
     "own\\(\\)` must take `\\(results, target\\)`"
   )
-  # a helper that is called mcse() is a mistake only when the plan has that target
+  # a helper that is called mcse() is a mistake only when the plan has that
+  # target
   helper <- paste(fake_code, "mcse <- function(x) sd(x) / sqrt(length(x))")
   expect_error(
     open_study(local_study(code = helper)),

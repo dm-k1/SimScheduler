@@ -17,14 +17,14 @@ datasets_needed(mcse_now, mcse_target, datasets_now)
 The total number of datasets, not the extra ones.
 }
 \description{
-For the functions in a plan's \code{target_type}; see \link{plans}. An MCSE is a spread divided by the
-square root of the number of datasets, and the spread stays about the same. So half the MCSE
-takes four times the datasets.
+For the functions in a plan's \code{target_type}; see \link{plans}. An MCSE is a spread
+divided by the square root of the number of datasets, and the spread stays
+about the same. So half the MCSE takes four times the datasets.
 }
 \details{
-It is an estimate, because the spread is one too. That is why \code{\link[=run_plans]{run_plans()}} measures again
-when the new datasets are back. A precision that shrinks in another way needs a calculation
-of its own.
+It is an estimate, because the spread is one too. That is why \code{\link[=run_plans]{run_plans()}}
+measures again when the new datasets are back. A precision that shrinks in
+another way needs a calculation of its own.
 }
 \examples{
 datasets_needed(0.10, 0.05, datasets_now = 50)

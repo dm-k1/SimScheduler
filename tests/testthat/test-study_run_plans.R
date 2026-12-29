@@ -81,7 +81,8 @@ test_that("the order in which batches come back, lost batches and stops change n
   whole <- local_study(results, code)
   quiet_run(whole)
 
-  # three batches at the same time, back in any order; some are lost, some runs stop
+  # three batches at the same time, back in any order; some are lost, some runs
+  # stop
   start <- start_workers
   local_mocked_bindings(
     start_workers = function(workers, ...) {
@@ -181,7 +182,8 @@ test_that("another master seed gives other numbers, in the study's own seeds too
   }
   expect_identical(values(7), values(7))
   own <- function(seed) digest::digest2int("a name", seed = seed)
-  expect_gt(max(abs(values(7) - values(8) - (own(7L) - own(8L)))), 0) # SimScheduler's differ
+  # SimScheduler's differ
+  expect_gt(max(abs(values(7) - values(8) - (own(7L) - own(8L)))), 0)
   expect_gt(abs(mean(values(7)) - mean(values(8))), 1000) # and the study's
 })
 
@@ -197,7 +199,8 @@ test_that("after a change of target, only what the new one needs is run", {
   plan <- local_study(with_target(0.1))
   asked <- quiet_run(plan, mode = "estimate")$asked_for
   write_fake_plan(project_of(plan), with_target(0.3))
-  expect_equal(suppressWarnings(nrow(read_results(plan))), 10) # not more than there is
+  # not more than there is
+  expect_equal(suppressWarnings(nrow(read_results(plan))), 10)
   expect_lt(quiet_run(plan)$asked_for, asked)
   expect_identical(read_results(plan), read_results(loose))
 

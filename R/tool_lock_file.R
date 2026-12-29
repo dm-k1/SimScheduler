@@ -1,16 +1,18 @@
 ## =====================================================================
-##  A lock on a file name: one process at a time has it. The lock is a file that says whose it is
+##  A lock on a file name: one process at a time has it. The lock is a file that
+##  says whose it is
 ##
-##  A process that is killed leaves the file behind. It does not count any more when its process is
-##  gone. Of another computer, such as another node of a cluster, that cannot be seen. So the owner
-##  also gives a sign of life every minute: the time of the file.
+##  A process that is killed leaves the file behind. It does not count any more
+##  when its process is gone. Of another computer, such as another node of a
+##  cluster, that cannot be seen. So the owner also gives a sign of life every
+##  minute: the time of the file.
 ## =====================================================================
 
 ## Without a sign of life for this long, a run on another computer is gone
 seconds_until_gone <- 600
 
-## `what`: what is locked, for the messages. An error when another process has the lock. Gives what
-## is in the file, to see later that the lock is still ours
+## `what`: what is locked, for the messages. An error when another process has
+## the lock. Gives what is in the file, to see later that the lock is still ours
 take_lock <- function(file, what) {
   stop_when_locked(file, what)
   now <- ps::ps_handle()
@@ -71,8 +73,8 @@ stop_when_locked <- function(file, what, wait = seconds_until_gone) {
   }
 }
 
-## Does the process still exist, and is it not this one? Numbers of processes are used again,
-## so it must also have started at the same time
+## Does the process still exist, and is it not this one? Numbers of processes
+## are used again, so it must also have started at the same time
 is_other_process <- function(lock) {
   number <- as.integer(lock$process)
   started <- tryCatch(seconds_of(ps::ps_handle(number)), error = function(e) {

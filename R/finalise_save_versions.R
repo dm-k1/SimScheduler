@@ -1,13 +1,15 @@
 ## =====================================================================
-##  The versions of R and the packages that a study started with, next to its results:
-##  <project>/results/versions/<study>.txt
+##  The versions of R and the packages that a study started with, next to its
+##  results: <project>/results/versions/<study>.txt
 ##
-##  They are those that cached() saved in the task.rds of each task, when it started: a study can be
-##  finished much later, with other versions. It is the session of the main process, so a package
-##  that only the workers load is not in it
+##  They are those that cached() saved in the task.rds of each task, when it
+##  started: a study can be finished much later, with other versions. It is the
+##  session of the main process, so a package that only the workers load is not
+##  in it
 ## =====================================================================
 
-## `tasks`: those of the study. Tasks that were added later can have started with other versions
+## `tasks`: those of the study. Tasks that were added later can have started
+## with other versions
 save_versions <- function(tasks, opened) {
   started <- lapply(tasks, function(task) {
     cached::cached_info("task", task$folder)
@@ -48,13 +50,15 @@ when_started <- function(started) {
   }
 }
 
-## R, the system and the packages, by name. `info`: from cached_info(). Its session has what was
-## loaded, and its versions what the code uses, also when that is loaded later
+## R, the system and the packages, by name. `info`: from cached_info(). Its
+## session has what was loaded, and its versions what the code uses, also when
+## that is loaded later
 versions_of <- function(info) {
   session <- info$session
   loaded <- c(session$otherPkgs, session$loadedOnly)
   later <- setdiff(names(info$versions), c(session$basePkgs, names(loaded)))
-  later <- strsplit(info$versions[later], " ") # the version, and sometimes a commit
+  # the version, and sometimes a commit
+  later <- strsplit(info$versions[later], " ")
   loaded <- Filter(function(one) !identical(one$Priority, "base"), loaded)
   versions <- c(
     vapply(
@@ -71,9 +75,9 @@ versions_of <- function(info) {
   )
 }
 
-## 7.3-66 as 7.3.66, like packageVersion(), so that the same version is always written the same.
-## With the commit when it was installed from GitHub or R-universe: a version in development often
-## keeps its number
+## 7.3-66 as 7.3.66, like packageVersion(), so that the same version is always
+## written the same. With the commit when it was installed from GitHub or
+## R-universe: a version in development often keeps its number
 version_in_words <- function(version, commit = NULL) {
   is_commit <- grepl("^[0-9a-f]{40}$", commit %||% "")
   paste0(
@@ -82,8 +86,8 @@ version_in_words <- function(version, commit = NULL) {
   )
 }
 
-## `versions`: per task what versions_of() gives. First what is the same for all tasks, then the
-## rest, with the tasks that have it
+## `versions`: per task what versions_of() gives. First what is the same for all
+## tasks, then the rest, with the tasks that have it
 versions_in_words <- function(versions) {
   packages <- setdiff(unlist(lapply(versions, names)), c("R", "system"))
   what <- c("R", "system", packages[order(tolower(packages))])

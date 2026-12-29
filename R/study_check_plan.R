@@ -6,8 +6,8 @@
 #' @inheritParams run_one
 #' @param seed The master seed the functions make their own seeds from.
 #' @returns A list with `plan`, a data frame with the name of each `task`;
-#'   `arguments`, per task what its function gets (with `methods`: per method, as
-#'   `<task>/<method>`); and `functions`, an
+#'   `arguments`, per task what its function gets (with `methods`: per method,
+#'   as `<task>/<method>`); and `functions`, an
 #'   environment with the study's functions.
 #' @family running
 #' @export

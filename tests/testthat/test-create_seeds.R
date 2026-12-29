@@ -18,7 +18,8 @@ test_that("a number gives the same seed as an integer and as a double", {
 })
 
 test_that("names that look alike do not share seeds", {
-  # these two had 42 and 222 repeated seeds with digest2int(); by chance there are 0 or 1
+  # these two had 42 and 222 repeated seeds with digest2int(); by chance there
+  # are 0 or 1
   repeats <- function(...) sum(duplicated(dataset_seeds(..., 1:20000)))
   expect_lt(repeats(20, "study", "task_n10"), 5)
   expect_lt(repeats(147, "study", "coverage_n100"), 5)

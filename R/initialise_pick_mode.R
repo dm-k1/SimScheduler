@@ -1,10 +1,11 @@
 ## =====================================================================
-##  Which plan does a mode of run_plans() run, how far, and what is checked at the end?
+##  Which plan does a mode of run_plans() run, how far, and what is checked at
+##  the end?
 ## =====================================================================
 
-## `small`: a copy of the plan with a few datasets per task, in a temporary folder. `checks`: names
-## of criteria in finalise_check_criteria.R. A full run and an estimate need none: they save what
-## is done
+## `small`: a copy of the plan with a few datasets per task, in a temporary
+## folder. `checks`: names of criteria in finalise_check_criteria.R. A full run
+## and an estimate need none: they save what is done
 modes <- list(
   full = list(small = FALSE, only_first_round = FALSE),
   estimate = list(small = FALSE, only_first_round = TRUE),
@@ -21,9 +22,9 @@ modes <- list(
   )
 )
 
-## Adds to the settings what their mode says, and `runs`: the plan files of each run. The studies of
-## a full run share their workers. Small ones run one by one, so a mistake in one of them does not
-## stop the others
+## Adds to the settings what their mode says, and `runs`: the plan files of each
+## run. The studies of a full run share their workers. Small ones run one by
+## one, so a mistake in one of them does not stop the others
 pick_mode <- function(settings) {
   settings <- c(settings, modes[[settings$mode]])
   study_file <- settings$study
@@ -97,7 +98,7 @@ check_study_file <- function(file) {
 }
 
 
-## ---- A small copy ------------------------------------------------------------------------
+## ---- A small copy -----------------------------------------------------------
 
 ## The study's file, for a plan that has no file of its own
 copy_study <- function(study_file, folder) {
@@ -107,8 +108,9 @@ copy_study <- function(study_file, folder) {
   copy
 }
 
-## The plan with a few datasets per task, and the study with the stand-ins at its end. The
-## working folder stays the same, so the study finds the files it sources.
+## The plan with a few datasets per task, and the study with the stand-ins at
+## its end. The working folder stays the same, so the study finds the files it
+## sources.
 copy_small <- function(plan_file, folder, replace, datasets) {
   read_plan(plan_file) # an error here names the real file
   plan <- read_columns(plan_file)
@@ -132,8 +134,9 @@ copy_small <- function(plan_file, folder, replace, datasets) {
   copy
 }
 
-## Called at the end of a study's file: puts the stand-ins among its functions, where they
-## come before those of a package. Only for functions that this study can call.
+## Called at the end of a study's file: puts the stand-ins among its functions,
+## where they come before those of a package. Only for functions that this study
+## can call.
 use_stand_ins <- function(file, functions = parent.frame()) {
   stand_ins <- readRDS(file)
   for (name in names(stand_ins)) {

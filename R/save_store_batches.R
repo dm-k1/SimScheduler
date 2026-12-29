@@ -1,5 +1,6 @@
 ## =====================================================================
-##  Adding batches to the file of a task. What is in it: see project_read_batches.R
+##  Adding batches to the file of a task. What is in it: see
+##  project_read_batches.R
 ## =====================================================================
 
 ## Adds batches, by their number, to those in the file

@@ -8,7 +8,8 @@ test_that("a study that is done says with which versions it started, and that st
   expect_false(file.exists(versions_file(plan)))
   quiet_run(plan)
   lines <- readLines(versions_file(plan))
-  # "R version 4.6.2 (2026-10-29)", or "R Under development (unstable) (2026-12-26 r91163)"
+  # "R version 4.6.2 (2026-10-29)", or "R Under development (unstable)
+  # (2026-12-26 r91163)"
   expect_true(
     sub("^R (version )?", "", R.version.string) %in% sub("^R +", "", lines)
   )
@@ -37,7 +38,8 @@ test_that("tasks that started with other versions are named", {
     "loadedOnly"
   }
   saved$session[[part]]$dplyr$Version <- "0.0.1"
-  saved$session[[part]]$dplyr$RemoteSha <- NULL # it has one when dplyr is not from CRAN
+  # it has one when dplyr is not from CRAN
+  saved$session[[part]]$dplyr$RemoteSha <- NULL
   saveRDS(saved, file)
   quiet_run(plan)
   lines <- readLines(versions_file(plan))

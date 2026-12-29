@@ -7,8 +7,9 @@ initialise_settings <- function(arguments) {
   pick_mode(complete_arguments(arguments))
 }
 
-## For each run: locks its studies, so that no other run changes them, and opens them. A small copy
-## is made first, so it also runs when the study itself is running. Gives the run
+## For each run: locks its studies, so that no other run changes them, and opens
+## them. A small copy is made first, so it also runs when the study itself is
+## running. Gives the run
 initialise_run <- function(plan_files, settings) {
   asked_for <- plan_files
   if (settings$small) {
@@ -31,8 +32,9 @@ initialise_run <- function(plan_files, settings) {
   run
 }
 
-## Everything about a run, in an environment that changes as it goes. Each part is changed by one
-## manager. track_tasks() adds the tasks and the status of their groups
+## Everything about a run, in an environment that changes as it goes. Each part
+## is changed by one manager. track_tasks() adds the tasks and the status of
+## their groups
 new_run <- function(plan_files, settings, locks) {
   run <- new.env()
   run$seed <- settings$seed
@@ -55,7 +57,8 @@ new_run <- function(plan_files, settings, locks) {
   run$new_batches <- list() # and the numbers of those batches
   run$over_budget <- FALSE
   run$to_save <- list() # batches waiting to be saved, by their task
-  run$saved <- list() # when those of a task were last saved, and how many seconds it took
+  # when those of a task were last saved, and how many seconds it took
+  run$saved <- list()
   run$reported <- Sys.time()
   run
 }

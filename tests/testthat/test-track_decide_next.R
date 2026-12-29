@@ -116,7 +116,8 @@ test_that("in an estimate, no method starts early", {
   expect_length(saved_files(plan), 4)
 })
 
-## A run of local_compare() in which every task has the datasets of its first round
+## A run of local_compare() in which every task has the datasets of its first
+## round
 first_round_back <- function(plan) {
   run <- new.env()
   run$settings <- list(max_failed = Inf, only_first_round = FALSE)

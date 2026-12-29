@@ -1,5 +1,6 @@
-## A project with one made-up study, in a folder that is gone when the test ends. A dataset is one
-## random number, so the MCSE is the SD of the numbers / sqrt(datasets).
+## A project with one made-up study, in a folder that is gone when the test
+## ends. A dataset is one random number, so the MCSE is the SD of the numbers /
+## sqrt(datasets).
 fake_code <- "
 draw <- function(n) rnorm(1, sd = n)
 number <- function(n) {
@@ -34,7 +35,8 @@ write_code <- function(folder, code, name = "fake") {
   writeLines(code, file.path(folder, "studies", paste0(name, ".R")))
 }
 
-## A plan needs only the columns a test is about; the functions are number() and as_it_is()
+## A plan needs only the columns a test is about; the functions are number() and
+## as_it_is()
 write_fake_plan <- function(folder, plan, name = "fake", complete = TRUE) {
   file <- file.path(folder, "plan", paste0(name, ".csv"))
   writeLines(plan, file)
@@ -76,7 +78,8 @@ saved_batches <- function(plan) {
 }
 saved_files <- function(plan) sort(names(saved_batches(plan)))
 
-## The content of every saved batch and other file, to see that nothing was touched
+## The content of every saved batch and other file, to see that nothing was
+## touched
 snapshot <- function(plan) {
   files <- list.files(
     file.path(project_of(plan), "batches"),
@@ -102,10 +105,12 @@ with_number <- function(code) {
   )
 }
 
-## A new file, to name inside code: a \ of a Windows path would begin an escape there
+## A new file, to name inside code: a \ of a Windows path would begin an escape
+## there
 file_for_code <- function() gsub("\\", "/", tempfile(), fixed = TRUE)
 
-## Two methods on the same made-up data. The second draws random numbers of its own
+## Two methods on the same made-up data. The second draws random numbers of its
+## own
 compare_code <- "
 compared <- list(
   mean = function(x) mean(x),

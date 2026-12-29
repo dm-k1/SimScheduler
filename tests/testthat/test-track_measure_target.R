@@ -55,7 +55,8 @@ test_that("the package measures the MCSE of every mean itself", {
   progress <- quiet_run(plan)
   results <- read_results(plan)
   sds <- tapply(results$value, results$which, sd)
-  expect_equal(progress$precision, max(sds) / sqrt(progress$asked_for)) # b's, and not the noise
+  # b's, and not the noise
+  expect_equal(progress$precision, max(sds) / sqrt(progress$asked_for))
   expect_lte(progress$precision, 0.5)
 })
 
@@ -78,8 +79,8 @@ test_that("tasks measured together are measured on all their rows and extended t
   expect_equal(progress$asked_for, c(14, 15)) # each 14, in whole batches
 })
 
-## The status of a run whose target function starts with this code. `spread` is in `other`, and
-## `limit` is both there and an object of the study
+## The status of a run whose target function starts with this code. `spread` is
+## in `other`, and `limit` is both there and an object of the study
 status_with <- function(code, before = "") {
   study <- paste0(
     "
@@ -122,7 +123,8 @@ test_that("a column that is not in `measured` is an error, however it is asked f
     )
   }
   expect_match(status_with("results$part"), "so not `part`") # a label
-  expect_match(status_with("results$valu"), "no column `valu`") # base R would give `value`
+  # base R would give `value`
+  expect_match(status_with("results$valu"), "no column `valu`")
 })
 
 test_that("another object with the name of such a column is not used instead", {

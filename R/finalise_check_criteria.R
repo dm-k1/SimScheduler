@@ -1,9 +1,10 @@
 ## =====================================================================
-##  Is the outcome what the mode of the run asks? initialise_pick_mode.R says what to check. It is
-##  about one study, that ran with a few datasets
+##  Is the outcome what the mode of the run asks? initialise_pick_mode.R says
+##  what to check. It is about one study, that ran with a few datasets
 ## =====================================================================
 
-## Gives what each check found (NULL: nothing), or an error with the first problem
+## Gives what each check found (NULL: nothing), or an error with the first
+## problem
 check_criteria <- function(run, progress) {
   sapply(
     run$settings$checks,
@@ -67,7 +68,8 @@ same_again <- function(run, progress) {
   }
 }
 
-## What the first round of the real plan takes, from the time each task took here
+## What the first round of the real plan takes, from the time each task took
+## here
 cost_known <- function(run, progress) {
   plan <- read_plan(run$asked_for)
   rounds <- vapply(
@@ -94,7 +96,7 @@ criteria <- list(
 )
 
 
-## ---- In words ----------------------------------------------------------------------------
+## ---- In words ---------------------------------------------------------------
 
 ## What the checks of one study say when there is no problem, in lines. `found`:
 ## from check_criteria()
@@ -113,12 +115,13 @@ checks_in_words <- function(run, found) {
   )
 }
 
-## After the last study: an error when one had a problem, and otherwise what to look at.
-## `outcomes`: per study what finalise_study() gave, or list(problem)
+## After the last study: an error when one had a problem, and otherwise what to
+## look at. `outcomes`: per study what finalise_study() gave, or list(problem)
 check_outcomes <- function(outcomes, settings) {
   problems <- !vapply(lapply(outcomes, `[[`, "problem"), is.null, NA)
   if (any(problems)) {
-    studies <- sub("[.]csv$", "", basename(unlist(settings$runs))) # nolint: object_usage_linter. In the message.
+    # nolint next: object_usage_linter. In the message.
+    studies <- sub("[.]csv$", "", basename(unlist(settings$runs)))
     cli::cli_abort(
       c(
         "The {settings$mode} run found a problem in {studies[problems]}.",
@@ -153,11 +156,11 @@ in_code <- function(path) {
 }
 
 
-## ---- What is odd in the results tables ---------------------------------------------------
+## ---- What is odd in the results tables --------------------------------------
 
 ## An empty table, or a number that is not one. An NA is not
-## odd: a study can leave a cell empty on purpose. `tables`: what summarise_study() returned, a
-## table or a list of them
+## odd: a study can leave a cell empty on purpose. `tables`: what
+## summarise_study() returned, a table or a list of them
 odd_in_tables <- function(tables) {
   names <- names(tables_in(tables))
   one <- !is.list(tables) || is.object(tables) || length(tables) == 0

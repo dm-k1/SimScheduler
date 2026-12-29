@@ -1,19 +1,21 @@
 ## =====================================================================
-##  The list of tasks: what each must have, has, failed and took. It decides nothing
+##  The list of tasks: what each must have, has, failed and took. It decides
+##  nothing
 ##
-##  A row of the plan with `methods` is a task per method, each with its own folder:
-##  <task>/<method>/. They have the same datasets, because a dataset's seed is made from the
-##  name of the row.
+##  A row of the plan with `methods` is a task per method, each with its own
+##  folder: <task>/<method>/. They have the same datasets, because a dataset's
+##  seed is made from the name of the row.
 ##
 ##  A task's datasets are numbered 1, 2, 3, ... It uses the first ones that
-##  succeed (with every method), as many as its target needs. So its results do not depend on the
-##  order of the batches, their size, or whether the run was interrupted.
+##  succeed (with every method), as many as its target needs. So its results do
+##  not depend on the order of the batches, their size, or whether the run was
+##  interrupted.
 ## =====================================================================
 
-## ---- The list ----------------------------------------------------------------------------
+## ---- The list ---------------------------------------------------------------
 
-## At the start: all tasks of the studies that were opened, in groups that are measured together,
-## and the status of each group
+## At the start: all tasks of the studies that were opened, in groups that are
+## measured together, and the status of each group
 list_tasks <- function(run) {
   run$tasks <- do.call(c, unname(lapply(run$studies, `[[`, "tasks")))
   if (anyDuplicated(names(run$tasks))) {
@@ -30,14 +32,15 @@ add_datasets <- function(run, id, datasets) {
 }
 
 
-## ---- A task's datasets -------------------------------------------------------------------
+## ---- A task's datasets ------------------------------------------------------
 
 failed_datasets <- function(task) {
   task$datasets$dataset[!is.na(task$datasets$error)]
 }
 
-## The datasets a task uses: the first that did not fail, as many as it must have. One that
-## failed with one method is not used for the others either. `tasks`: all of them
+## The datasets a task uses: the first that did not fail, as many as it must
+## have. One that failed with one method is not used for the others either.
+## `tasks`: all of them
 datasets_used <- function(task, tasks) {
   failed <- unique(unlist(lapply(tasks[task$same_datasets], failed_datasets)))
   utils::head(
@@ -51,10 +54,10 @@ datasets_missing <- function(task, tasks) {
 }
 
 
-## ---- A task's results --------------------------------------------------------------------
+## ---- A task's results -------------------------------------------------------
 
-## A task's results: the rows of its datasets, with its arguments and labels, its target and
-## its name
+## A task's results: the rows of its datasets, with its arguments and labels,
+## its target and its name
 results_of_task <- function(task, tasks, batches = read_batches(task$folder)) {
   results <- dplyr::bind_rows(unname(lapply(batches, `[[`, "results")))
   if (nrow(results) == 0) {

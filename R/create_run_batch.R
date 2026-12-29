@@ -2,12 +2,12 @@
 ##  Running the datasets of one batch
 ## =====================================================================
 
-## ---- Running datasets --------------------------------------------------------------------
+## ---- Running datasets -------------------------------------------------------
 
-## Several datasets of one task, one after the other: its functions once for each. A failing
-## one does not stop the others. This is all a worker does. It uses only what it is given,
-## also the seeds: of each dataset one for the data and one for the analysis. `taken`: see
-## taken_columns()
+## Several datasets of one task, one after the other: its functions once for
+## each. A failing one does not stop the others. This is all a worker does. It
+## uses only what it is given, also the seeds: of each dataset one for the data
+## and one for the analysis. `taken`: see taken_columns()
 run_batch <- function(
   fns,
   arguments,
@@ -16,7 +16,8 @@ run_batch <- function(
   analysis_seeds,
   taken
 ) {
-  # a warning gets its colours and lines when it is given, so condition_text() is too late for it
+  # a warning gets its colours and lines when it is given, so condition_text()
+  # is too late for it
   withr::local_options(cli.condition_width = Inf, cli.num_colors = 1L)
   finished <- Map(
     function(dataset, seed, analysis_seed) {
@@ -28,15 +29,16 @@ run_batch <- function(
   )
   results <- lapply(finished, `[[`, "results")
   list(
-    # results that do not fit in one table are saved as they are: measuring reports it
+    # results that do not fit in one table are saved as they are: measuring
+    # reports it
     results = tryCatch(dplyr::bind_rows(results), error = function(e) results),
     measured = unique(unlist(lapply(finished, `[[`, "measured"))),
     datasets = dplyr::bind_rows(lapply(finished, `[[`, "info"))
   )
 }
 
-## One dataset, with its time, its warnings and its error: list(results, measured, info), only
-## `info` when it failed
+## One dataset, with its time, its warnings and its error: list(results,
+## measured, info), only `info` when it failed
 try_dataset <- function(fns, arguments, dataset, seed, analysis_seed, taken) {
   started <- proc.time()[["elapsed"]]
   error <- NA_character_
@@ -80,9 +82,9 @@ try_dataset <- function(fns, arguments, dataset, seed, analysis_seed, taken) {
   one
 }
 
-## One dataset of one task, once, from start to finish. The seeds are all that differs
-## from calling the study's functions yourself: `seed` for the data, `analysis_seed` for the rest.
-## Gives list(data, returned).
+## One dataset of one task, once, from start to finish. The seeds are all that
+## differs from calling the study's functions yourself: `seed` for the data,
+## `analysis_seed` for the rest. Gives list(data, returned).
 run_dataset <- function(fns, arguments, dataset, seed, analysis_seed) {
   arguments$dataset <- dataset
   data <- from_seed(
@@ -100,10 +102,12 @@ run_dataset <- function(fns, arguments, dataset, seed, analysis_seed) {
   )
 }
 
-## With quote: data that are R code themselves, such as a call, are passed and not run
+## With quote: data that are R code themselves, such as a call, are passed and
+## not run
 call_with <- function(fn, arguments) do.call(fn, arguments, quote = TRUE)
 
-## What the function in `analyse` returned, as one table: `measured` with the columns of `other`
+## What the function in `analyse` returned, as one table: `measured` with the
+## columns of `other`
 results_in <- function(one, taken) {
   if (!is.list(one) || !is.data.frame(one[["measured"]])) {
     cli::cli_abort(

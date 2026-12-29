@@ -1,5 +1,6 @@
 ## =====================================================================
-##  The results of a study: every dataset that its tasks use, in one table and in its file
+##  The results of a study: every dataset that its tasks use, in one table and
+##  in its file
 ## =====================================================================
 
 ## Those of a study that is read, with a warning when its code has changed
@@ -30,8 +31,8 @@ results_of <- function(tasks) {
   dplyr::bind_rows(each)
 }
 
-## Per task the number of datasets that succeeded and gave no results, only where
-## there are any. `results`: those of each task
+## Per task the number of datasets that succeeded and gave no results, only
+## where there are any. `results`: those of each task
 without_rows <- function(tasks, results) {
   empty <- mapply(
     function(task, results) {
@@ -61,7 +62,8 @@ results_folder <- function(opened) dirname(dirname(opened$results_file))
 
 has_result_files <- function(opened) file.exists(opened$results_file)
 
-## Which tasks were measured together says nothing about a result, so it stays out of it
+## Which tasks were measured together says nothing about a result, so it stays
+## out of it
 write_results <- function(opened, results) {
   first <- c("task", "dataset", names(for_results(opened$tasks[[1]]$row)))
   results <- results[setdiff(

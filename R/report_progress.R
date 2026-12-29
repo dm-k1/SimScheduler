@@ -1,9 +1,11 @@
 ## =====================================================================
-##  How far is it? A manager: load_scheduler.R starts it during the run and at the end
+##  How far is it? A manager: load_scheduler.R starts it during the run and at
+##  the end
 ## =====================================================================
 
-## During the run: now and then a message, and a new progress table every few seconds. A table with
-## every task takes a while to write, and some batches take no time
+## During the run: now and then a message, and a new progress table every few
+## seconds. A table with every task takes a while to write, and some batches
+## take no time
 report_progress <- function(run) {
   if (difftime(Sys.time(), run$reported, units = "mins") > 10) {
     report(run)
@@ -31,7 +33,7 @@ report_end <- function(run) {
 }
 
 
-## ---- The messages ------------------------------------------------------------------------
+## ---- The messages -----------------------------------------------------------
 
 report <- function(run) {
   states <- vapply(run$status, `[[`, "", "state")
@@ -48,9 +50,9 @@ report <- function(run) {
   ))
 }
 
-## The datasets that are needed so far, those of them that are back, and those at
-## a worker. With `methods` a dataset counts once per method. A task that is set
-## aside needs nothing more
+## The datasets that are needed so far, those of them that are back, and those
+## at a worker. With `methods` a dataset counts once per method. A task that is
+## set aside needs nothing more
 count_datasets <- function(run) {
   tasks <- Filter(function(task) !is_aside(run, task), run$tasks)
   needed <- sum(vapply(tasks, `[[`, 1, "wanted"))
@@ -66,14 +68,15 @@ count_datasets <- function(run) {
   )
 }
 
-## After an estimate: what each study still needs, how long the batches take, and what the numbers
-## are worth
+## After an estimate: what each study still needs, how long the batches take,
+## and what the numbers are worth
 report_estimate <- function(run) {
   if (length(run$studies) > 1) {
     expected <- hours_expected(run)
     study <- vapply(run$tasks, `[[`, "", "study")
     for (name in unique(study)) {
-      words <- expected_in_words(run, expected[study == name]) # nolint: object_usage_linter. In the message.
+      # nolint next: object_usage_linter. In the message.
+      words <- expected_in_words(run, expected[study == name])
       cli::cli_inform(c(" " = "{name}: {words}"))
     }
   }
@@ -100,8 +103,8 @@ report_slowest <- function(run) {
   }
 }
 
-## The tasks that take longest per dataset, at most `most` of them: a line for each. Not those that
-## take less than a second
+## The tasks that take longest per dataset, at most `most` of them: a line for
+## each. Not those that take less than a second
 slowest_tasks <- function(run, most = 5) {
   each <- vapply(run$tasks, seconds_per_dataset, 1)
   each <- sort(each[which(each >= 1)], decreasing = TRUE)
@@ -113,7 +116,8 @@ slowest_tasks <- function(run, most = 5) {
   )
 }
 
-## The tasks that need more and have the longest batches, at most `most` of them: a line for each
+## The tasks that need more and have the longest batches, at most `most` of
+## them: a line for each
 longest_batches <- function(run, most = 5) {
   needs_more <- vapply(
     run$tasks,
@@ -136,7 +140,7 @@ longest_batches <- function(run, most = 5) {
 }
 
 
-## ---- The progress table ------------------------------------------------------------------
+## ---- The progress table -----------------------------------------------------
 
 progress_of <- function(run) {
   status <- run$status[vapply(run$tasks, `[[`, "", "group")]
@@ -193,7 +197,7 @@ write_progress <- function(run) {
 }
 
 
-## ---- What is still expected ----------------------------------------------------------------
+## ---- What is still expected -------------------------------------------------
 
 ## `expected`: the hours of some tasks, by their names, NA when none of its
 ## datasets is back

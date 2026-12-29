@@ -1,12 +1,13 @@
 ## =====================================================================
-##  What does each task still need? A manager: load_scheduler.R starts it, at the start of a run and
-##  each time something was saved
+##  What does each task still need? A manager: load_scheduler.R starts it, at
+##  the start of a run and each time something was saved
 ## =====================================================================
 
-## `saved`: the datasets that were saved just now, per task; NULL: the start of the run. `gave_up`: a
-## batch that was lost too often, list(group, reason).
-## A task has only what is saved. So when it has all of its round, that is in its file and can be
-## measured. Gives what must be calculated, and how long all of it takes: see what_is_needed()
+## `saved`: the datasets that were saved just now, per task; NULL: the start of
+## the run. `gave_up`: a batch that was lost too often, list(group, reason).
+## A task has only what is saved. So when it has all of its round, that is in
+## its file and can be measured. Gives what must be calculated, and how long all
+## of it takes: see what_is_needed()
 track_tasks <- function(run, saved = NULL, gave_up = NULL) {
   if (is.null(saved)) {
     list_tasks(run)
@@ -29,8 +30,10 @@ track_tasks <- function(run, saved = NULL, gave_up = NULL) {
 }
 
 ## list(tasks, hours). `tasks`: what each task of the changed groups needs now:
-##   datasets     the ones it lacks and that may run, also those that a worker already has
-##   this_round   those of the present round, when others were asked for early (or else NULL)
+##   datasets     the ones it lacks and that may run, also those that a worker
+##                already has
+##   this_round   those of the present round, when others were asked for early
+##                (or else NULL)
 ##   seconds      per dataset, NA while none is back
 ##   over         its group is done or set aside: nothing of it has to start
 ## `hours`: the core hours of the whole run, spent and still expected
@@ -69,8 +72,9 @@ track_stopped <- function(run) {
   }
 }
 
-## The tasks of a study that is read, each with the datasets of the round it has got to. That
-## follows from what is saved: the same decisions as in a run, and nothing is calculated
+## The tasks of a study that is read, each with the datasets of the round it has
+## got to. That follows from what is saved: the same decisions as in a run, and
+## nothing is calculated
 tasks_so_far <- function(opened) {
   run <- new.env()
   run$seed <- opened$seed
@@ -81,7 +85,8 @@ tasks_so_far <- function(opened) {
     suppressMessages(next_step(run, group))
     state <- run$status[[group]]$state
     if (startsWith(state, "set aside")) {
-      why <- sub("^set aside: ", "", state) # nolint: object_usage_linter. In the message.
+      # nolint next: object_usage_linter. In the message.
+      why <- sub("^set aside: ", "", state)
       cli::cli_warn(
         "{group}: its precision cannot be measured, so there may be more datasets than these. {why}"
       )

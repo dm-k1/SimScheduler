@@ -23,39 +23,43 @@ run_plans(
 )
 }
 \arguments{
-\item{...}{The studies: plan files (CSV), or names as in \code{\link[=run_one]{run_one()}}; see \link{plans}. Or
-one plan as a data frame, with \code{study}.}
+\item{...}{The studies: plan files (CSV), or names as in \code{\link[=run_one]{run_one()}}; see
+\link{plans}. Or one plan as a data frame, with \code{study}.}
 
 \item{study}{For a plan that is a data frame: the study's R file,
 \verb{studies/<study>.R}. The plan is saved as \verb{plan/<study>.csv} next to it,
 over the one that is there, and that file is what runs.}
 
-\item{mode}{What kind of run: \code{"full"}, \code{"estimate"}, \code{"smoke"} or \code{"dry"}. See below.}
+\item{mode}{What kind of run: \code{"full"}, \code{"estimate"}, \code{"smoke"} or \code{"dry"}.
+See below.}
 
-\item{replace}{For \code{mode = "dry"}: a named list of stand-ins. \code{list(slow_fit = function(...) 1)}
-replaces \code{slow_fit()} wherever the studies call it. This can be a function of the study or
-one of a package, when it is called without \verb{package::}. A stand-in must return what
-the real one does, with the same columns. Give random numbers: with constant ones an MCSE
-or an SD can be 0.}
+\item{replace}{For \code{mode = "dry"}: a named list of stand-ins.
+\code{list(slow_fit = function(...) 1)} replaces \code{slow_fit()} wherever the
+studies call it. This can be a function of the study or one of a package,
+when it is called without \verb{package::}. A stand-in must return what the real
+one does, with the same columns. Give random numbers: with constant ones an
+MCSE or an SD can be 0.}
 
-\item{datasets}{For \code{mode = "dry"} and \code{"smoke"}: datasets per task, at least 2. A spread needs
-a few more than a mean.}
+\item{datasets}{For \code{mode = "dry"} and \code{"smoke"}: datasets per task, at least
+2. A spread needs a few more than a mean.}
 
 \item{seed}{The master seed, one whole number: every other seed is made from
 it. Another one repeats the whole simulation with fresh random numbers.}
 
 \item{workers}{How many batches run at the same time, each in an R process of
-its own. \code{0}: one by one in this process, for finding an error, and what \code{"dry"} and
-\code{"smoke"} do if you do not give it.}
+its own. \code{0}: one by one in this process, for finding an error, and what
+\code{"dry"} and \code{"smoke"} do if you do not give it.}
 
 \item{budget}{Core hours, over all runs so far. The run stops when what it
-has spent and still expects is more; what is running is finished and saved. For
-\code{"estimate"} only the first round counts. \code{"dry"} and \code{"smoke"} do not need it.}
+has spent and still expects is more; what is running is finished and saved.
+For \code{"estimate"} only the first round counts. \code{"dry"} and \code{"smoke"} do not
+need it.}
 
-\item{cores_per_worker}{How many cores the code of one batch may use, such as 4 for a fit with
-four chains. It is the option \code{mc.cores} while a batch runs, which brms, rstan, cmdstanr and
-\code{\link[parallel:mclapply]{parallel::mclapply()}} use if the study gives them no number itself. Core hours are counted
-with it. You get a warning when all workers together need more cores than there are (on a
+\item{cores_per_worker}{How many cores the code of one batch may use, such as
+4 for a fit with four chains. It is the option \code{mc.cores} while a batch
+runs, which brms, rstan, cmdstanr and \code{\link[parallel:mclapply]{parallel::mclapply()}} use if the
+study gives them no number itself. Core hours are counted with it. You get
+a warning when all workers together need more cores than there are (on a
 cluster: than the job has).}
 
 \item{extra}{What the results also depend on and the code does not show, such
@@ -64,76 +68,85 @@ as a program's version.}
 \item{max_failed}{A task with more failed datasets than this is set aside.
 Failed datasets do not count: others take their place.}
 
-\item{max_lost}{How often a batch may lose its worker (a crash) or take too long before its
-group is set aside.}
+\item{max_lost}{How often a batch may lose its worker (a crash) or take too
+long before its group is set aside.}
 
-\item{max_minutes}{How long one batch may take, for a fit that never ends. Then it is stopped
-and counts as lost. Take it much longer than a batch needs: a dataset that is only slow
-should not be left out. Not used with \code{workers = 0}.}
+\item{max_minutes}{How long one batch may take, for a fit that never ends.
+Then it is stopped and counts as lost. Take it much longer than a batch
+needs: a dataset that is only slow should not be left out. Not used with
+\code{workers = 0}.}
 
 \item{retry_failed}{Run the datasets that failed in earlier runs again?}
 
 \item{log_folder}{Folder for what the workers print. \code{NULL}: not kept.}
 }
 \value{
-The progress table, invisibly: a row per task (and method) with its status, how
-many datasets it was given, how many failed or gave a warning, how precise it is, the
-median time of a dataset (\code{seconds_per_dataset}), and the core hours it took and still
-needs (\code{core_hours_left}). Both are \code{NA} when none has run yet. After a dry run the times
-say nothing, because of the stand-ins.
-\code{\link[=read_batch]{read_batch()}} has the errors and warnings themselves.
+The progress table, invisibly: a row per task (and method) with its
+status, how many datasets it was given, how many failed or gave a warning,
+how precise it is, the median time of a dataset (\code{seconds_per_dataset}),
+and the core hours it took and still needs (\code{core_hours_left}). Both are
+\code{NA} when none has run yet. After a dry run the times say nothing, because
+of the stand-ins. \code{\link[=read_batch]{read_batch()}} has the errors and warnings themselves.
 }
 \description{
 Runs the tasks of one or more plans on several workers. A task is a row of a
 plan, a batch some of its datasets, and a group the tasks that are measured
-together (most often one). With \code{methods} in the plan, every method is a task of
-its own, and those of a row are always measured together. When the last batch of a group is back, its
-precision is measured. If that is not enough, the datasets it still lacks
-join the queue, where the longest batch goes first. No group waits for another.
+together (most often one). With \code{methods} in the plan, every method is a task
+of its own, and those of a row are always measured together. When the last
+batch of a group is back, its precision is measured. If that is not enough,
+the datasets it still lacks join the queue, where the longest batch goes
+first. No group waits for another.
 }
 \details{
-When you change a target, the next run measures again from \code{first} datasets on. It uses the
-saved batches, so nothing runs twice.
+When you change a target, the next run measures again from \code{first} datasets
+on. It uses the saved batches, so nothing runs twice.
 
-Batches are saved in \verb{batches/} in the project folder, in one file per task and method. That is
-at once, or within a minute or so when they are short and many. So a run that
-stopped goes on where it was when you call \code{run_plans()} again. Two runs cannot work on the
-same study at the same time: the second one stops with an error. \verb{progress/}
-shows how far each task is, and a study whose tasks are all done gets its
-final table in \verb{results/per_dataset/} and its results tables in \verb{results/tables/}, and
-the versions of R and the packages in \verb{results/versions/} (see \code{\link[=save_results]{save_results()}}).
+Batches are saved in \verb{batches/} in the project folder, in one file per task
+and method. That is at once, or within a minute or so when they are short and
+many. So a run that stopped goes on where it was when you call \code{run_plans()}
+again. Two runs cannot work on the same study at the same time: the second
+one stops with an error. \verb{progress/} shows how far each task is, and a study
+whose tasks are all done gets its final table in \verb{results/per_dataset/} and
+its results tables in \verb{results/tables/}, and the versions of R and the
+packages in \verb{results/versions/} (see \code{\link[=save_results]{save_results()}}).
 }
 \section{Before the full run}{
 
 \code{mode} says what kind of run it is. From quick to slow:
 \itemize{
-\item \code{"dry"}: does your own code work? A few datasets per task, with quick stand-ins (\code{replace})
-for the functions that take long, such as a fit with Stan. Everything around them is real.
-\item \code{"smoke"}: do the real functions work too? The same without stand-ins. It also says what
-the first round will cost, and which tasks are slowest.
-\item \code{"estimate"}: how long will it take? Runs the first round of every task (\code{first} in the
-plan, or one batch when the number of datasets is fixed), works out what is still needed,
-and stops. Nothing is lost: the full run goes on from there. When the first round
-is there already nothing runs, so you can also ask what is left of a run that stopped.
-It also says how long the longest batches take. Start with a small \code{batch} in the plan if
-you do not know that yet, and change it before the full run if needed. Then leave it as it
-is: datasets come in whole batches, so another \code{batch} can give a few more or less of them.
-\item \code{"full"}: until every group is precise enough. At the end it says which tasks were slowest.
+\item \code{"dry"}: does your own code work? A few datasets per task, with quick
+stand-ins (\code{replace}) for the functions that take long, such as a fit with
+Stan. Everything around them is real.
+\item \code{"smoke"}: do the real functions work too? The same without stand-ins. It
+also says what the first round will cost, and which tasks are slowest.
+\item \code{"estimate"}: how long will it take? Runs the first round of every task
+(\code{first} in the plan, or one batch when the number of datasets is fixed),
+works out what is still needed, and stops. Nothing is lost: the full run
+goes on from there. When the first round is there already nothing runs, so
+you can also ask what is left of a run that stopped. It also says how long
+the longest batches take. Start with a small \code{batch} in the plan if you do
+not know that yet, and change it before the full run if needed. Then leave
+it as it is: datasets come in whole batches, so another \code{batch} can give a
+few more or less of them.
+\item \code{"full"}: until every group is precise enough. At the end it says which
+tasks were slowest.
 }
 
-\code{"dry"} and \code{"smoke"} work in a temporary folder, so nothing in your project changes. The
-numbers mean nothing. They check that the plan and its functions fit together, that no dataset
-fails, that the precision can be measured, that \code{summarise_study()} makes its tables, and
-that a dataset gives the same results when it is run again. The folder stays until you close
-R, and they say how to look at the tables in it. It is an error when a study has a problem;
-the other studies are tried first. You get a warning when a results table is empty or has
-\code{NaN} or \code{Inf}; with so few datasets that is not always a mistake.
+\code{"dry"} and \code{"smoke"} work in a temporary folder, so nothing in your project
+changes. The numbers mean nothing. They check that the plan and its functions
+fit together, that no dataset fails, that the precision can be measured, that
+\code{summarise_study()} makes its tables, and that a dataset gives the same
+results when it is run again. The folder stays until you close R, and they
+say how to look at the tables in it. It is an error when a study has a
+problem; the other studies are tried first. You get a warning when a results
+table is empty or has \code{NaN} or \code{Inf}; with so few datasets that is not always
+a mistake.
 }
 
 \section{When the code changes}{
 
-Before anything runs, the code of each task, its arguments and the versions of
-the packages it uses are compared with those its saved batches were made
+Before anything runs, the code of each task, its arguments and the versions
+of the packages it uses are compared with those its saved batches were made
 with. If they differ the run stops, says what changed, and leaves the batches
 alone. What is compared, and what is not, is in the help of
 \code{\link[cached:cached]{cached::cached()}}.

@@ -5,7 +5,8 @@
 #'
 #' @param study The study's name, when the working folder is its project or the
 #'   folder around it, or else its plan file.
-#' @param task,dataset Which one: one task and one number, as in the columns of the results.
+#' @param task,dataset Which one: one task and one number, as in the columns of
+#'   the results.
 #' @param method For a plan with `methods`: one of them. `NULL`: all.
 #' @returns A list with `data`, what the function in `generate` made, and
 #'   `results`, its `measured` and `other` in one table.
@@ -48,15 +49,17 @@ run_one <- function(study, task, dataset, method = NULL) {
 #' @param method For a plan with `methods`: which of them.
 #' @returns A list with `results`, `measured` (which of its columns were in
 #'   `measured`), and `datasets`: per dataset its
-#'   seed, seconds, error (`NA`: it succeeded) and warnings (`NA`: none). `read_batch()` also gives the
-#'   `master_seed` and `seeds_made_with`, how seeds were made from it.
+#'   seed, seconds, error (`NA`: it succeeded) and warnings (`NA`: none).
+#'   `read_batch()` also gives the `master_seed` and `seeds_made_with`, how
+#'   seeds were made from it.
 #' @family results
 #' @export
 #' @examples
 #' plan <- example_study()
 #' run_plans(plan, workers = 0, budget = 1)
 #' batch <- read_batch(plan, "sample_of_skewed_n10", 1)
-#' identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10", 1)$results)
+#' identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10",
+#' 1)$results)
 read_batch <- function(study, task, number, method = NULL) {
   opened <- open_study(plan_file_of(study))
   batches <- read_batches(find_one_task(opened, task, method)$folder)
@@ -90,7 +93,8 @@ rerun_batch <- function(study, task, number, method = NULL) {
 }
 
 
-## Another number, such as 7.5, would silently give a dataset with the wrong number
+## Another number, such as 7.5, would silently give a dataset with the wrong
+## number
 check_dataset <- function(dataset) {
   if (!rlang::is_integerish(dataset, n = 1, finite = TRUE) || dataset < 1) {
     cli::cli_abort(
@@ -101,9 +105,10 @@ check_dataset <- function(dataset) {
 }
 
 
-## ---- Finding a task ----------------------------------------------------------------------
+## ---- Finding a task ---------------------------------------------------------
 
-## The tasks of a row of the plan: one, or one per method. `method`: only that one
+## The tasks of a row of the plan: one, or one per method. `method`: only that
+## one
 find_tasks <- function(opened, task, method = NULL) {
   if (length(task) != 1) {
     cli::cli_abort(
@@ -134,7 +139,8 @@ find_tasks <- function(opened, task, method = NULL) {
   found
 }
 
-## The same, but one task: an error when the row has several and `method` does not say which
+## The same, but one task: an error when the row has several and `method` does
+## not say which
 find_one_task <- function(opened, task, method) {
   tasks <- find_tasks(opened, task, method)
   if (length(tasks) > 1) {

@@ -2,8 +2,9 @@
 ##  What came out? A manager: load_scheduler.R starts it at the end of the run
 ## =====================================================================
 
-## Every study of which all tasks are done gets its results, its tables and its versions. Then the checks of the
-## mode. Gives list(progress, found, replaced, fine)
+## Every study of which all tasks are done gets its results, its tables and its
+## versions. Then the checks of the mode. Gives list(progress, found, replaced,
+## fine)
 finalise_study <- function(run, progress) {
   for (opened in run$studies) {
     if (all(progress$status[progress$study == opened$name] == "done")) {
@@ -39,10 +40,11 @@ finalise_study <- function(run, progress) {
   )
 }
 
-## The results are safe before the tables are made, so a mistake in summarise_study() is only a
-## warning
+## The results are safe before the tables are made, so a mistake in
+## summarise_study() is only a warning
 save_finished <- function(opened, results) {
-  file <- write_results(opened, results) # nolint: object_usage_linter. In the message.
+  # nolint next: object_usage_linter. In the message.
+  file <- write_results(opened, results)
   cli::cli_inform("{opened$name}: all results in {.file {file}}")
   if (!has_summary(opened)) {
     return(invisible())

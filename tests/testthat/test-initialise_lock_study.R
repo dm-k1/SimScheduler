@@ -1,5 +1,5 @@
-## A lock as another run would have made it, by default one that is still there: the process
-## that started this one
+## A lock as another run would have made it, by default one that is still there:
+## the process that started this one
 lock_of <- function(plan, computer = Sys.info()[["nodename"]], started = NULL) {
   process <- ps::ps_handle(ps::ps_ppid())
   lock <- data.frame(

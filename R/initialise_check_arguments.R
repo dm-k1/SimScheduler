@@ -2,8 +2,8 @@
 ##  The arguments of run_plans(): a wrong one is an error before anything runs
 ## =====================================================================
 
-## `arguments`: those of run_plans(), NULL when `workers` or `budget` was not given. Gives them
-## complete
+## `arguments`: those of run_plans(), NULL when `workers` or `budget` was not
+## given. Gives them complete
 complete_arguments <- function(arguments) {
   check_no_names(arguments$plans)
   with(arguments, check_mode(mode, replace, if (datasets_given) datasets))
@@ -55,7 +55,8 @@ check_settings <- function(settings) {
   }
 }
 
-## More processes than cores make each other slow. It is only a warning: the number may be meant
+## More processes than cores make each other slow. It is only a warning: the
+## number may be meant
 warn_about_cores <- function(workers, cores_per_worker, cores = cores_here()) {
   workers <- max(1, workers) # 0: this process
   asked <- workers * cores_per_worker
@@ -73,8 +74,9 @@ warn_about_cores <- function(workers, cores_per_worker, cores = cores_here()) {
   )
 }
 
-## The cores this process may use: on a cluster those of the job. The option mc.cores counts for
-## parallelly too, but that is how many a function should use, and not how many there are
+## The cores this process may use: on a cluster those of the job. The option
+## mc.cores counts for parallelly too, but that is how many a function should
+## use, and not how many there are
 cores_here <- function() {
   ways <- eval(
     formals(parallelly::availableCores)$methods,
@@ -83,8 +85,8 @@ cores_here <- function() {
   unname(parallelly::availableCores(methods = setdiff(ways, "mc.cores")))
 }
 
-## `replace` and `datasets` are refused where they would do nothing. `datasets`: NULL when it was
-## not given
+## `replace` and `datasets` are refused where they would do nothing. `datasets`:
+## NULL when it was not given
 check_mode <- function(mode, replace, datasets) {
   modes <- c("full", "estimate", "smoke", "dry")
   if (!is.character(mode) || length(mode) != 1 || !mode %in% modes) {

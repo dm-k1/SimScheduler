@@ -1,7 +1,7 @@
 ## =====================================================================
-##  How much time a run has taken and still needs, in core hours and on the clock. In every mode:
-##  the budget needs it, the queue, the messages and the progress table. Only the numbers:
-##  report_progress.R puts them in words
+##  How much time a run has taken and still needs, in core hours and on the
+##  clock. In every mode: the budget needs it, the queue, the messages and the
+##  progress table. Only the numbers: report_progress.R puts them in words
 ## =====================================================================
 
 hours_spent <- function(run) {
@@ -11,8 +11,9 @@ hours_spent <- function(run) {
   )
 }
 
-## Per task: the datasets it lacks, times its median seconds per dataset. NA while
-## none is back, 0 for a task that is set aside. `lacks`: which datasets a task lacks
+## Per task: the datasets it lacks, times its median seconds per dataset. NA
+## while none is back, 0 for a task that is set aside. `lacks`: which datasets a
+## task lacks
 hours_expected <- function(
   run,
   ids = names(run$tasks),

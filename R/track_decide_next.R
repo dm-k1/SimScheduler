@@ -1,12 +1,12 @@
 ## =====================================================================
-##  What a group of tasks does next: it is done, it is set aside, or it needs more datasets.
-##  With the setting `only_first_round` it stops after that round
+##  What a group of tasks does next: it is done, it is set aside, or it needs
+##  more datasets. With the setting `only_first_round` it stops after that round
 ## =====================================================================
 
-## What a group does now. It leaves the group's state, and in `wanted` how many datasets each
-## task must have.
-## Its datasets come in rounds. When every task has those of the round, the group is measured,
-## and it is done or the next round begins.
+## What a group does now. It leaves the group's state, and in `wanted` how many
+## datasets each task must have.
+## Its datasets come in rounds. When every task has those of the round, the
+## group is measured, and it is done or the next round begins.
 next_step <- function(run, group) {
   ids <- run$groups[[group]]
   too_many <- failed_too_often(run$tasks[ids], run$settings$max_failed)
@@ -52,8 +52,8 @@ round_is_back <- function(task, tasks) {
   length(datasets_missing(task, tasks)) == 0
 }
 
-## Something of this round is still to come. With `only_first_round` nothing starts early, and what
-## is not in the first round never comes
+## Something of this round is still to come. With `only_first_round` nothing
+## starts early, and what is not in the first round never comes
 wait_for_round <- function(run, group, tasks, back) {
   if (!run$settings$only_first_round) {
     return(start_early(run, group, tasks, back))
@@ -64,8 +64,8 @@ wait_for_round <- function(run, group, tasks, back) {
   }
 }
 
-## The next round of every task. What a method asked for early does not count: only what is saved
-## decides how many datasets there are
+## The next round of every task. What a method asked for early does not count:
+## only what is saved decides how many datasets there are
 begin_round <- function(run, group, tasks, needed) {
   for (id in run$groups[[group]]) {
     round <- in_batches(tasks[[id]], needed)
@@ -75,10 +75,10 @@ begin_round <- function(run, group, tasks, needed) {
   run$status[[group]]$measured_early <- NULL
 }
 
-## With `methods`: some have the datasets of this round, others not yet. When one of those is
-## not precise enough, all methods need more, so these can run now. The least
-## precise method decides in the end, so this changes when a dataset runs and not how many
-## there are.
+## With `methods`: some have the datasets of this round, others not yet. When
+## one of those is not precise enough, all methods need more, so these can run
+## now. The least precise method decides in the end, so this changes when a
+## dataset runs and not how many there are.
 start_early <- function(run, group, tasks, back) {
   if (is.na(tasks[[1]]$row$methods) || !tasks[[1]]$target$measured) {
     return(invisible())
@@ -109,7 +109,8 @@ in_this_round <- function(task) {
   task
 }
 
-## Every task of the group may already run what one method needs, and never less than before
+## Every task of the group may already run what one method needs, and never less
+## than before
 ask_early <- function(run, group, tasks, needed) {
   for (id in run$groups[[group]]) {
     run$tasks[[id]]$wanted <- max(
@@ -119,7 +120,8 @@ ask_early <- function(run, group, tasks, needed) {
   }
 }
 
-## `needed` datasets in whole batches, and at least one batch more than there are
+## `needed` datasets in whole batches, and at least one batch more than there
+## are
 in_batches <- function(task, needed) {
   lacking <- needed - task$wanted
   task$wanted + task$batch * max(1, ceiling(lacking / task$batch))
@@ -150,7 +152,8 @@ finish <- function(run, group) {
   cli::cli_inform("{group}: done, {datasets} dataset{?s}{with_warning}")
 }
 
-## With the first line of the first error, so it is clear at once what to look at
+## With the first line of the first error, so it is clear at once what to look
+## at
 too_many_failed <- function(tasks, max_failed) {
   errors <- unlist(lapply(tasks, function(task) {
     stats::na.omit(task$datasets$error)
@@ -174,8 +177,9 @@ is_aside <- function(run, task) {
   startsWith(run$status[[task$group]]$state, "set aside")
 }
 
-## The datasets a task lacks and that may run. With `only_first_round` those of its first round
-## (with a fixed number of datasets: one batch), however many it must have
+## The datasets a task lacks and that may run. With `only_first_round` those of
+## its first round (with a fixed number of datasets: one batch), however many it
+## must have
 to_run_now <- function(task, run) {
   if (run$settings$only_first_round) {
     task$wanted <- min(task$wanted, task$target$first_round(task$row))

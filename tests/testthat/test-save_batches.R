@@ -82,7 +82,8 @@ test_that("only what is in the file counts, for every task, and so is measured",
     }
     original(run, tasks)
   })
-  # results of the second task wait while the slow last batch of the first one runs
+  # results of the second task wait while the slow last batch of the first one
+  # runs
   plan <- "arg_n,target_type,first,batch,target\n1,mcse,5,1,100\n2,mcse,60,1,100"
   quiet_run(
     local_study(plan, with_number("if (n == 1) Sys.sleep(0.15)")),

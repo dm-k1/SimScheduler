@@ -20,7 +20,8 @@ create_plan(
 write_plan(plan, file)
 }
 \arguments{
-\item{generate, analyse}{The study's functions that make one dataset and analyse it.}
+\item{generate, analyse}{The study's functions that make one dataset and
+analyse it.}
 
 \item{...}{The columns \code{arg_...} and \code{label_...}, each with one or more
 values, such as \code{arg_n = c(50, 200)} for two rows.}

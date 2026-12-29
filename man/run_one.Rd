@@ -10,7 +10,8 @@ run_one(study, task, dataset, method = NULL)
 \item{study}{The study's name, when the working folder is its project or the
 folder around it, or else its plan file.}
 
-\item{task, dataset}{Which one: one task and one number, as in the columns of the results.}
+\item{task, dataset}{Which one: one task and one number, as in the columns of
+the results.}
 
 \item{method}{For a plan with \code{methods}: one of them. \code{NULL}: all.}
 }

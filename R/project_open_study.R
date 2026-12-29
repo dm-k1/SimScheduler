@@ -3,8 +3,8 @@
 ## =====================================================================
 
 ## A study with its tasks as they are now, from the plan and the saved batches.
-## `seed`: the master seed; NULL: that of the saved batches. How many datasets a task must have is
-## for track_tasks.R: here it is what its target starts with
+## `seed`: the master seed; NULL: that of the saved batches. How many datasets a
+## task must have is for track_tasks.R: here it is what its target starts with
 open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
   name <- sub("[.]csv$", "", basename(plan_file))
   project <- dirname(dirname(plan_file))
@@ -55,7 +55,8 @@ same_master_seed <- function(seed, saved, folder) {
   seed
 }
 
-## Batches from before the present way to make seeds can be read, but not continued or made again
+## Batches from before the present way to make seeds can be read, but not
+## continued or made again
 check_seeds_made_with <- function(opened) {
   if (opened$old_seeds) {
     cli::cli_abort(

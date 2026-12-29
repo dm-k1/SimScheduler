@@ -1,9 +1,10 @@
 ## =====================================================================
-##  The results tables of a study: what its summarise_study() makes of the results, a table or a
-##  list of them, and their CSV files
+##  The results tables of a study: what its summarise_study() makes of the
+##  results, a table or a list of them, and their CSV files
 ##
 ##  <project>/results/tables/<study>/
-##    <name>.csv    a table of the list, by its name there (its number when it has none)
+##    <name>.csv    a table of the list, by its name there (its number when it
+##                  has none)
 ##    table.csv     when it is one table
 ## =====================================================================
 
@@ -62,7 +63,8 @@ tables_in <- function(tables, name = NULL) {
 
 is_table <- function(x) is.data.frame(x) || (is.atomic(x) && !is.null(x))
 
-## File names that every computer takes, also one that sees no difference between a and A
+## File names that every computer takes, also one that sees no difference
+## between a and A
 table_files <- function(names) {
   names <- gsub("[^[:alnum:]_.-]+", "_", names)
   again <- make.unique(tolower(names), sep = "_")

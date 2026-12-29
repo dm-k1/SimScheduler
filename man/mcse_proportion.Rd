@@ -15,7 +15,8 @@ One number.
 }
 \description{
 For a proportion, such as coverage, power or a type I error rate. A plan with
-\code{target_type} \code{mcse} uses it for every column of \code{TRUE} and \code{FALSE}, or 1 and 0; see \link{plans}.
+\code{target_type} \code{mcse} uses it for every column of \code{TRUE} and \code{FALSE}, or 1 and
+0; see \link{plans}.
 }
 \details{
 The usual formula, \code{sqrt(p * (1 - p) / n)}, is 0 when all datasets agree. A

@@ -2,8 +2,9 @@
 ##  The study's functions (R): loading them, and checking that they fit the plan
 ## =====================================================================
 
-## What one task runs: list(generate, analyse, method), `method` only with `methods`. A method in
-## the list is a function of its own, so a change in one says nothing about the others.
+## What one task runs: list(generate, analyse, method), `method` only with
+## `methods`. A method in the list is a function of its own, so a change in one
+## says nothing about the others.
 functions_of <- function(row, functions) {
   list(
     generate = functions[[row$generate]],
@@ -12,8 +13,8 @@ functions_of <- function(row, functions) {
   )
 }
 
-## The target that a `target_type` stands for: see new_target(). A study's own mcse() comes before
-## the one of this package; a count is always one
+## The target that a `target_type` stands for: see new_target(). A study's own
+## mcse() comes before the one of this package; a count is always one
 target_of <- function(target_type, functions) {
   own <- if (target_type != "count") functions[[target_type]]
   if (is.function(own)) {
@@ -32,8 +33,9 @@ arguments_for <- function(fn, arguments) {
   arguments[names(arguments) %in% takes]
 }
 
-## The plan with a row per method: `methods` names a list in the study, and each of them
-## becomes the argument `method`. `task` stays that of the plan's row; `id` is unique
+## The plan with a row per method: `methods` names a list in the study, and each
+## of them becomes the argument `method`. `task` stays that of the plan's row;
+## `id` is unique
 with_methods <- function(plan, functions) {
   rows <- lapply(seq_len(nrow(plan)), function(i) {
     row <- plan[i, ]
@@ -50,7 +52,8 @@ with_methods <- function(plan, functions) {
   dplyr::bind_rows(rows)
 }
 
-## The names in the study's list `name`. Each is a function, with a folder of its own
+## The names in the study's list `name`. Each is a function, with a folder of
+## its own
 names_of_methods <- function(name, functions) {
   methods <- get0(name, functions, inherits = FALSE)
   are_functions <- is.list(methods) && all(vapply(methods, is.function, NA))
@@ -103,8 +106,8 @@ check_task_arguments <- function(fns, given, task) {
   check_values_given(fns$analyse, c("data", given), task)
 }
 
-## Can the function be called with what the plan has? `given`: all of it, also what the function does
-## not take
+## Can the function be called with what the plan has? `given`: all of it, also
+## what the function does not take
 check_values_given <- function(fn, given, task) {
   takes <- names(formals(fn))
   no_default <- vapply(
@@ -122,7 +125,8 @@ check_values_given <- function(fn, given, task) {
   check_not_shortened(fn, given, task)
 }
 
-## With `...`, R takes `n` for an argument that begins with it, such as `n_draws`, and says nothing
+## With `...`, R takes `n` for an argument that begins with it, such as
+## `n_draws`, and says nothing
 check_not_shortened <- function(fn, given, task) {
   takes <- names(formals(fn))
   if (!"..." %in% takes) {
@@ -144,8 +148,8 @@ check_not_shortened <- function(fn, given, task) {
   }
 }
 
-## A study's functions, in an environment of their own. They find the master seed
-## there as `master_seed`.
+## A study's functions, in an environment of their own. They find the master
+## seed there as `master_seed`.
 load_study <- function(plan_file, seed = 0) {
   file <- study_file_of(plan_file)
   functions <- new.env(parent = globalenv())

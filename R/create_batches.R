@@ -1,10 +1,11 @@
 ## =====================================================================
-##  Who calculates what, and when? A manager: load_scheduler.R starts it with what is needed.
-##  It has the queue of batches that wait for a worker
+##  Who calculates what, and when? A manager: load_scheduler.R starts it with
+##  what is needed. It has the queue of batches that wait for a worker
 ## =====================================================================
 
-## `needed`: what track_tasks() gives. Hands batches to the free workers and waits until one is
-## back, at most a minute: the others go on. Gives a list with
+## `needed`: what track_tasks() gives. Hands batches to the free workers and
+## waits until one is back, at most a minute: the others go on. Gives a list
+## with
 ##   batch, result   the one that is back, if there is one
 ##   gave_up         list(group, reason) when a batch was lost too often
 ##   on_their_way    the tasks of which other batches of this round wait or run
@@ -30,10 +31,10 @@ create_batches <- function(run, needed) {
 }
 
 
-## ---- Waiting for a worker ----------------------------------------------------------------
+## ---- Waiting for a worker ---------------------------------------------------
 
-## The datasets that are not in a batch already join the queue. Batches of a group that is done or
-## set aside leave it
+## The datasets that are not in a batch already join the queue. Batches of a
+## group that is done or set aside leave it
 queue_needed <- function(run, tasks) {
   run$needed[names(tasks)] <- tasks
   over <- names(Filter(function(task) task$over, tasks))
@@ -84,7 +85,7 @@ batches_of <- function(run, id, datasets) {
 }
 
 
-## ---- To a worker and back ----------------------------------------------------------------
+## ---- To a worker and back ---------------------------------------------------
 
 ## Every free worker gets a batch. The workers start with the first one
 hand_out <- function(run) {
@@ -105,10 +106,10 @@ hand_out <- function(run) {
   }
 }
 
-## Which waiting batch starts now: the longest, so that no long one is left when the others are
-## done. What is not known yet goes before the rest. Of equal ones the first in the queue. What a
-## group asked for early may turn out not to be needed, so it waits until the group's batches of
-## this round have started
+## Which waiting batch starts now: the longest, so that no long one is left when
+## the others are done. What is not known yet goes before the rest. Of equal
+## ones the first in the queue. What a group asked for early may turn out not to
+## be needed, so it waits until the group's batches of this round have started
 first_to_start <- function(run) {
   seconds <- vapply(run$queue, expected_seconds, 1, run = run)
   group <- vapply(run$queue, function(batch) run$tasks[[batch$task]]$group, "")
@@ -136,7 +137,8 @@ on_their_way <- function(run) {
   unique(vapply(unname(batches), `[[`, "", "task"))
 }
 
-## A batch whose worker stopped waits again, before the others, until that happened too often
+## A batch whose worker stopped waits again, before the others, until that
+## happened too often
 take_back <- function(run, back) {
   batch <- run$running[[back$id]]
   run$running[[back$id]] <- NULL

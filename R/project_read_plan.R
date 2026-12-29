@@ -17,8 +17,9 @@ plan_file_of <- function(study) {
   files
 }
 
-## A plan as a table, with the columns that may be left out. Text stays text (a column of
-## only "true" too), numbers are doubles, and TRUE and FALSE are logical
+## A plan as a table, with the columns that may be left out. Text stays text (a
+## column of only "true" too), numbers are doubles, and TRUE and FALSE are
+## logical
 read_plan <- function(file) {
   plan <- read_columns(file)
   check_plan(plan, file)
@@ -72,7 +73,8 @@ read_columns <- function(file) {
 ## The functions that make the data and analyse them
 what_runs <- c("generate", "analyse")
 
-## The columns on how much to run. All others are the function, its arguments and labels
+## The columns on how much to run. All others are the function, its arguments
+## and labels
 how_much <- c(
   "methods",
   "target_type",
@@ -161,8 +163,8 @@ check_plan <- function(plan, file) {
   }
 }
 
-## What the function of a row gets. Without the blank cells, so a new column for other rows
-## leaves this one as it was
+## What the function of a row gets. Without the blank cells, so a new column for
+## other rows leaves this one as it was
 arguments_of <- function(plan, i) {
   columns <- grep("^arg_", names(plan), value = TRUE)
   arguments <- as.list(plan[i, columns, drop = FALSE])
@@ -189,8 +191,8 @@ task_name <- function(plan, i) {
 
 as_file_name <- function(name) gsub("[^A-Za-z0-9._-]+", "-", name)
 
-## The columns of the results that the analysis may not return: SimScheduler adds them, or the plan
-## has a value for them, which would be replaced
+## The columns of the results that the analysis may not return: SimScheduler
+## adds them, or the plan has a value for them, which would be replaced
 taken_columns <- function(row) {
   from_plan <- for_results(row)
   filled <- !vapply(from_plan, is.na, NA)
@@ -213,8 +215,8 @@ check_not_taken <- function(columns, taken) {
   }
 }
 
-## A row as it is in the results: the function, its arguments and the labels, without the
-## beginnings of their names
+## A row as it is in the results: the function, its arguments and the labels,
+## without the beginnings of their names
 for_results <- function(row) {
   row <- row[setdiff(names(row), c(what_runs, how_much, "task", "id"))]
   names(row) <- sub("^(arg|label)_", "", names(row))

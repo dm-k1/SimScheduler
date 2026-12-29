@@ -18,8 +18,8 @@ test_that("a run has the tasks of every study in groups, and a batch adds its da
   expect_equal(run$tasks[["s/a"]]$datasets$dataset, 1)
 })
 
-## A task of the plan's row generate_n5 with a label, that must have `wanted` datasets, and a batch
-## of it. Its results say which dataset they are of
+## A task of the plan's row generate_n5 with a label, that must have `wanted`
+## datasets, and a batch of it. Its results say which dataset they are of
 task_with <- function(wanted, failed = numeric(), id = "s/a", methods = id) {
   datasets <- 1:6
   list(
