@@ -65,7 +65,9 @@ track_stopped <- function(run) {
     " core hours is needed."
   )
   for (group in names(run$groups)) {
-    if (run$status[[group]]$state == "running") run$status[[group]]$state <- "stopped"
+    if (run$status[[group]]$state == "running") {
+      run$status[[group]]$state <- "stopped"
+    }
   }
 }
 

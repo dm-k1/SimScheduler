@@ -30,7 +30,10 @@ finalise_study <- function(run, progress) {
   list(
     progress = progress,
     found = found,
-    replaced = Filter(function(name) exists(name, functions, mode = "function"), stand_ins),
+    replaced = Filter(
+      function(name) exists(name, functions, mode = "function"),
+      stand_ins
+    ),
     fine = checks_in_words(run, found)
   )
 }
@@ -44,9 +47,18 @@ save_finished <- function(opened, results) {
   }
   tryCatch(
     {
-      files <- save_tables(summarise_results(opened, results), opened$tables_folder)
+      files <- save_tables(
+        summarise_results(opened, results),
+        opened$tables_folder
+      )
       if (length(files) > 0) {
-        message(opened$name, ": results tables in ", opened$tables_folder, ": ", toString(files))
+        message(
+          opened$name,
+          ": results tables in ",
+          opened$tables_folder,
+          ": ",
+          toString(files)
+        )
       }
     },
     error = function(e) {

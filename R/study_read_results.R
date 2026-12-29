@@ -37,7 +37,9 @@
 #' run_plans(plan, workers = 0, budget = 1)
 #' head(read_results(plan))
 #' summarise_plan(plan)
-read_results <- function(study) results_of(tasks_so_far(open_study(plan_file_of(study))))
+read_results <- function(study) {
+  results_of(tasks_so_far(open_study(plan_file_of(study))))
+}
 
 #' @rdname read_results
 #' @export

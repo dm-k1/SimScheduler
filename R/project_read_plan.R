@@ -9,7 +9,13 @@ plan_file_of <- function(study) {
   }
   files <- Sys.glob(file.path(c(".", "*"), "plan", paste0(study, ".csv")))
   if (length(files) != 1) {
-    stop(length(files), " plans are called ", study, "; give the plan file", call. = FALSE)
+    stop(
+      length(files),
+      " plans are called ",
+      study,
+      "; give the plan file",
+      call. = FALSE
+    )
   }
   files
 }
@@ -23,12 +29,20 @@ read_plan <- function(file) {
   plan$task <- vapply(seq_len(nrow(plan)), function(i) task_name(plan, i), "")
   same <- duplicated(tolower(plan$task))
   if (any(same)) {
-    stop(file, ": two rows have the same arguments: ", toString(plan$task[same]))
+    stop(
+      file,
+      ": two rows have the same arguments: ",
+      toString(plan$task[same])
+    )
   }
   # a task on its own is a group with the task's name
   both <- is.na(plan$measured_together) & plan$task %in% plan$measured_together
   if (any(both)) {
-    stop(file, ": `measured_together` has the name of another task: ", toString(plan$task[both]))
+    stop(
+      file,
+      ": `measured_together` has the name of another task: ",
+      toString(plan$task[both])
+    )
   }
   plan
 }
@@ -75,11 +89,16 @@ how_much <- c(
 
 check_plan <- function(plan, file) {
   wrong <- function(...) stop(file, ": ", ..., call. = FALSE)
-  lacking <- setdiff(c(what_runs, "target_type", "target", "batch"), names(plan))
+  lacking <- setdiff(
+    c(what_runs, "target_type", "target", "batch"),
+    names(plan)
+  )
   if (length(lacking) > 0) {
     wrong("has no column ", toString(lacking))
   }
-  known <- names(plan) %in% c(what_runs, how_much) | grepl("^(arg|label)_.", names(plan))
+  known <- names(plan) %in%
+    c(what_runs, how_much) |
+    grepl("^(arg|label)_.", names(plan))
   if (!all(known)) {
     wrong(
       "the names of other columns must begin with arg_ or label_: ",
@@ -88,13 +107,16 @@ check_plan <- function(plan, file) {
   }
   short <- names(for_results(plan))
   taken <- short[
-    duplicated(short) | short %in% c("task", "dataset", "master_seed", "data", how_much)
+    duplicated(short) |
+      short %in% c("task", "dataset", "master_seed", "data", how_much)
   ]
   if (length(taken) > 0) {
     wrong("two columns would be called `", taken[1], "` in the results")
   }
   if ("methods" %in% names(plan) && "method" %in% short) {
-    wrong("`methods` makes a column `method` in the results, so no other column can be that")
+    wrong(
+      "`methods` makes a column `method` in the results, so no other column can be that"
+    )
   }
   if (nrow(plan) == 0) {
     wrong("has no rows")
@@ -110,9 +132,13 @@ check_plan <- function(plan, file) {
   whole <- function(x) is.numeric(x) & !is.na(x) & x >= 1 & x %% 1 == 0
   count <- plan$target_type == "count"
   if (
-    !all(whole(plan$batch)) || !all(whole(plan$first[!count])) || !all(whole(plan$target[count]))
+    !all(whole(plan$batch)) ||
+      !all(whole(plan$first[!count])) ||
+      !all(whole(plan$target[count]))
   ) {
-    wrong("`first`, `batch` and a count's `target` must be whole numbers, 1 or more")
+    wrong(
+      "`first`, `batch` and a count's `target` must be whole numbers, 1 or more"
+    )
   }
   if (any(plan$first[plan$target_type == "mcse"] < 2)) {
     wrong("`first` must be 2 or more for an mcse: one dataset has no spread")

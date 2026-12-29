@@ -189,10 +189,17 @@ create_plan <- function(
 ) {
   columns <- list(generate = generate, analyse = analyse, ...)
   if (is.null(names(columns)) || !all(nzchar(names(columns)))) {
-    stop("Everything in `...` needs a name that begins with arg_ or label_", call. = FALSE)
+    stop(
+      "Everything in `...` needs a name that begins with arg_ or label_",
+      call. = FALSE
+    )
   }
   # the first column changes slowest
-  rows <- rev(expand.grid(rev(columns), KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE))
+  rows <- rev(expand.grid(
+    rev(columns),
+    KEEP.OUT.ATTRS = FALSE,
+    stringsAsFactors = FALSE
+  ))
   rows <- data.frame(
     rows,
     methods,
@@ -220,7 +227,11 @@ write_plan <- function(plan, file) {
       column[missing] <- NA
     }
     special <- grepl("[,\"\n]", column)
-    column[special] <- paste0('"', gsub('"', '""', column[special], fixed = TRUE), '"')
+    column[special] <- paste0(
+      '"',
+      gsub('"', '""', column[special], fixed = TRUE),
+      '"'
+    )
     column
   })
   write_whole(file, function(partial) {
@@ -238,7 +249,10 @@ in_order <- function(plan) {
   first <- names %in% what_runs
   target <- how_much[how_much %in% names]
   sometimes <- c("methods", "first", "measured_together")
-  blank <- Filter(function(name) all(is.na(plan[[name]])), intersect(sometimes, names))
+  blank <- Filter(
+    function(name) all(is.na(plan[[name]])),
+    intersect(sometimes, names)
+  )
   middle <- names[!labels & !first & !names %in% how_much]
   plan[setdiff(c(names[first], middle, target, names[labels]), blank)]
 }

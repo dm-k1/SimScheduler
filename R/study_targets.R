@@ -24,7 +24,10 @@
 #' mcse_proportion(rep(TRUE, 10)) # not 0
 mcse_proportion <- function(x) {
   if (length(x) == 0 || !all(x %in% c(0, 1))) {
-    stop("`x` must be TRUE or FALSE (or 1 or 0) for every dataset", call. = FALSE)
+    stop(
+      "`x` must be TRUE or FALSE (or 1 or 0) for every dataset",
+      call. = FALSE
+    )
   }
   n <- length(x) + 4
   p <- (sum(x) + 2) / n
@@ -66,24 +69,44 @@ datasets_needed <- function(mcse_now, mcse_target, datasets_now) {
 ##   own                TRUE: a function of the study
 new_target <- function(measure, own = FALSE) {
   first <- function(row) row$first
-  list(starts_with = first, first_round = first, measured = TRUE, measure = measure, own = own)
+  list(
+    starts_with = first,
+    first_round = first,
+    measured = TRUE,
+    measure = measure,
+    own = own
+  )
 }
 
 ## `target_type` mcse: of the mean of every numeric column in `measured`, apart for each task
 ## and each combination of the other columns, such as a method
 mcse_of_means <- function(results, target, measured) {
-  number <- vapply(results[measured], function(x) is.numeric(x) || is.logical(x), NA)
+  number <- vapply(
+    results[measured],
+    function(x) is.numeric(x) || is.logical(x),
+    NA
+  )
   if (!any(number)) {
     stop("`measured` has no column with numbers", call. = FALSE)
   }
-  belongs_to <- unique(c("task", intersect("method", names(results)), measured[!number]))
+  belongs_to <- unique(c(
+    "task",
+    intersect("method", names(results)),
+    measured[!number]
+  ))
   for (name in measured[number]) {
     if (!all(is.finite(results[[name]]))) {
-      stop("`measured` has missing or infinite values in the column ", name, call. = FALSE)
+      stop(
+        "`measured` has missing or infinite values in the column ",
+        name,
+        call. = FALSE
+      )
     }
   }
   # a number for each combination; a missing label is one like any other
-  numbered <- lapply(results[belongs_to], function(column) match(column, unique(column)))
+  numbered <- lapply(results[belongs_to], function(column) {
+    match(column, unique(column))
+  })
   quantity <- do.call(paste, unname(numbered))
   if (anyDuplicated(data.frame(quantity, results$dataset))) {
     stop(
@@ -96,7 +119,13 @@ mcse_of_means <- function(results, target, measured) {
     each <- split(column, quantity)
     precision <- vapply(
       each,
-      function(x) if (all(x %in% c(0, 1))) mcse_proportion(x) else stats::sd(x) / sqrt(length(x)),
+      function(x) {
+        if (all(x %in% c(0, 1))) {
+          mcse_proportion(x)
+        } else {
+          stats::sd(x) / sqrt(length(x))
+        }
+      },
       1
     )
     data.frame(

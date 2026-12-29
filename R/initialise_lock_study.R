@@ -8,7 +8,9 @@ lock_file <- function(plan_file) {
   file.path(dirname(dirname(plan_file)), "batches", paste0(name, ".running"))
 }
 
-lock_study <- function(file) take_lock(file, sub("[.]running$", "", basename(file)))
+lock_study <- function(file) {
+  take_lock(file, sub("[.]running$", "", basename(file)))
+}
 
 unlock_studies <- function(locks) {
   for (file in names(locks)) {

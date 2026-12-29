@@ -43,7 +43,9 @@ test_that("workers find packages where this process does", {
   expect_identical(Sys.getenv("R_LIBS"), before)
 
   # also when a startup file sets other folders
-  startup <- withr::local_tempfile(lines = ".libPaths(c(tempdir(), .libPaths()))")
+  startup <- withr::local_tempfile(
+    lines = ".libPaths(c(tempdir(), .libPaths()))"
+  )
   withr::local_envvar(R_PROFILE_USER = startup)
   plan <- fake_project("arg_n,target_type,target,batch\n1,count,1,1", code)
   quiet_run(plan, workers = 1)
@@ -58,7 +60,10 @@ test_that("a batch that takes too long is stopped, and the other groups are fini
   started <- Sys.time()
   progress <- quiet_run(plan, workers = 2, max_lost = 2, max_minutes = 0.05)
   expect_lt(as.numeric(difftime(Sys.time(), started, units = "secs")), 40)
-  expect_match(progress$status[1], "lost 2 times, now: it took more than 0.05 minutes")
+  expect_match(
+    progress$status[1],
+    "lost 2 times, now: it took more than 0.05 minutes"
+  )
   expect_identical(progress$status[2], "done")
   expect_equal(progress$still_needed, c(1, 0))
 })

@@ -8,15 +8,23 @@ test_that("what a function returns is checked, and a mistake is saved as the err
   expect_match(error(one), "list with a data frame `measured`")
   expect_match(error(list(measured = 1)), "list with a data frame `measured`")
   expect_match(error(list(measured = one, extra = 1)), "not extra")
-  expect_match(error(list(measured = one, other = data.frame(a = 1:2))), "as many rows")
+  expect_match(
+    error(list(measured = one, other = data.frame(a = 1:2))),
+    "as many rows"
+  )
   expect_match(error(list(measured = one, other = one)), "same name")
-  expect_match(error(list(measured = data.frame(dataset = 1))), "SimScheduler adds these")
+  expect_match(
+    error(list(measured = data.frame(dataset = 1))),
+    "SimScheduler adds these"
+  )
 })
 
 test_that("a dataset does not depend on its batch, and gets its number if it asks", {
   fns <- list(
     generate = function(n) rnorm(n),
-    analyse = function(data, dataset) list(measured = data.frame(value = data, number = dataset))
+    analyse = function(data, dataset) {
+      list(measured = data.frame(value = data, number = dataset))
+    }
   )
   seeds <- dataset_seeds(0, "study", "task", 1:4)
   whole <- run_batch(fns, list(n = 1), 1:4, seeds, seeds)
@@ -52,18 +60,26 @@ test_that("warnings are saved per dataset and counted, and the results stay the 
   datasets <- read_batch(plan, "number_n1", 1)$datasets
   expect_identical(datasets$warning, c(NA, "did not converge\ncheck it", NA))
   expect_identical(datasets$error, rep(NA_character_, 3))
-  expect_warning(one <- run_one(plan, "number_n1", 2), "check it") |> suppressWarnings()
+  expect_warning(one <- run_one(plan, "number_n1", 2), "check it") |>
+    suppressWarnings()
   expect_identical(read_results(plan)$value[2], one$results$value)
 })
 
 test_that("the data and the analysis each start from the seed that they are given", {
-  local_mocked_bindings(seeds_from = function(...) stop("a worker makes no seeds"))
+  local_mocked_bindings(seeds_from = function(...) {
+    stop("a worker makes no seeds")
+  })
   fns <- list(
     generate = function() rnorm(1),
-    analyse = function(data) list(measured = data.frame(data, analysis = rnorm(1)))
+    analyse = function(data) {
+      list(measured = data.frame(data, analysis = rnorm(1)))
+    }
   )
   batch <- run_batch(fns, list(), 1:2, c(5, 5), c(6, 7))
   expect_identical(batch$datasets$error, rep(NA_character_, 2))
   expect_equal(batch$results$data, rep(from_seed(5, rnorm(1)), 2))
-  expect_equal(batch$results$analysis, c(from_seed(6, rnorm(1)), from_seed(7, rnorm(1))))
+  expect_equal(
+    batch$results$analysis,
+    c(from_seed(6, rnorm(1)), from_seed(7, rnorm(1)))
+  )
 })

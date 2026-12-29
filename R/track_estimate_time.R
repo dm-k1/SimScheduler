@@ -5,7 +5,10 @@
 ## =====================================================================
 
 hours_spent <- function(run) {
-  in_hours(run, sum(vapply(run$tasks, function(task) sum(task$datasets$seconds), 1)))
+  in_hours(
+    run,
+    sum(vapply(run$tasks, function(task) sum(task$datasets$seconds), 1))
+  )
 }
 
 ## Per task: the datasets it lacks, times its median seconds per dataset. NA while
@@ -31,7 +34,11 @@ hours_expected <- function(
 
 ## NA while none is back
 seconds_per_dataset <- function(task) {
-  if (nrow(task$datasets) == 0) NA_real_ else stats::median(task$datasets$seconds)
+  if (nrow(task$datasets) == 0) {
+    NA_real_
+  } else {
+    stats::median(task$datasets$seconds)
+  }
 }
 
 in_hours <- function(run, seconds) seconds * run$cores_per_worker / 3600

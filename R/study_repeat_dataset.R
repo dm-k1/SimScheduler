@@ -25,7 +25,10 @@ run_one <- function(study, task, dataset, method = NULL) {
     one <- run_dataset(task$fns, task$arguments, dataset, seed, for_analysis)
     results <- results_in(one$returned)
     if (!is.na(task$row$methods)) {
-      results <- cbind(method = rep(task$arguments$method, nrow(results)), results)
+      results <- cbind(
+        method = rep(task$arguments$method, nrow(results)),
+        results
+      )
     }
     list(data = one$data, results = results)
   })
@@ -57,7 +60,13 @@ read_batch <- function(study, task, number, method = NULL) {
   opened <- open_study(plan_file_of(study))
   batches <- read_batches(find_one_task(opened, task, method)$folder)
   batches[[as.character(number)]] %||%
-    stop("There is no batch ", number, ". There are: ", toString(names(batches)), call. = FALSE)
+    stop(
+      "There is no batch ",
+      number,
+      ". There are: ",
+      toString(names(batches)),
+      call. = FALSE
+    )
 }
 
 #' @rdname read_batch
@@ -67,8 +76,18 @@ rerun_batch <- function(study, task, number, method = NULL) {
   check_seeds_made_with(opened)
   datasets <- read_batch(study, task, number, method)$datasets
   task <- find_one_task(opened, task, method)
-  for_analysis <- analysis_seeds(datasets$seed, task$arguments$method, datasets$dataset)
-  run_batch(task$fns, task$arguments, datasets$dataset, datasets$seed, for_analysis)
+  for_analysis <- analysis_seeds(
+    datasets$seed,
+    task$arguments$method,
+    datasets$dataset
+  )
+  run_batch(
+    task$fns,
+    task$arguments,
+    datasets$dataset,
+    datasets$seed,
+    for_analysis
+  )
 }
 
 

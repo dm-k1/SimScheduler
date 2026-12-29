@@ -23,7 +23,10 @@ create_batches <- function(run, needed) {
     return(list(idle = TRUE))
   }
   back <- run$pool$next_back()
-  c(if (!is.null(back)) take_back(run, back), list(on_their_way = on_their_way(run), idle = FALSE))
+  c(
+    if (!is.null(back)) take_back(run, back),
+    list(on_their_way = on_their_way(run), idle = FALSE)
+  )
 }
 
 
@@ -65,7 +68,11 @@ batches_of <- function(run, id, datasets) {
           arguments = task$arguments,
           datasets = datasets,
           seeds = seeds,
-          analysis_seeds = analysis_seeds(seeds, task$arguments$method, datasets)
+          analysis_seeds = analysis_seeds(
+            seeds,
+            task$arguments$method,
+            datasets
+          )
         )
       )
     },
@@ -121,7 +128,10 @@ asked_early <- function(batch, run) {
 }
 
 on_their_way <- function(run) {
-  batches <- Filter(function(batch) !asked_early(batch, run), c(run$queue, run$running))
+  batches <- Filter(
+    function(batch) !asked_early(batch, run),
+    c(run$queue, run$running)
+  )
   unique(vapply(unname(batches), `[[`, "", "task"))
 }
 
@@ -138,8 +148,15 @@ take_back <- function(run, back) {
     return(NULL)
   }
   if (batch$lost >= run$settings$max_lost) {
-    reason <- paste0("a batch was lost ", batch$lost, " times, now: ", back$lost)
-    return(list(gave_up = list(group = run$tasks[[batch$task]]$group, reason = reason)))
+    reason <- paste0(
+      "a batch was lost ",
+      batch$lost,
+      " times, now: ",
+      back$lost
+    )
+    return(list(
+      gave_up = list(group = run$tasks[[batch$task]]$group, reason = reason)
+    ))
   }
   run$queue <- c(list(batch), run$queue)
   NULL

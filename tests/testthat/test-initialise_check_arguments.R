@@ -18,7 +18,11 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   refused("`mode` must be one of \"full\"", mode = "quick")
   refused("`mode` must be one of", mode = NULL)
   refused("`replace` is only for", replace = list(draw = function(n) 1))
-  refused("`replace` is only for", mode = "smoke", replace = list(draw = function(n) 1))
+  refused(
+    "`replace` is only for",
+    mode = "smoke",
+    replace = list(draw = function(n) 1)
+  )
   refused("`datasets` is only for", datasets = 4)
   refused("`datasets` is only for", mode = "estimate", datasets = 10)
   refused("no argument `max_minute`", max_minute = 1)

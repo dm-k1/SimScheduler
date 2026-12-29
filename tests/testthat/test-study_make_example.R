@@ -21,5 +21,8 @@ test_that("a study can be named from its project folder and from the folder arou
       expect_identical(run_one("t_interval", "sample_of_normal_n10", 1), same)
     )
   }
-  withr::with_dir(project, expect_error(run_one("no_study", "a", 1), "0 plans are called"))
+  withr::with_dir(
+    project,
+    expect_error(run_one("no_study", "a", 1), "0 plans are called")
+  )
 })

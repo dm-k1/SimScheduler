@@ -26,10 +26,22 @@ check_settings <- function(settings) {
     }
   }
   whole <- function(x) x == round(x)
-  must("workers", function(x) x >= 0 && x < Inf && whole(x), "a whole number, 0 or more")
+  must(
+    "workers",
+    function(x) x >= 0 && x < Inf && whole(x),
+    "a whole number, 0 or more"
+  )
   must("budget", function(x) x >= 0, "one number of core hours, 0 or more")
-  must("cores_per_worker", function(x) x >= 1 && x < Inf && whole(x), "a whole number, 1 or more")
-  must("max_failed", function(x) x >= 0 && whole(x), "a whole number, 0 or more")
+  must(
+    "cores_per_worker",
+    function(x) x >= 1 && x < Inf && whole(x),
+    "a whole number, 1 or more"
+  )
+  must(
+    "max_failed",
+    function(x) x >= 0 && whole(x),
+    "a whole number, 0 or more"
+  )
   must("max_lost", function(x) x >= 1 && whole(x), "a whole number, 1 or more")
   must("max_minutes", function(x) x > 0, "one number above 0")
   if (!isTRUE(settings$retry_failed) && !isFALSE(settings$retry_failed)) {
@@ -65,7 +77,10 @@ warn_about_cores <- function(workers, cores_per_worker, cores = cores_here()) {
 ## The cores this process may use: on a cluster those of the job. The option mc.cores counts for
 ## parallelly too, but that is how many a function should use, and not how many there are
 cores_here <- function() {
-  ways <- eval(formals(parallelly::availableCores)$methods, asNamespace("parallelly"))
+  ways <- eval(
+    formals(parallelly::availableCores)$methods,
+    asNamespace("parallelly")
+  )
   unname(parallelly::availableCores(methods = setdiff(ways, "mc.cores")))
 }
 
@@ -74,7 +89,11 @@ cores_here <- function() {
 check_mode <- function(mode, replace, datasets) {
   modes <- c("full", "estimate", "smoke", "dry")
   if (!is.character(mode) || length(mode) != 1 || !mode %in% modes) {
-    stop("`mode` must be one of ", toString(dQuote(modes, FALSE)), call. = FALSE)
+    stop(
+      "`mode` must be one of ",
+      toString(dQuote(modes, FALSE)),
+      call. = FALSE
+    )
   }
   if (mode == "dry" && length(replace) == 0) {
     stop(
@@ -86,8 +105,14 @@ check_mode <- function(mode, replace, datasets) {
     stop("`replace` is only for mode = \"dry\"", call. = FALSE)
   }
   functions <- vapply(replace, is.function, NA)
-  if (length(replace) > 0 && (is.null(names(replace)) || !all(nzchar(names(replace)), functions))) {
-    stop("`replace` must be a list of functions, each with the name it replaces", call. = FALSE)
+  if (
+    length(replace) > 0 &&
+      (is.null(names(replace)) || !all(nzchar(names(replace)), functions))
+  ) {
+    stop(
+      "`replace` must be a list of functions, each with the name it replaces",
+      call. = FALSE
+    )
   }
   if (is.null(datasets)) {
     return(invisible())
@@ -98,7 +123,9 @@ check_mode <- function(mode, replace, datasets) {
       call. = FALSE
     )
   }
-  if (!is.numeric(datasets) || length(datasets) != 1 || !(datasets %in% 2:1000)) {
+  if (
+    !is.numeric(datasets) || length(datasets) != 1 || !(datasets %in% 2:1000)
+  ) {
     stop("`datasets` must be a whole number, 2 or more", call. = FALSE)
   }
 }

@@ -10,9 +10,16 @@ save_batches <- function(run, results) {
   if (!is.null(results$result)) {
     batch <- results$batch
     run$to_save[[batch$task]][[as.character(batch$number)]] <-
-      c(results$result, master_seed = run$seed, seeds_made_with = seeds_made_with)
+      c(
+        results$result,
+        master_seed = run$seed,
+        seeds_made_with = seeds_made_with
+      )
   }
-  now <- Filter(function(id) save_now(run, id, results$on_their_way), names(run$to_save))
+  now <- Filter(
+    function(id) save_now(run, id, results$on_their_way),
+    names(run$to_save)
+  )
   sapply(now, save_waiting, run = run, simplify = FALSE)
 }
 
@@ -34,7 +41,8 @@ has_failed <- function(batches) {
 
 ## At most every 5 seconds, and never more than 5% of the time. `last`: list(at, took)
 not_written_lately <- function(last) {
-  is.null(last) || difftime(Sys.time(), last$at, units = "secs") > max(5, 20 * last$took)
+  is.null(last) ||
+    difftime(Sys.time(), last$at, units = "secs") > max(5, 20 * last$took)
 }
 
 save_waiting <- function(id, run) {

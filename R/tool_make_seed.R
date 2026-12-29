@@ -19,7 +19,11 @@
 check_master_seed <- function(seed) {
   whole <- is.numeric(seed) && length(seed) == 1 && (seed %% 1 == 0) %in% TRUE
   if (!whole || abs(seed) > .Machine$integer.max) {
-    stop("`seed` must be one whole number, at most ", .Machine$integer.max, call. = FALSE)
+    stop(
+      "`seed` must be one whole number, at most ",
+      .Machine$integer.max,
+      call. = FALSE
+    )
   }
 }
 
@@ -37,7 +41,9 @@ seeds_from <- function(...) {
   })
   md5 <- digest::getVDigest("md5")
   sums <- unname(md5(do.call(paste, c(parts, sep = "/")), serialize = FALSE))
-  as.integer(strtoi(substr(sums, 1, 7), 16L) * 8 + strtoi(substr(sums, 8, 8), 16L) %/% 2)
+  as.integer(
+    strtoi(substr(sums, 1, 7), 16L) * 8 + strtoi(substr(sums, 8, 8), 16L) %/% 2
+  )
 }
 
 ## Run code from a seed, always with the same generators: also when RNGkind() was changed.

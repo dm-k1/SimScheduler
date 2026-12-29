@@ -9,7 +9,10 @@ report_progress <- function(run) {
     report(run)
     run$reported <- Sys.time()
   }
-  if (is.null(run$written) || difftime(Sys.time(), run$written, units = "secs") > 5) {
+  if (
+    is.null(run$written) ||
+      difftime(Sys.time(), run$written, units = "secs") > 5
+  ) {
     write_progress(run)
     run$written <- Sys.time()
   }
@@ -65,10 +68,17 @@ report_estimate <- function(run) {
 
 ## The tasks that need more and have the longest batches, at most `most` of them: a line for each
 longest_batches <- function(run, most = 5) {
-  needs_more <- vapply(run$tasks, function(task) length(datasets_missing(task, run$tasks)) > 0, NA)
+  needs_more <- vapply(
+    run$tasks,
+    function(task) length(datasets_missing(task, run$tasks)) > 0,
+    NA
+  )
   each <- vapply(run$tasks[needs_more], seconds_per_dataset, 1)
   batch <- vapply(run$tasks[needs_more], `[[`, 1, "batch")
-  first <- utils::head(order(each * batch, decreasing = TRUE, na.last = NA), most)
+  first <- utils::head(
+    order(each * batch, decreasing = TRUE, na.last = NA),
+    most
+  )
   sprintf(
     "%s: %s per dataset, so a batch of %.0f takes %s",
     names(each)[first],
@@ -88,19 +98,35 @@ progress_of <- function(run) {
     study = per_task(function(task) task$study, ""),
     task = per_task(function(task) task$name, ""),
     method = per_task(
-      function(task) if (is.na(task$row$methods)) NA_character_ else task$arguments$method,
+      function(task) {
+        if (is.na(task$row$methods)) NA_character_ else task$arguments$method
+      },
       ""
     ),
     group = per_task(function(task) sub("^[^/]*/", "", task$group), ""),
     target_type = per_task(function(task) task$row$target_type, ""),
     status = unname(vapply(status, `[[`, "", "state")),
     asked_for = per_task(function(task) task$wanted, 1),
-    still_needed = per_task(function(task) length(datasets_missing(task, run$tasks)), 1L),
+    still_needed = per_task(
+      function(task) length(datasets_missing(task, run$tasks)),
+      1L
+    ),
     failed = per_task(function(task) length(failed_datasets(task)), 1L),
     warned = per_task(function(task) sum(!is.na(task$datasets$warning)), 1L),
-    precision = unname(vapply(status, function(one) as.numeric(one$precision %||% NA), 1)),
-    target = unname(vapply(status, function(one) as.numeric(one$target %||% NA), 1)),
-    core_hours = per_task(function(task) in_hours(run, sum(task$datasets$seconds)), 1),
+    precision = unname(vapply(
+      status,
+      function(one) as.numeric(one$precision %||% NA),
+      1
+    )),
+    target = unname(vapply(
+      status,
+      function(one) as.numeric(one$target %||% NA),
+      1
+    )),
+    core_hours = per_task(
+      function(task) in_hours(run, sum(task$datasets$seconds)),
+      1
+    ),
     core_hours_left = unname(hours_expected(run))
   )
 }
@@ -109,7 +135,11 @@ write_progress <- function(run) {
   progress <- progress_of(run)
   for (study in run$studies) {
     write_whole(study$progress_file, function(partial) {
-      utils::write.csv(progress[progress$study == study$name, ], partial, row.names = FALSE)
+      utils::write.csv(
+        progress[progress$study == study$name, ],
+        partial,
+        row.names = FALSE
+      )
     })
   }
 }
@@ -125,7 +155,9 @@ expected_in_words <- function(run, expected) {
     " more expected (",
     time_in_words(hours, run$settings$workers, run$cores_per_worker),
     ")",
-    if (unknown > 0) paste0(", without ", unknown, " tasks of which none has run yet"),
+    if (unknown > 0) {
+      paste0(", without ", unknown, " tasks of which none has run yet")
+    },
     "."
   )
 }

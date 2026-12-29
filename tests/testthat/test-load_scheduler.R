@@ -7,6 +7,9 @@ test_that("a run leaves the settings of the session as they were", {
   "
   plan <- fake_project("arg_n,target_type,target,batch\n1,count,1,1", code)
   quiet_run(plan, workers = 1)
-  expect_equal(unlist(read_results(plan)[c("omp", "veclib")], use.names = FALSE), c("3", "1"))
+  expect_equal(
+    unlist(read_results(plan)[c("omp", "veclib")], use.names = FALSE),
+    c("3", "1")
+  )
   expect_identical(Sys.getenv(names, NA, names = FALSE), c("3", NA))
 })

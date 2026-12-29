@@ -5,14 +5,20 @@
 
 ## Gives what each check found (NULL: nothing), or an error with the first problem
 check_criteria <- function(run, progress) {
-  sapply(run$settings$checks, function(check) criteria[[check]](run, progress), simplify = FALSE)
+  sapply(
+    run$settings$checks,
+    function(check) criteria[[check]](run, progress),
+    simplify = FALSE
+  )
 }
 
 ## No dataset may fail, and the precision can be measured
 every_task_done <- function(run, progress) {
   wrong <- which(progress$status != "done")
   if (length(wrong) > 0) {
-    errors <- unlist(lapply(run$tasks[wrong], function(task) stats::na.omit(task$datasets$error)))
+    errors <- unlist(lapply(run$tasks[wrong], function(task) {
+      stats::na.omit(task$datasets$error)
+    }))
     why <- if (length(errors) > 0) errors[[1]] else progress$status[wrong[1]]
     stop(progress$task[wrong[1]], ": ", why, call. = FALSE)
   }
@@ -22,7 +28,9 @@ every_task_done <- function(run, progress) {
 tables_made <- function(run, progress) {
   tables <- tryCatch(
     summarise_results(run$studies[[1]], results_in_run(run, run$studies[[1]])),
-    error = function(e) stop("summarise_study(): ", rlang::cnd_message(e), call. = FALSE)
+    error = function(e) {
+      stop("summarise_study(): ", rlang::cnd_message(e), call. = FALSE)
+    }
   )
   odd <- odd_in_tables(tables)
   if (length(odd) > 0) paste0(run$studies[[1]]$name, ": ", odd)
@@ -76,7 +84,11 @@ criteria <- list(
 ## What the checks of one study say when there is no problem. `found`: from check_criteria()
 checks_in_words <- function(run, found) {
   paste0(
-    if (length(found$tables_made) > 0) "no errors, but see the warning." else "fine.",
+    if (length(found$tables_made) > 0) {
+      "no errors, but see the warning."
+    } else {
+      "fine."
+    },
     " Its tables, with numbers that mean nothing:\n  summarise_plan(",
     in_code(run$studies[[1]]$plan_file),
     ")",
@@ -101,9 +113,15 @@ check_outcomes <- function(outcomes, settings) {
       call. = FALSE
     )
   }
-  not_there <- setdiff(names(settings$replace), unlist(lapply(outcomes, `[[`, "replaced")))
+  not_there <- setdiff(
+    names(settings$replace),
+    unlist(lapply(outcomes, `[[`, "replaced"))
+  )
   if (length(not_there) > 0) {
-    message("Not used, because no study has a function with that name: ", toString(not_there))
+    message(
+      "Not used, because no study has a function with that name: ",
+      toString(not_there)
+    )
   }
   odd <- unlist(lapply(outcomes, function(outcome) outcome$found$tables_made))
   if (length(odd) > 0) {
@@ -118,7 +136,9 @@ check_outcomes <- function(outcomes, settings) {
   }
 }
 
-in_code <- function(path) paste0("\"", gsub("\\", "/", path, fixed = TRUE), "\"")
+in_code <- function(path) {
+  paste0("\"", gsub("\\", "/", path, fixed = TRUE), "\"")
+}
 
 
 ## ---- What is odd in the results tables ---------------------------------------------------

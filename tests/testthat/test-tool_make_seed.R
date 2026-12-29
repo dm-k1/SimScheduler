@@ -1,6 +1,10 @@
 test_that("a seed gives the same numbers with other generators, and leaves the random state", {
   before <- from_seed(1, c(rnorm(2), sample(10)))
-  withr::local_seed(1, .rng_kind = "L'Ecuyer-CMRG", .rng_normal_kind = "Box-Muller")
+  withr::local_seed(
+    1,
+    .rng_kind = "L'Ecuyer-CMRG",
+    .rng_normal_kind = "Box-Muller"
+  )
   state <- .Random.seed
   expect_identical(from_seed(1, c(rnorm(2), sample(10))), before)
   expect_identical(.Random.seed, state)

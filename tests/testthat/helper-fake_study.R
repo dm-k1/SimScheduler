@@ -15,7 +15,12 @@ summarise_study <- function(results) aggregate(value ~ n, results, mean)
 
 fake_plan <- "arg_n,target_type,first,batch,target\n1,mcse,10,5,0.2\n2,mcse,10,5,0.4"
 
-fake_project <- function(plan = fake_plan, code = fake_code, name = "fake", ...) {
+fake_project <- function(
+  plan = fake_plan,
+  code = fake_code,
+  name = "fake",
+  ...
+) {
   folder <- tempfile("project-")
   for (part in c("plan", "studies")) {
     dir.create(file.path(folder, part), recursive = TRUE)
@@ -52,10 +57,18 @@ quiet_run <- function(plan, ..., workers = 0, budget = 100) {
 ## Every saved batch, called <study>/<task>/batch_<number>
 saved_batches <- function(plan) {
   root <- file.path(project_of(plan), "batches")
-  folders <- unique(dirname(list.files(root, "^batches[.]rds$", recursive = TRUE)))
+  folders <- unique(dirname(list.files(
+    root,
+    "^batches[.]rds$",
+    recursive = TRUE
+  )))
   batches <- lapply(folders, function(folder) {
     batches <- read_batches(file.path(root, folder))
-    names(batches) <- sprintf("%s/batch_%03d", folder, as.integer(names(batches)))
+    names(batches) <- sprintf(
+      "%s/batch_%03d",
+      folder,
+      as.integer(names(batches))
+    )
     batches
   })
   do.call(c, batches)
@@ -64,7 +77,11 @@ saved_files <- function(plan) sort(names(saved_batches(plan)))
 
 ## The content of every saved batch and other file, to see that nothing was touched
 snapshot <- function(plan) {
-  files <- list.files(file.path(project_of(plan), "batches"), recursive = TRUE, full.names = TRUE)
+  files <- list.files(
+    file.path(project_of(plan), "batches"),
+    recursive = TRUE,
+    full.names = TRUE
+  )
   c(
     vapply(saved_batches(plan), rlang::hash, ""),
     tools::md5sum(files[basename(files) != "batches.rds"])
@@ -103,11 +120,30 @@ summarise_study <- function(results) aggregate(value ~ method, results, mean)
 compare_plan <- "generate,analyse,arg_n,methods,target_type,target,first,batch
 sample_of,centre,5,compared,mcse,0.1,10,5"
 
-compare <- function(code = compare_code, plan = compare_plan) fake_project(plan, code)
+compare <- function(code = compare_code, plan = compare_plan) {
+  fake_project(plan, code)
+}
 
 ## Part of a run: a task that needs 5 datasets and has these
-part_of_a_run <- function(state = "running", seconds = c(10, 20, 90), cores = 4) {
-  datasets <- data.frame(dataset = seq_along(seconds), seconds, error = rep(NA, length(seconds)))
-  task <- list(datasets = datasets, wanted = 5, same_datasets = "a", group = "g")
-  list(tasks = list(a = task), status = list(g = list(state = state)), cores_per_worker = cores)
+part_of_a_run <- function(
+  state = "running",
+  seconds = c(10, 20, 90),
+  cores = 4
+) {
+  datasets <- data.frame(
+    dataset = seq_along(seconds),
+    seconds,
+    error = rep(NA, length(seconds))
+  )
+  task <- list(
+    datasets = datasets,
+    wanted = 5,
+    same_datasets = "a",
+    group = "g"
+  )
+  list(
+    tasks = list(a = task),
+    status = list(g = list(state = state)),
+    cores_per_worker = cores
+  )
 }

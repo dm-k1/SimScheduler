@@ -20,7 +20,10 @@ test_that("a study that is running is not run again, and its files stay as they 
   good <- fake_project(name = "good")
   file <- lock_of(plan)
   before <- readLines(file)
-  expect_error(quiet_run(c(good, plan)), "fake is already running, since 2026-12-28 09:00")
+  expect_error(
+    quiet_run(c(good, plan)),
+    "fake is already running, since 2026-12-28 09:00"
+  )
   expect_identical(readLines(file), before)
   expect_length(saved_files(plan), 0)
   expect_false(file.exists(lock_file(good)))
@@ -58,7 +61,10 @@ test_that("a run stops when another one has taken over, and leaves its lock alon
   Sys.setFileTime(file, Sys.time() - 3600)
   locks <- stats::setNames(list(lock), file)
   check_locks(locks)
-  expect_lt(as.numeric(difftime(Sys.time(), file.mtime(file), units = "secs")), 60)
+  expect_lt(
+    as.numeric(difftime(Sys.time(), file.mtime(file), units = "secs")),
+    60
+  )
   lock_of(plan)
   expect_error(check_locks(locks), "another one has taken over")
   unlock_studies(locks)

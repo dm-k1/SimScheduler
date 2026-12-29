@@ -9,14 +9,22 @@
 ## and it is done or the next round begins.
 next_step <- function(run, group) {
   ids <- run$groups[[group]]
-  failed <- vapply(run$tasks[ids], function(task) length(failed_datasets(task)), 1L)
+  failed <- vapply(
+    run$tasks[ids],
+    function(task) length(failed_datasets(task)),
+    1L
+  )
   too_many <- failed > run$settings$max_failed
   if (any(too_many)) {
     return(set_aside(run, group, too_many_failed(run$tasks[ids[too_many]])))
   }
   repeat {
     tasks <- lapply(run$tasks[ids], in_this_round)
-    back <- vapply(tasks, function(task) length(datasets_missing(task, run$tasks)) == 0, NA)
+    back <- vapply(
+      tasks,
+      function(task) length(datasets_missing(task, run$tasks)) == 0,
+      NA
+    )
     if (!all(back)) {
       if (!run$settings$only_first_round) {
         return(start_early(run, group, tasks, back))
@@ -34,7 +42,10 @@ next_step <- function(run, group) {
     if (inherits(now, "error")) {
       return(set_aside(run, group, rlang::cnd_message(now)))
     }
-    run$status[[group]][c("precision", "target")] <- now[c("precision", "target")]
+    run$status[[group]][c("precision", "target")] <- now[c(
+      "precision",
+      "target"
+    )]
     if (now$precision <= now$target) {
       return(finish(run, group))
     }
@@ -88,7 +99,10 @@ in_this_round <- function(task) {
 ## Every task of the group gets as many datasets as are needed, and never less than before
 ask_more <- function(run, group, tasks, now) {
   for (id in run$groups[[group]]) {
-    run$tasks[[id]]$wanted <- max(run$tasks[[id]]$wanted, in_batches(tasks[[id]], now$needed))
+    run$tasks[[id]]$wanted <- max(
+      run$tasks[[id]]$wanted,
+      in_batches(tasks[[id]], now$needed)
+    )
   }
 }
 
@@ -106,21 +120,30 @@ finish <- function(run, group) {
   tasks <- run$tasks[run$groups[[group]]]
   once <- !duplicated(vapply(tasks, `[[`, "", "name")) # methods share their datasets
   datasets <- sum(vapply(tasks[once], `[[`, 1, "wanted"))
-  warned <- stats::na.omit(unlist(lapply(tasks, function(task) task$datasets$warning)))
+  warned <- stats::na.omit(unlist(lapply(tasks, function(task) {
+    task$datasets$warning
+  })))
   message(
     group,
     ": done, ",
     datasets,
     " datasets",
     if (length(warned) > 0) {
-      c("; ", length(warned), " with a warning, the first: ", sub("\n.*", "", warned[[1]]))
+      c(
+        "; ",
+        length(warned),
+        " with a warning, the first: ",
+        sub("\n.*", "", warned[[1]])
+      )
     }
   )
 }
 
 ## With the first line of the first error, so it is clear at once what to look at
 too_many_failed <- function(tasks) {
-  errors <- unlist(lapply(tasks, function(task) stats::na.omit(task$datasets$error)))
+  errors <- unlist(lapply(tasks, function(task) {
+    stats::na.omit(task$datasets$error)
+  }))
   paste0("too many datasets failed: ", sub("\n.*", "", errors[[1]]))
 }
 
@@ -140,4 +163,6 @@ to_run_now <- function(task, run) {
 }
 
 ## Done or set aside, or with `only_first_round` all that it may do has run
-is_over <- function(run, group) !run$status[[group]]$state %in% c("waiting", "running")
+is_over <- function(run, group) {
+  !run$status[[group]]$state %in% c("waiting", "running")
+}

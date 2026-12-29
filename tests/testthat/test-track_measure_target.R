@@ -1,7 +1,17 @@
 test_that("the least precise quantity decides, and only what is not precise enough needs more", {
-  now <- data.frame(precision = c(1, 3, 2.1), target = c(2, 2, 1), needed = c(99, 14, 12))
-  expect_identical(least_precise(now, "own"), list(precision = 2.1, target = 1, needed = 14))
-  expect_identical(least_precise(now[1, ], "own"), list(precision = 1, target = 2, needed = 0))
+  now <- data.frame(
+    precision = c(1, 3, 2.1),
+    target = c(2, 2, 1),
+    needed = c(99, 14, 12)
+  )
+  expect_identical(
+    least_precise(now, "own"),
+    list(precision = 2.1, target = 1, needed = 14)
+  )
+  expect_identical(
+    least_precise(now[1, ], "own"),
+    list(precision = 1, target = 2, needed = 0)
+  )
 })
 
 test_that("a target function that fails or gives something unusable never counts as done", {
@@ -16,10 +26,17 @@ test_that("a target function that fails or gives something unusable never counts
     transform(good, precision = "1"),
     transform(good, target = 0)
   )) {
-    expect_error(least_precise(wrong, "own"), "own() gave no usable precision", fixed = TRUE)
+    expect_error(
+      least_precise(wrong, "own"),
+      "own() gave no usable precision",
+      fixed = TRUE
+    )
   }
   code <- paste(fake_code, "\nmcse <- function(results, target) stop('oops')")
-  expect_identical(quiet_run(fake_project(code = code))$status, rep("set aside: oops", 2))
+  expect_identical(
+    quiet_run(fake_project(code = code))$status,
+    rep("set aside: oops", 2)
+  )
 })
 
 test_that("the package measures the MCSE of every mean itself", {
@@ -31,7 +48,10 @@ test_that("the package measures the MCSE of every mean itself", {
         other = data.frame(noise = rnorm(2, sd = 100))
       )
     }"
-  plan <- fake_project("arg_n,target_type,target,first,batch\n1,mcse,0.5,10,5", code)
+  plan <- fake_project(
+    "arg_n,target_type,target,first,batch\n1,mcse,0.5,10,5",
+    code
+  )
   progress <- quiet_run(plan)
   results <- read_results(plan)
   sds <- tapply(results$value, results$which, sd)
@@ -106,9 +126,15 @@ test_that("a column that is not in `measured` is an error, however it is asked f
 })
 
 test_that("another object with the name of such a column is not used instead", {
-  expect_match(status_with("dplyr::summarise(results, mean(limit))"), "also has an object `limit`")
+  expect_match(
+    status_with("dplyr::summarise(results, mean(limit))"),
+    "also has an object `limit`"
+  )
   helper <- "\nhelp_with <- function(results) dplyr::summarise(results, a = sum(limit))"
-  expect_match(status_with("help_with(results)", helper), "also has an object `limit`")
+  expect_match(
+    status_with("help_with(results)", helper),
+    "also has an object `limit`"
+  )
   # its own variable, and a function
   expect_identical(
     status_with("limit <- 1; limit + 1; tapply(results$value, results$n, sd)"),

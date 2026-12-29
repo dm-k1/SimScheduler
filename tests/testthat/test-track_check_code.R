@@ -8,7 +8,10 @@ test_that("changed code stops the run before anything runs or is overwritten", {
   }
   stops("fake/number_n1: extra", extra = "2.0")
   # a function that number() calls
-  write_code(project_of(plan), sub("sd = n", "sd = n + 1", fake_code, fixed = TRUE))
+  write_code(
+    project_of(plan),
+    sub("sd = n", "sd = n + 1", fake_code, fixed = TRUE)
+  )
   stops("fake/number_n2: draw", extra = "1.0")
   # the measuring function, a comment and the target do not change saved batches
   write_code(

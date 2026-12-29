@@ -1,7 +1,12 @@
 test_that("one dataset can be run again, from the final table's task and dataset", {
   plan <- fake_project()
   quiet_run(plan, seed = 3)
-  table <- read.csv(file.path(project_of(plan), "results", "per_dataset", "fake.csv"))
+  table <- read.csv(file.path(
+    project_of(plan),
+    "results",
+    "per_dataset",
+    "fake.csv"
+  ))
   expect_equal(table$value, read_results(plan)$value)
   expect_named(table, c("master_seed", "task", "dataset", "n", "value"))
   row <- table[nrow(table) - 1, ]
@@ -24,5 +29,8 @@ test_that("a batch can be read, and rerun with the same result", {
 test_that("a batch that is not there is an error", {
   plan <- fake_project()
   quiet_run(plan)
-  expect_error(read_batch(plan, "number_n1", 99), "no batch 99. There are: 1, 2")
+  expect_error(
+    read_batch(plan, "number_n1", 99),
+    "no batch 99. There are: 1, 2"
+  )
 })

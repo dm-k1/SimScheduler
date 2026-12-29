@@ -72,7 +72,9 @@ test_that("only what is in the file counts, for every task, and so is measured",
   local_mocked_bindings(measure = function(run, tasks) {
     measured <<- measured + 1
     for (task in run$tasks) {
-      in_file <- unlist(lapply(read_batches(task$folder), function(one) one$datasets$dataset))
+      in_file <- unlist(lapply(read_batches(task$folder), function(one) {
+        one$datasets$dataset
+      }))
       if (!setequal(task$datasets$dataset, in_file)) wrong <<- c(wrong, task$id)
     }
     if (any(lengths(lapply(tasks, datasets_missing, run$tasks)) > 0)) {
@@ -82,7 +84,10 @@ test_that("only what is in the file counts, for every task, and so is measured",
   })
   # results of the second task wait while the slow last batch of the first one runs
   plan <- "arg_n,target_type,first,batch,target\n1,mcse,5,1,100\n2,mcse,60,1,100"
-  quiet_run(fake_project(plan, with_number("if (n == 1) Sys.sleep(0.15)")), workers = 2)
+  quiet_run(
+    fake_project(plan, with_number("if (n == 1) Sys.sleep(0.15)")),
+    workers = 2
+  )
   quiet_run(compare(), workers = 2)
   expect_gt(measured, 3)
   expect_identical(wrong, character())
@@ -106,7 +111,10 @@ test_that("what is back is saved when a run stops with an error", {
 test_that("a run stops as soon as another one has taken over, and saves nothing more", {
   plan <- fake_project("arg_n,target_type,target,batch\n1,count,4,1")
   file <- gsub("\\", "/", lock_file(plan), fixed = TRUE)
-  take_over <- sprintf("if (dataset == 2) writeLines('of another run', '%s')", file)
+  take_over <- sprintf(
+    "if (dataset == 2) writeLines('of another run', '%s')",
+    file
+  )
   write_code(project_of(plan), with_number(take_over))
   expect_error(quiet_run(plan), "another one has taken over")
   expect_length(saved_files(plan), 1)

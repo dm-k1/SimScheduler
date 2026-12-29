@@ -12,7 +12,12 @@ has_summary <- function(opened) is.function(opened$functions$summarise_study)
 ## From a seed, for a study that draws random numbers here (a bootstrap)
 summarise_results <- function(opened, results, ...) {
   if (!has_summary(opened)) {
-    stop("The study ", opened$name, " has no function summarise_study(results)", call. = FALSE)
+    stop(
+      "The study ",
+      opened$name,
+      " has no function summarise_study(results)",
+      call. = FALSE
+    )
   }
   from_seed(
     summary_seed(opened$seed, opened$name),
@@ -80,9 +85,18 @@ save_table <- function(table, file) {
     table <- cbind(row = rows, table)
   }
   # a cell cannot hold a table
-  lists <- vapply(table, function(column) is.list(column) && !is.data.frame(column), NA)
+  lists <- vapply(
+    table,
+    function(column) is.list(column) && !is.data.frame(column),
+    NA
+  )
   if (any(lists)) {
-    message("Not in ", basename(file), ", because it is a list: ", toString(names(table)[lists]))
+    message(
+      "Not in ",
+      basename(file),
+      ", because it is a list: ",
+      toString(names(table)[lists])
+    )
   }
   write_whole(file, function(partial) {
     utils::write.csv(table[!lists], partial, row.names = FALSE, na = "")

@@ -45,7 +45,10 @@ test_that("a new or changed method says nothing about the others; other changes 
   plan <- compare()
   asked <- quiet_run(plan)$asked_for[1]
   before <- snapshot(plan)
-  write_code(project_of(plan), change("mean(x),", "mean(x), half = function(x) mean(x) / 2,"))
+  write_code(
+    project_of(plan),
+    change("mean(x),", "mean(x), half = function(x) mean(x) / 2,")
+  )
   progress <- quiet_run(plan)
   expect_identical(progress$method, c("mean", "half", "the median"))
   expect_equal(progress$asked_for, rep(asked, 3))
@@ -71,11 +74,23 @@ test_that("one dataset can be run again with all methods or one", {
   one <- run_one(plan, "sample_of_n5", 3)
   expect_identical(one$results$method, c("mean", "the median"))
   expect_equal(one$results$value, results$value[results$dataset == 3])
-  expect_equal(nrow(run_one(plan, "sample_of_n5", 3, method = "mean")$results), 1)
-  expect_error(run_one(plan, "sample_of_n5", 3, method = "mode"), "has no method mode")
-  expect_error(read_batch(plan, "sample_of_n5", 1), "Give the `method`: mean, the median")
+  expect_equal(
+    nrow(run_one(plan, "sample_of_n5", 3, method = "mean")$results),
+    1
+  )
+  expect_error(
+    run_one(plan, "sample_of_n5", 3, method = "mode"),
+    "has no method mode"
+  )
+  expect_error(
+    read_batch(plan, "sample_of_n5", 1),
+    "Give the `method`: mean, the median"
+  )
   batch <- read_batch(plan, "sample_of_n5", 1, "the median")
-  expect_identical(rerun_batch(plan, "sample_of_n5", 1, "the median")$results, batch$results)
+  expect_identical(
+    rerun_batch(plan, "sample_of_n5", 1, "the median")$results,
+    batch$results
+  )
 })
 
 test_that("a plan with methods that do not fit the study is refused", {
@@ -91,11 +106,28 @@ test_that("a plan with methods that do not fit the study is refused", {
   expect_error(read_study(compare(no_argument)), "has an argument method")
   names_only <- change("compared <- list(", "compared <- c(1, ")
   expect_error(read_study(compare(names_only)), "a list of functions")
-  expect_named(read_study(compare())$arguments, c("sample_of_n5/mean", "sample_of_n5/the-median"))
-  made <- create_plan("sample_of", "centre", arg_n = 5, methods = "compared", target = 4)
+  expect_named(
+    read_study(compare())$arguments,
+    c("sample_of_n5/mean", "sample_of_n5/the-median")
+  )
+  made <- create_plan(
+    "sample_of",
+    "centre",
+    arg_n = 5,
+    methods = "compared",
+    target = 4
+  )
   expect_named(
     made,
-    c("generate", "analyse", "arg_n", "methods", "target_type", "target", "batch")
+    c(
+      "generate",
+      "analyse",
+      "arg_n",
+      "methods",
+      "target_type",
+      "target",
+      "batch"
+    )
   )
 })
 
@@ -110,8 +142,18 @@ test_that("the next round starts when one method is back, and the results stay t
       "value <- method(data)",
       "started <- as.numeric(Sys.time())\n  value <- method(data)"
     )
-    code <- sub("first = data[1]", "started, ended = as.numeric(Sys.time())", code, fixed = TRUE)
-    sub("median(x) +", sprintf("{ Sys.sleep(%s); median(x) } +", seconds), code, fixed = TRUE)
+    code <- sub(
+      "first = data[1]",
+      "started, ended = as.numeric(Sys.time())",
+      code,
+      fixed = TRUE
+    )
+    sub(
+      "median(x) +",
+      sprintf("{ Sys.sleep(%s); median(x) } +", seconds),
+      code,
+      fixed = TRUE
+    )
   }
   plan_file <- sub("mcse,0.1,10,5", "mcse,0.05,15,5", compare_plan)
   plan <- compare(with_time(0.1), plan_file)
@@ -149,23 +191,37 @@ test_that("a measure that needs all methods waits for them", {
       data.frame(precision = mcse, target, needed = datasets_needed(mcse, target, n))
     }"
   )
-  progress <- quiet_run(compare(code, sub("mcse,0.1", "difference,0.05", compare_plan)))
+  progress <- quiet_run(compare(
+    code,
+    sub("mcse,0.1", "difference,0.05", compare_plan)
+  ))
   expect_identical(progress$status, c("done", "done"))
 })
 
 test_that("the data and the analysis each get their own arguments", {
   code <- change("function(data, method)", "function(data, method, times)")
   code <- sub("<- method(data)", "<- times * method(data)", code, fixed = TRUE)
-  plan <- sub("arg_n,", "arg_n,arg_times,", sub("centre,5,", "centre,5,3,", compare_plan))
+  plan <- sub(
+    "arg_n,",
+    "arg_n,arg_times,",
+    sub("centre,5,", "centre,5,3,", compare_plan)
+  )
   one <- run_one(compare(code, plan), "sample_of_n5_times3", 3)
   expect_length(one$data, 5)
   expect_equal(one$results$value[1], 3 * mean(one$data))
 
   refused <- function(from, to, why) {
-    expect_error(read_study(compare(sub(from, to, code, fixed = TRUE), plan)), why)
+    expect_error(
+      read_study(compare(sub(from, to, code, fixed = TRUE), plan)),
+      why
+    )
   }
   refused("function(n)", "function(n, method)", "must not depend on `method`")
-  refused("function(data, method", "function(x, method", "needs an argument data")
+  refused(
+    "function(data, method",
+    "function(x, method",
+    "needs an argument data"
+  )
   refused(", times)", ")", "neither function has an argument times")
 })
 

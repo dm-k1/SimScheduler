@@ -52,7 +52,10 @@ plan_files_of <- function(plans, study) {
     return(vapply(unlist(plans), plan_file_of, "", USE.NAMES = FALSE))
   }
   if (length(plans) > 1 || is.null(study) || !file.exists(study)) {
-    stop("A plan that is a data frame runs alone, with its R file in `study`", call. = FALSE)
+    stop(
+      "A plan that is a data frame runs alone, with its R file in `study`",
+      call. = FALSE
+    )
   }
   name <- sub("[.]R$", ".csv", basename(study))
   write_plan(plans[[1]], file.path(dirname(dirname(study)), "plan", name))
@@ -90,7 +93,10 @@ copy_small <- function(plan_file, folder, replace, datasets) {
   if (length(replace) > 0) {
     stand_ins <- file.path(normalizePath(folder), "stand_ins.rds")
     saveRDS(replace, stand_ins)
-    code <- c(code, sprintf("SimScheduler:::use_stand_ins(%s)", deparse1(stand_ins)))
+    code <- c(
+      code,
+      sprintf("SimScheduler:::use_stand_ins(%s)", deparse1(stand_ins))
+    )
   }
   dir.create(file.path(folder, "studies"), showWarnings = FALSE)
   writeLines(code, file.path(folder, study))

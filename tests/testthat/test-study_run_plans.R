@@ -33,7 +33,9 @@ test_that("a count gets exactly its datasets and is not measured", {
 })
 
 test_that("rows have the arguments and labels, which are not saved with the batches", {
-  plan <- fake_project("arg_n,label_size,target_type,first,batch,target\n1,big,mcse,4,2,100")
+  plan <- fake_project(
+    "arg_n,label_size,target_type,first,batch,target\n1,big,mcse,4,2,100"
+  )
   quiet_run(plan)
   expect_identical(read_results(plan)$size, rep("big", 4))
   expect_named(read_batch(plan, "number_n1", 1)$results, c("value", "dataset"))
@@ -52,7 +54,10 @@ test_that("a target function decides how many more, and at least one batch is ad
       ")
       }"
     )
-    quiet_run(fake_project("arg_n,target_type,target,first,batch\n1,own,0.041,10,5", code))
+    quiet_run(fake_project(
+      "arg_n,target_type,target,first,batch\n1,own,0.041,10,5",
+      code
+    ))
   }
   expect_equal(own_target("1 / target")$asked_for, 25)
   expect_equal(getOption("asked"), c(10, 25)) # at once: 24.4, in whole batches
@@ -63,7 +68,9 @@ test_that("a target function decides how many more, and at least one batch is ad
 
 test_that("the results do not depend on the batch size or on the other rows", {
   one <- fake_project("arg_n,target_type,target,batch\n1,count,7,7")
-  other <- fake_project("arg_n,target_type,target,batch\n5,count,2,1\n1,count,7,2")
+  other <- fake_project(
+    "arg_n,target_type,target,batch\n5,count,2,1\n1,count,7,2"
+  )
   quiet_run(one)
   quiet_run(other)
   results <- read_results(other)
@@ -124,13 +131,23 @@ test_that("the order in which batches come back, lost batches and stops change n
 
 test_that("a group whose last batches come back during a budget stop is still measured", {
   plan <- fake_project("arg_n,target_type,first,batch,target\n1,mcse,4,4,100")
-  slow <- sub("rnorm(1, sd = n)", "{ Sys.sleep(0.02); rnorm(1, sd = n) }", fake_code, fixed = TRUE)
+  slow <- sub(
+    "rnorm(1, sd = n)",
+    "{ Sys.sleep(0.02); rnorm(1, sd = n) }",
+    fake_code,
+    fixed = TRUE
+  )
   write_code(project_of(plan), slow)
   expect_identical(quiet_run(plan, budget = 0.01 / 3600)$status, "done")
 })
 
 test_that("over its budget the run stops, keeps its batches, and goes on with a larger one", {
-  code <- sub("rnorm(1, sd = n)", "{ Sys.sleep(0.02); rnorm(1, sd = n) }", fake_code, fixed = TRUE)
+  code <- sub(
+    "rnorm(1, sd = n)",
+    "{ Sys.sleep(0.02); rnorm(1, sd = n) }",
+    fake_code,
+    fixed = TRUE
+  )
   plan <- fake_project(code = code)
   progress <- quiet_run(plan, budget = 0.1 / 3600)
   expect_identical(progress$status, c("stopped", "stopped"))

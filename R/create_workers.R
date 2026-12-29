@@ -11,7 +11,12 @@
 ##  A batch that takes longer than `max_minutes` is cancelled and comes back as lost. crew has a
 ##  time limit of its own, but in version 1.3.3 that gives an error.
 ## =====================================================================
-start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_per_worker = 1) {
+start_workers <- function(
+  workers,
+  log_folder = NULL,
+  max_minutes = Inf,
+  cores_per_worker = 1
+) {
   if (workers == 0) {
     back <- NULL
     return(list(
@@ -38,7 +43,9 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_p
   attached <- rev(setdiff(.packages(), c("base", getOption("defaultPackages"))))
   folders <- .libPaths()
   started <- list() # when, of the batches that run
-  minutes <- function(id) as.numeric(difftime(Sys.time(), started[[id]], units = "mins"))
+  minutes <- function(id) {
+    as.numeric(difftime(Sys.time(), started[[id]], units = "mins"))
+  }
   list(
     size = workers,
     start = function(batch) {
@@ -48,7 +55,11 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_p
           .libPaths(folders) # again: a startup file such as .Rprofile can have changed them
           with_cores(cores_per_worker, do.call(run_batch, work))
         },
-        data = list(work = batch$work, cores_per_worker = cores_per_worker, folders = folders),
+        data = list(
+          work = batch$work,
+          cores_per_worker = cores_per_worker,
+          folders = folders
+        ),
         globals = list(run_batch = run_batch, with_cores = with_cores),
         packages = attached,
         library = folders,
@@ -59,7 +70,10 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_p
       finished <- controller$pop()
       if (is.null(finished)) {
         left <- max_minutes - max(vapply(names(started), minutes, 1))
-        controller$wait(mode = "one", seconds_timeout = min(60, max(0.1, 60 * left)))
+        controller$wait(
+          mode = "one",
+          seconds_timeout = min(60, max(0.1, 60 * left))
+        )
         late <- Filter(function(id) minutes(id) >= max_minutes, names(started))
         if (length(late) > 0) {
           controller$cancel(names = late)
@@ -74,7 +88,10 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_p
         return(list(id = finished$name, result = finished$result[[1]]))
       }
       if (identical(finished$status, "cancel")) {
-        return(list(id = finished$name, lost = paste("it took more than", max_minutes, "minutes")))
+        return(list(
+          id = finished$name,
+          lost = paste("it took more than", max_minutes, "minutes")
+        ))
       }
       list(id = finished$name, lost = paste(finished$status, finished$error))
     },
@@ -84,7 +101,9 @@ start_workers <- function(workers, log_folder = NULL, max_minutes = Inf, cores_p
 
 ## The number of cores that brms, rstan, cmdstanr and parallel::mclapply() use, when the study
 ## gives them none itself
-with_cores <- function(cores, code) withr::with_options(list(mc.cores = cores), code)
+with_cores <- function(cores, code) {
+  withr::with_options(list(mc.cores = cores), code)
+}
 
 ## Linear algebra on one thread: a thread per core in every worker overloads the machine. A value
 ## set from outside is kept. And workers find packages where this process does, also after

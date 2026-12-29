@@ -21,7 +21,10 @@ results_in_run <- function(run, study) results_of(run$tasks[names(study$tasks)])
 ## The columns on how much to run stay out of it: they say nothing about a result
 write_results <- function(opened, results) {
   first <- c("task", "dataset", names(for_results(opened$tasks[[1]]$row)))
-  results <- results[setdiff(union(intersect(first, names(results)), names(results)), how_much)]
+  results <- results[setdiff(
+    union(intersect(first, names(results)), names(results)),
+    how_much
+  )]
   results <- cbind(
     master_seed = rep(opened$seed, nrow(results)),
     results[!vapply(results, is.list, NA)]

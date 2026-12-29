@@ -14,10 +14,17 @@ batches_file <- function(folder) file.path(folder, "batches.rds")
 has_batches <- function(folder) file.exists(batches_file(folder))
 
 ## Every batch of a task: a list, by its number
-read_batches <- function(folder) if (has_batches(folder)) readRDS(batches_file(folder))
+read_batches <- function(folder) {
+  if (has_batches(folder)) readRDS(batches_file(folder))
+}
 
 ## One of a study's saved batches, for what they all share (NULL: there are none)
 first_saved_batch <- function(folder) {
-  files <- list.files(folder, "^batches[.]rds$", recursive = TRUE, full.names = TRUE)
+  files <- list.files(
+    folder,
+    "^batches[.]rds$",
+    recursive = TRUE,
+    full.names = TRUE
+  )
   if (length(files) > 0) readRDS(files[1])[[1]]
 }

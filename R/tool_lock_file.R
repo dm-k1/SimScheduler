@@ -21,7 +21,9 @@ take_lock <- function(file, what) {
     since = format(Sys.time(), "%Y-%m-%d %H:%M"),
     run = basename(tempfile("")) # two at the same moment
   )
-  write_whole(file, function(partial) write.dcf(as.data.frame(as.list(lock)), partial))
+  write_whole(file, function(partial) {
+    write.dcf(as.data.frame(as.list(lock)), partial)
+  })
   readLines(file)
 }
 
@@ -40,7 +42,9 @@ release_lock <- function(file, lock) {
   }
 }
 
-is_own_lock <- function(file, lock) file.exists(file) && identical(readLines(file), lock)
+is_own_lock <- function(file, lock) {
+  file.exists(file) && identical(readLines(file), lock)
+}
 
 stop_when_locked <- function(file, what, wait = seconds_until_gone) {
   if (!file.exists(file)) {
@@ -48,7 +52,13 @@ stop_when_locked <- function(file, what, wait = seconds_until_gone) {
   }
   lock <- as.list(read.dcf(file)[1, ])
   here <- lock$computer == Sys.info()[["nodename"]]
-  if (if (here) is_other_process(lock) else gives_sign_of_life(file, lock$computer, what, wait)) {
+  if (
+    if (here) {
+      is_other_process(lock)
+    } else {
+      gives_sign_of_life(file, lock$computer, what, wait)
+    }
+  ) {
     stop(
       what,
       " is already running, since ",
@@ -64,15 +74,22 @@ stop_when_locked <- function(file, what, wait = seconds_until_gone) {
 ## so it must also have started at the same time
 is_other_process <- function(lock) {
   number <- as.integer(lock$process)
-  started <- tryCatch(seconds_of(ps::ps_handle(number)), error = function(e) "gone")
+  started <- tryCatch(seconds_of(ps::ps_handle(number)), error = function(e) {
+    "gone"
+  })
   number != Sys.getpid() && started == lock$process_started
 }
 
-seconds_of <- function(process) sprintf("%.0f", as.numeric(ps::ps_create_time(process)))
+seconds_of <- function(process) {
+  sprintf("%.0f", as.numeric(ps::ps_create_time(process)))
+}
 
 gives_sign_of_life <- function(file, computer, what, wait) {
   last <- file.mtime(file)
-  left <- min(wait, wait - as.numeric(difftime(Sys.time(), last, units = "secs")))
+  left <- min(
+    wait,
+    wait - as.numeric(difftime(Sys.time(), last, units = "secs"))
+  )
   if (left > 0) {
     message(
       what,

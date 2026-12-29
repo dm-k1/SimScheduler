@@ -46,7 +46,10 @@ test_that("plans with other columns can be put together", {
 })
 
 test_that("numbers are saved as people write them", {
-  file <- write_plan(create_plan("a", "z", arg_n = c(1e5, 0.0255, NA), target = 1), tempfile())
+  file <- write_plan(
+    create_plan("a", "z", arg_n = c(1e5, 0.0255, NA), target = 1),
+    tempfile()
+  )
   expect_identical(
     sub("a,z,(.*?),.*", "\\1", readLines(file)[-1], perl = TRUE),
     c("100000", "0.0255", "")
@@ -55,12 +58,18 @@ test_that("numbers are saved as people write them", {
 
 test_that("a plan with a mistake is not saved", {
   file <- tempfile()
-  expect_error(write_plan(create_plan("a", "z", arg_n = 1, target = 1.5), file), "whole numbers")
+  expect_error(
+    write_plan(create_plan("a", "z", arg_n = 1, target = 1.5), file),
+    "whole numbers"
+  )
   expect_error(
     write_plan(create_plan("a", "z", n = 1, target = 1), file),
     "begin with arg_ or label_: n"
   )
-  expect_error(write_plan(data.frame(arg_n = 1), file), "has no column generate, analyse")
+  expect_error(
+    write_plan(data.frame(arg_n = 1), file),
+    "has no column generate, analyse"
+  )
   expect_error(create_plan("a", "z", 1, target = 1), "needs a name")
   expect_false(file.exists(file))
 })
@@ -80,7 +89,10 @@ test_that("a data frame runs as its CSV file does, which is saved", {
   plan$target <- c(0.2, 0.4)
   study <- file.path(project_of(other), "studies", "fake.R")
   quiet_run(plan, study = study)
-  expect_identical(read_plan(other), read_plan(by_file)[names(read_plan(other))])
+  expect_identical(
+    read_plan(other),
+    read_plan(by_file)[names(read_plan(other))]
+  )
   expect_setequal(read_results(other)$n, c(1, 2))
   expect_error(quiet_run(plan), "with its R file in `study`")
   expect_error(quiet_run(plan, by_file, study = study), "runs alone")

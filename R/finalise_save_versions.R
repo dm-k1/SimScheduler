@@ -9,7 +9,9 @@
 
 ## `tasks`: those of the study. Tasks that were added later can have started with other versions
 save_versions <- function(tasks, opened) {
-  started <- lapply(tasks, function(task) cached::cached_info("task", task$folder))
+  started <- lapply(tasks, function(task) {
+    cached::cached_info("task", task$folder)
+  })
   names(started) <- vapply(tasks, `[[`, "", "id")
   lines <- c(
     paste("The versions that the study", opened$name, "started with"),
@@ -25,7 +27,9 @@ save_versions <- function(tasks, opened) {
     "A run stops when a package that the study's functions use directly gets another version.",
     "It does not stop for the packages that such a package uses."
   )
-  write_whole(opened$versions_file, function(partial) writeLines(lines, partial))
+  write_whole(opened$versions_file, function(partial) {
+    writeLines(lines, partial)
+  })
 }
 
 when_started <- function(started) {
@@ -34,7 +38,13 @@ when_started <- function(started) {
   if (length(times) == 1) {
     paste0("Saved when its tasks started, on ", times, ".")
   } else {
-    paste0("Saved when each task started, between ", times[1], " and ", times[2], ".")
+    paste0(
+      "Saved when each task started, between ",
+      times[1],
+      " and ",
+      times[2],
+      "."
+    )
   }
 }
 
@@ -47,7 +57,11 @@ versions_of <- function(info) {
   later <- strsplit(info$versions[later], " ") # the version, and sometimes a commit
   loaded <- Filter(function(one) !identical(one$Priority, "base"), loaded)
   versions <- c(
-    vapply(loaded, function(one) version_in_words(one$Version, one$RemoteSha), ""),
+    vapply(
+      loaded,
+      function(one) version_in_words(one$Version, one$RemoteSha),
+      ""
+    ),
     vapply(later, function(one) version_in_words(one[1], one[2]), "")
   )
   c(
@@ -73,7 +87,9 @@ version_in_words <- function(version, commit = NULL) {
 versions_in_words <- function(versions) {
   packages <- setdiff(unlist(lapply(versions, names)), c("R", "system"))
   what <- c("R", "system", packages[order(tolower(packages))])
-  found <- lapply(what, function(name) unique(stats::na.omit(vapply(versions, `[`, "", name))))
+  found <- lapply(what, function(name) {
+    unique(stats::na.omit(vapply(versions, `[`, "", name)))
+  })
   same <- lengths(found) == 1
   lines <- paste(format(what[same]), unlist(found[same]))
   if (all(same)) {
@@ -88,7 +104,11 @@ versions_in_words <- function(versions) {
     ""
   )
   apart <- lapply(unique(each), function(these) {
-    c("", strsplit(these, "\n")[[1]], paste("  task", names(each)[each == these]))
+    c(
+      "",
+      strsplit(these, "\n")[[1]],
+      paste("  task", names(each)[each == these])
+    )
   })
   c(lines, "", "Not the same for all tasks:", unlist(apart))
 }

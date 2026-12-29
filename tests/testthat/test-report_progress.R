@@ -3,7 +3,11 @@ test_that("the longest batches come first, of tasks that need more and have run"
   run$tasks$a$batch <- 25
   one <- run$tasks$a
   run$tasks$short <- replace(one, c("same_datasets", "batch"), list("short", 2))
-  run$tasks$complete <- replace(one, c("same_datasets", "wanted"), list("complete", 3))
+  run$tasks$complete <- replace(
+    one,
+    c("same_datasets", "wanted"),
+    list("complete", 3)
+  )
   run$tasks$not_run <- replace(
     one,
     c("same_datasets", "datasets"),
@@ -26,13 +30,25 @@ test_that("the report gives the time on the workers, and says what is not known 
   )
   expect_match(expected_in_words(run, c(10, NA, NA)), "without 2 tasks")
   run$settings$workers <- 0
-  expect_match(expected_in_words(run, 0.01), "^less than 0.1 more.*on 1 worker[)]")
+  expect_match(
+    expected_in_words(run, 0.01),
+    "^less than 0.1 more.*on 1 worker[)]"
+  )
 })
 
 test_that("an estimate says per study what is left", {
   plans <- c(fake_project(name = "a"), fake_project(name = "b"))
-  said <- capture_messages(run_plans(plans, mode = "estimate", workers = 0, budget = 1))
+  said <- capture_messages(run_plans(
+    plans,
+    mode = "estimate",
+    workers = 0,
+    budget = 1
+  ))
   expect_match(said, "  a: .* more expected", all = FALSE)
   expect_match(said, "  b: .* more expected", all = FALSE)
-  expect_match(said, "a/number_n1: .* per dataset, so a batch of 5 takes", all = FALSE)
+  expect_match(
+    said,
+    "a/number_n1: .* per dataset, so a batch of 5 takes",
+    all = FALSE
+  )
 })

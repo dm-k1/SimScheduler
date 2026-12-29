@@ -7,7 +7,11 @@
 ## `arguments`: those of run_plans(). Gives the progress table
 schedule <- function(arguments) {
   settings <- initialise_settings(arguments)
-  outcomes <- lapply(settings$runs, if (settings$small) try_managers else run_managers, settings)
+  outcomes <- lapply(
+    settings$runs,
+    if (settings$small) try_managers else run_managers,
+    settings
+  )
   if (settings$small) {
     check_outcomes(outcomes, settings)
   }
@@ -32,7 +36,11 @@ try_managers <- function(plan_file, settings) {
     suppressWarnings(quiet(run_managers(plan_file, settings))),
     error = function(e) list(problem = rlang::cnd_message(e))
   )
-  message(sub("[.]csv$", "", basename(plan_file)), ": ", outcome$problem %||% outcome$fine)
+  message(
+    sub("[.]csv$", "", basename(plan_file)),
+    ": ",
+    outcome$problem %||% outcome$fine
+  )
   outcome
 }
 

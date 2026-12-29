@@ -15,15 +15,29 @@ measure <- function(run, tasks) {
     tasks,
     batches
   ))
-  measured <- unique(unlist(lapply(do.call(c, unname(batches)), `[[`, "measured")))
-  arguments <- sub("^arg_", "", grep("^arg_", names(tasks[[1]]$row), value = TRUE))
-  gets <- intersect(names(results), c("task", "method", "dataset", arguments, measured))
+  measured <- unique(unlist(lapply(
+    do.call(c, unname(batches)),
+    `[[`,
+    "measured"
+  )))
+  arguments <- sub(
+    "^arg_",
+    "",
+    grep("^arg_", names(tasks[[1]]$row), value = TRUE)
+  )
+  gets <- intersect(
+    names(results),
+    c("task", "method", "dataset", arguments, measured)
+  )
   if (!chosen$own) {
     return(least_precise(chosen$measure(results[gets], target, measured), name))
   }
   with_only_measured(chosen$measure, setdiff(names(results), gets), {
     seed <- group_seed(run$seed, tasks[[1]]$study, tasks[[1]]$group)
-    least_precise(from_seed(seed, chosen$measure(only_measured(results[gets]), target)), name)
+    least_precise(
+      from_seed(seed, chosen$measure(only_measured(results[gets]), target)),
+      name
+    )
   })
 }
 
@@ -78,7 +92,9 @@ stop_without_column <- function(x, columns) {
 with_only_measured <- function(own, left_out, code) {
   used <- intersect(names_used(own), left_out)
   elsewhere <- Filter(
-    function(name) !is.function(get0(name, environment(own), ifnotfound = identity)),
+    function(name) {
+      !is.function(get0(name, environment(own), ifnotfound = identity))
+    },
     used
   )
   if (length(elsewhere) > 0) {
@@ -94,7 +110,10 @@ with_only_measured <- function(own, left_out, code) {
     withCallingHandlers(code, warning = function(w) {
       # a tibble only warns
       said <- rlang::cnd_message(w)
-      if (startsWith(said, "Unknown or uninitialised column") && any(words(said) %in% left_out)) {
+      if (
+        startsWith(said, "Unknown or uninitialised column") &&
+          any(words(said) %in% left_out)
+      ) {
         stop(said, call. = FALSE)
       }
     }),
@@ -120,7 +139,9 @@ only_these_columns <- function(columns) {
   )
 }
 
-words <- function(text) sub("[.]+$", "", unlist(regmatches(text, gregexpr("[[:alnum:]_.]+", text))))
+words <- function(text) {
+  sub("[.]+$", "", unlist(regmatches(text, gregexpr("[[:alnum:]_.]+", text))))
+}
 
 ## The names of variables that a function of the study uses and does not make itself, also in
 ## the study's other functions that it calls
@@ -154,7 +175,11 @@ least_precise <- function(now, name) {
   usable <- is.data.frame(now) &&
     nrow(now) > 0 &&
     all(numbers %in% names(now)) &&
-    all(vapply(now[numbers], function(x) is.numeric(x) && all(is.finite(x)), NA)) &&
+    all(vapply(
+      now[numbers],
+      function(x) is.numeric(x) && all(is.finite(x)),
+      NA
+    )) &&
     all(now$target > 0)
   if (!usable) {
     stop(name, "() gave no usable precision, target and needed", call. = FALSE)

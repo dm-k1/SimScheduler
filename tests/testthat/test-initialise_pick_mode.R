@@ -2,7 +2,9 @@ quiet_smoke <- function(...) suppressMessages(run_plans(..., mode = "smoke"))
 quiet_dry <- function(..., replace) {
   suppressMessages(run_plans(..., mode = "dry", replace = replace))
 }
-says <- function(code) paste(testthat::capture_messages(try(code, silent = TRUE)), collapse = "")
+says <- function(code) {
+  paste(testthat::capture_messages(try(code, silent = TRUE)), collapse = "")
+}
 random <- function(n) rnorm(1)
 
 ## The plan in the temporary folder, as the message names it
@@ -24,7 +26,10 @@ test_that("the stand-ins take the place of a study's functions, and of a package
   slow <- sub("rnorm(1, sd = n)", "stop('too slow')", fake_code, fixed = TRUE)
   plan <- fake_project(code = slow)
   expect_error(quiet_smoke(plan), "problem in fake")
-  expect_identical(quiet_dry(plan, replace = list(draw = random))$status, c("done", "done"))
+  expect_identical(
+    quiet_dry(plan, replace = list(draw = random))$status,
+    c("done", "done")
+  )
 
   replace <- list(rnorm = function(n, sd) 100 + stats::runif(1))
   said <- says(run_plans(fake_project(), mode = "dry", replace = replace))
@@ -34,10 +39,19 @@ test_that("the stand-ins take the place of a study's functions, and of a package
 test_that("a smoke test says what the first round will cost", {
   plan <- "arg_n,target_type,first,batch,target\n1,mcse,9000,500,0.1\n2,count,,9000,99999"
   plan <- fake_project(plan, with_number("Sys.sleep(0.05)"))
-  said <- says(run_plans(plan, mode = "smoke", datasets = 2, cores_per_worker = 4))
+  said <- says(run_plans(
+    plan,
+    mode = "smoke",
+    datasets = 2,
+    cores_per_worker = 4
+  ))
   # 2 x 9000 datasets of 0.05 seconds, on 4 cores: 1 core hour. The clock of
   # Windows goes in steps of about 0.015 seconds, so it can be a third less
-  hours <- as.numeric(sub(".*first round will take about ([0-9.]+) core hours.*", "\\1", said))
+  hours <- as.numeric(sub(
+    ".*first round will take about ([0-9.]+) core hours.*",
+    "\\1",
+    said
+  ))
   expect_gte(hours, 0.6)
   expect_lt(hours, 2.5)
 })
@@ -54,8 +68,16 @@ test_that("a plan that is a data frame is tried without writing it in the projec
 
 test_that("every task gets the datasets asked for, whatever its target", {
   plan <- "arg_n,target_type,first,batch,target\n1,mcse,1000,500,0.001\n2,count,,300,900"
-  code <- sub("aggregate(value ~ n, results, mean)", "table(results$task)", fake_code, fixed = TRUE)
-  expect_equal(quiet_smoke(fake_project(plan, code), datasets = 3)$asked_for, c(3, 3))
+  code <- sub(
+    "aggregate(value ~ n, results, mean)",
+    "table(results$task)",
+    fake_code,
+    fixed = TRUE
+  )
+  expect_equal(
+    quiet_smoke(fake_project(plan, code), datasets = 3)$asked_for,
+    c(3, 3)
+  )
 })
 
 test_that("it says what is wrong, and tries the other studies too", {
@@ -75,10 +97,22 @@ test_that("it says what is wrong, and tries the other studies too", {
     name = "arguments"
   )
   precision <- fake_project(
-    code = sub("sd(results$value) / sqrt(nrow(results))", "NA", fake_code, fixed = TRUE),
+    code = sub(
+      "sd(results$value) / sqrt(nrow(results))",
+      "NA",
+      fake_code,
+      fixed = TRUE
+    ),
     name = "precision"
   )
-  said <- says(run_plans(fails, tables, arguments, precision, good, mode = "smoke"))
+  said <- says(run_plans(
+    fails,
+    tables,
+    arguments,
+    precision,
+    good,
+    mode = "smoke"
+  ))
   expect_match(said, "fails: number_n1: no fit")
   expect_match(said, "tables: summarise_study(): no table", fixed = TRUE)
   expect_match(said, "arguments: number_m1: neither function has an argument m")
@@ -102,7 +136,11 @@ test_that("a dataset that is not the same again is a problem", {
 
 test_that("it works with a worker", {
   skip_on_cran()
-  progress <- quiet_dry(fake_project(), replace = list(draw = random), workers = 1)
+  progress <- quiet_dry(
+    fake_project(),
+    replace = list(draw = random),
+    workers = 1
+  )
   expect_identical(progress$status, c("done", "done"))
 })
 
@@ -112,7 +150,10 @@ test_that("it checks its arguments", {
   expect_error(run_plans(plan, mode = "smoke", datasets = 1), "2 or more")
   expect_error(run_plans(plan, plan, mode = "smoke"), "same name")
   expect_error(run_plans(plan, mode = "dry"), "needs stand-ins")
-  expect_error(quiet_dry(plan, replace = list(function(n) 1)), "each with the name")
+  expect_error(
+    quiet_dry(plan, replace = list(function(n) 1)),
+    "each with the name"
+  )
   expect_error(quiet_dry(plan, replace = list(draw = 1)), "each with the name")
   expect_message(
     run_plans(plan, mode = "dry", replace = list(no_such = random)),
@@ -130,12 +171,18 @@ test_that("a dry run and a smoke test warn about them, and are no error", {
   )
   expect_identical(progress$status, rep("done", 4))
   expect_match(said, "good: fine.*fake: no errors, but see the warning")
-  expect_warning(quiet_dry(plan, replace = list(draw = random)), "from a stand-in")
+  expect_warning(
+    quiet_dry(plan, replace = list(draw = random)),
+    "from a stand-in"
+  )
   expect_no_warning(quiet_smoke(good))
 })
 
 test_that("a mode says which plan runs, how far, and which checks there are", {
-  picked <- function(mode, plans = list(fake_project(name = "a"), fake_project(name = "b"))) {
+  picked <- function(
+    mode,
+    plans = list(fake_project(name = "a"), fake_project(name = "b"))
+  ) {
     pick_mode(list(mode = mode, plans = plans, max_failed = 5))
   }
   full <- picked("full")

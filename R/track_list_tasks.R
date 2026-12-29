@@ -32,13 +32,18 @@ add_datasets <- function(run, id, datasets) {
 
 ## ---- A task's datasets -------------------------------------------------------------------
 
-failed_datasets <- function(task) task$datasets$dataset[!is.na(task$datasets$error)]
+failed_datasets <- function(task) {
+  task$datasets$dataset[!is.na(task$datasets$error)]
+}
 
 ## The datasets a task uses: the first that did not fail, as many as it must have. One that
 ## failed with one method is not used for the others either. `tasks`: all of them
 datasets_used <- function(task, tasks) {
   failed <- unique(unlist(lapply(tasks[task$same_datasets], failed_datasets)))
-  utils::head(setdiff(seq_len(task$wanted + length(failed)), failed), task$wanted)
+  utils::head(
+    setdiff(seq_len(task$wanted + length(failed)), failed),
+    task$wanted
+  )
 }
 
 datasets_missing <- function(task, tasks) {
@@ -57,7 +62,14 @@ results_of_task <- function(task, tasks, batches = read_batches(task$folder)) {
   }
   results <- results[results$dataset %in% datasets_used(task, tasks), ]
   results <- results[order(results$dataset), ]
-  from_plan <- cbind(for_results(task$row), task$row[c("measured_together", "task")])
+  from_plan <- cbind(
+    for_results(task$row),
+    task$row[c("measured_together", "task")]
+  )
   from_plan <- from_plan[setdiff(names(from_plan), names(results))]
-  cbind(results, from_plan[rep(1, nrow(results)), , drop = FALSE], row.names = NULL)
+  cbind(
+    results,
+    from_plan[rep(1, nrow(results)), , drop = FALSE],
+    row.names = NULL
+  )
 }

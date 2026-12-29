@@ -3,14 +3,23 @@
 ## =====================================================================
 
 hours_in_words <- function(hours, about = "") {
-  if (hours > 0 && hours < 0.05) "less than 0.1" else sprintf("%s%.1f", about, hours)
+  if (hours > 0 && hours < 0.05) {
+    "less than 0.1"
+  } else {
+    sprintf("%s%.1f", about, hours)
+  }
 }
 
 ## Core hours as time on the clock, when no worker ever waits
 time_in_words <- function(hours, workers, cores_per_worker) {
   workers <- max(1, workers)
   hours <- hours / (workers * cores_per_worker)
-  paste0(hours_in_words(hours), " hours on ", workers, if (workers == 1) " worker" else " workers")
+  paste0(
+    hours_in_words(hours),
+    " hours on ",
+    workers,
+    if (workers == 1) " worker" else " workers"
+  )
 }
 
 seconds_in_words <- function(seconds) {

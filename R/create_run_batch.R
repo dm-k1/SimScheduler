@@ -18,7 +18,11 @@ run_batch <- function(fns, arguments, datasets, seeds, analysis_seeds) {
             one <- run_dataset(fns, arguments, dataset, seed, analysis_seed)
             results <- results_in(one$returned)
             results$dataset <- rep(dataset, nrow(results))
-            list(results = results, measured = names(one$returned$measured), error = NA_character_)
+            list(
+              results = results,
+              measured = names(one$returned$measured),
+              error = NA_character_
+            )
           },
           # a worker's warnings are seen by nobody, so they are saved
           warning = function(w) {
@@ -34,7 +38,11 @@ run_batch <- function(fns, arguments, datasets, seeds, analysis_seeds) {
         seed,
         seconds,
         error = one$error,
-        warning = if (length(warned) > 0) paste(unique(warned), collapse = "\n") else NA_character_
+        warning = if (length(warned) > 0) {
+          paste(unique(warned), collapse = "\n")
+        } else {
+          NA_character_
+        }
       )
       one
     },
@@ -56,13 +64,19 @@ run_batch <- function(fns, arguments, datasets, seeds, analysis_seeds) {
 ## Gives list(data, returned).
 run_dataset <- function(fns, arguments, dataset, seed, analysis_seed) {
   arguments$dataset <- dataset
-  data <- from_seed(seed, call_with(fns$generate, arguments_for(fns$generate, arguments)))
+  data <- from_seed(
+    seed,
+    call_with(fns$generate, arguments_for(fns$generate, arguments))
+  )
   arguments <- arguments_for(fns$analyse, arguments)
   arguments$data <- data
   if (!is.null(fns$method)) {
     arguments$method <- fns$method
   }
-  list(data = data, returned = from_seed(analysis_seed, call_with(fns$analyse, arguments)))
+  list(
+    data = data,
+    returned = from_seed(analysis_seed, call_with(fns$analyse, arguments))
+  )
 }
 
 ## With quote: data that are R code themselves, such as a call, are passed and not run
@@ -71,7 +85,10 @@ call_with <- function(fn, arguments) do.call(fn, arguments, quote = TRUE)
 ## What the function in `analyse` returned, as one table: `measured` with the columns of `other`
 results_in <- function(one) {
   if (!is.list(one) || !is.data.frame(one[["measured"]])) {
-    stop("The function in `analyse` must return a list with a data frame `measured`", call. = FALSE)
+    stop(
+      "The function in `analyse` must return a list with a data frame `measured`",
+      call. = FALSE
+    )
   }
   unknown <- setdiff(names(one), c("measured", "other"))
   if (length(unknown) > 0) {
@@ -85,15 +102,24 @@ results_in <- function(one) {
   if (is.null(other)) {
     results <- one$measured
   } else if (!is.data.frame(other) || nrow(other) != nrow(one$measured)) {
-    stop("`other` must be a data frame with as many rows as `measured`", call. = FALSE)
+    stop(
+      "`other` must be a data frame with as many rows as `measured`",
+      call. = FALSE
+    )
   } else {
     results <- cbind(one$measured, other)
   }
   if (any(c("dataset", "task") %in% names(results))) {
-    stop("The results have a column `dataset` or `task`: SimScheduler adds these", call. = FALSE)
+    stop(
+      "The results have a column `dataset` or `task`: SimScheduler adds these",
+      call. = FALSE
+    )
   }
   if (anyDuplicated(names(results))) {
-    stop("`measured` and `other` have a column with the same name", call. = FALSE)
+    stop(
+      "`measured` and `other` have a column with the same name",
+      call. = FALSE
+    )
   }
   results
 }

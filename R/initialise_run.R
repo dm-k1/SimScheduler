@@ -3,14 +3,21 @@
 ## =====================================================================
 
 ## Once per call of run_plans(): gives the settings, with what their mode asks
-initialise_settings <- function(arguments) pick_mode(check_arguments_given(arguments))
+initialise_settings <- function(arguments) {
+  pick_mode(check_arguments_given(arguments))
+}
 
 ## For each run: locks its studies, so that no other run changes them, and opens them. A small copy
 ## is made first, so it also runs when the study itself is running. Gives the run
 initialise_run <- function(plan_files, settings) {
   asked_for <- plan_files
   if (settings$small) {
-    plan_files <- copy_small(plan_files, settings$folder, settings$replace, settings$datasets)
+    plan_files <- copy_small(
+      plan_files,
+      settings$folder,
+      settings$replace,
+      settings$datasets
+    )
   }
   locks <- list()
   ready <- FALSE

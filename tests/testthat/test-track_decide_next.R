@@ -30,7 +30,10 @@ test_that("a task with too many failures is set aside and the others go on", {
     failing("n == 1")
   )
   progress <- quiet_run(plan, max_failed = 3)
-  expect_identical(progress$status[1], "set aside: too many datasets failed: no fit")
+  expect_identical(
+    progress$status[1],
+    "set aside: too many datasets failed: no fit"
+  )
   expect_identical(progress$status[2], "done")
   expect_equal(progress$failed[1], 4) # its other batches did not run
   # a task without any result can still be read
@@ -97,7 +100,9 @@ test_that("an estimate of a run that stopped says what is left, and runs nothing
 })
 
 test_that("an estimate runs one batch of a fixed number of datasets", {
-  plan <- fake_project("arg_n,target_type,target,batch\n1,count,500,5\n2,count,3,5")
+  plan <- fake_project(
+    "arg_n,target_type,target,batch\n1,count,500,5\n2,count,3,5"
+  )
   progress <- quiet_run(plan, mode = "estimate")
   expect_identical(progress$status, c("needs more", "done"))
   expect_equal(progress$asked_for, c(500, 3))
@@ -120,10 +125,15 @@ test_that("what a method asked for early does not change how many datasets there
   list_tasks(run)
   for (id in names(run$tasks)) {
     round <- run$tasks[[id]]$round
-    run$tasks[[id]]$datasets <- data.frame(dataset = seq_len(round), error = NA_character_)
+    run$tasks[[id]]$datasets <- data.frame(
+      dataset = seq_len(round),
+      error = NA_character_
+    )
     run$tasks[[id]]$wanted <- 10 * round # one method alone seemed to need this
   }
-  local_mocked_bindings(measure = function(run, tasks) list(precision = 2, target = 1, needed = 0))
+  local_mocked_bindings(measure = function(run, tasks) {
+    list(precision = 2, target = 1, needed = 0)
+  })
   next_step(run, names(run$groups)[1])
   one_more <- vapply(opened$tasks, function(task) task$round + task$batch, 1)
   expect_equal(vapply(run$tasks, `[[`, 1, "wanted"), one_more)
@@ -137,7 +147,10 @@ test_that("a precision that is exactly the target is enough", {
       data.frame(precision = if (nrow(results) == 4) target else 0, target, needed = 6)
     }"
   )
-  progress <- quiet_run(fake_project("arg_n,target_type,target,first,batch\n1,exact,0.1,4,2", code))
+  progress <- quiet_run(fake_project(
+    "arg_n,target_type,target,first,batch\n1,exact,0.1,4,2",
+    code
+  ))
   expect_identical(progress$status, "done")
   expect_equal(progress$asked_for, 4)
 })
