@@ -172,3 +172,27 @@ test_that("reading says so when a target function does not work any more", {
     "cannot be measured, so there may be more datasets than these. oops"
   )
 })
+
+test_that("a result with the name of a column on how much to run is in the final table", {
+  code <- "
+    number <- function(n) 1
+    as_it_is <- function(data) {
+      list(measured = data.frame(first = 3), other = data.frame(target = 4))
+    }"
+  plan <- fake_project("arg_n,target_type,target,batch\n1,count,1,1", code)
+  quiet_run(plan)
+  expect_named(
+    saved_table(plan),
+    c("master_seed", "task", "dataset", "n", "first", "target")
+  )
+})
+
+test_that("results that have a column of the plan fail before all of them have run", {
+  code <- "
+    number <- function(n) 1
+    as_it_is <- function(data) list(measured = data.frame(n = 99))"
+  plan <- fake_project("arg_n,target_type,target,batch\n1,count,100,1", code)
+  progress <- quiet_run(plan)
+  expect_match(progress$status, "failed: The results have a column `n`")
+  expect_equal(progress$failed, 6)
+})

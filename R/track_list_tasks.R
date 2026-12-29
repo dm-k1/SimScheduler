@@ -60,12 +60,14 @@ results_of_task <- function(task, tasks, batches = read_batches(task$folder)) {
   if (nrow(results) == 0) {
     return(NULL)
   }
+  check_not_taken(setdiff(names(results), "dataset"), task$taken)
   results <- results[results$dataset %in% datasets_used(task, tasks), ]
   results <- results[order(results$dataset), ]
   from_plan <- cbind(
     for_results(task$row),
     task$row[c("measured_together", "task")]
   )
+  # what is blank in the plan can be a column of the results
   from_plan <- from_plan[setdiff(names(from_plan), names(results))]
   cbind(
     results,

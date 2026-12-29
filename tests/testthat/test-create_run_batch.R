@@ -1,7 +1,7 @@
 test_that("what a function returns is checked, and a mistake is saved as the error", {
   error <- function(returned) {
     fns <- list(generate = function() 1, analyse = function(data) returned)
-    run_batch(fns, list(), 1, 1, 1)$datasets$error
+    run_batch(fns, list(), 1, 1, 1, taken = c("dataset", "n"))$datasets$error
   }
   one <- data.frame(value = 1)
   expect_identical(error(list(measured = one)), NA_character_)
@@ -14,8 +14,8 @@ test_that("what a function returns is checked, and a mistake is saved as the err
   )
   expect_match(error(list(measured = one, other = one)), "same name")
   expect_match(
-    error(list(measured = data.frame(dataset = 1))),
-    "SimScheduler adds these"
+    error(list(measured = one, other = data.frame(n = 1))),
+    "a column `n`, .* another name"
   )
 })
 
@@ -27,8 +27,8 @@ test_that("a dataset does not depend on its batch, and gets its number if it ask
     }
   )
   seeds <- dataset_seeds(0, "study", "task", 1:4)
-  whole <- run_batch(fns, list(n = 1), 1:4, seeds, seeds)
-  part <- run_batch(fns, list(n = 1), 3:4, seeds[3:4], seeds[3:4])
+  whole <- run_batch(fns, list(n = 1), 1:4, seeds, seeds, "dataset")
+  part <- run_batch(fns, list(n = 1), 3:4, seeds[3:4], seeds[3:4], "dataset")
   expect_equal(whole$results$number, 1:4)
   expect_equal(part$results$value, whole$results$value[3:4])
   expect_identical(whole$measured, c("value", "number"))
@@ -75,7 +75,7 @@ test_that("the data and the analysis each start from the seed that they are give
       list(measured = data.frame(data, analysis = rnorm(1)))
     }
   )
-  batch <- run_batch(fns, list(), 1:2, c(5, 5), c(6, 7))
+  batch <- run_batch(fns, list(), 1:2, c(5, 5), c(6, 7), "dataset")
   expect_identical(batch$datasets$error, rep(NA_character_, 2))
   expect_equal(batch$results$data, rep(from_seed(5, rnorm(1)), 2))
   expect_equal(

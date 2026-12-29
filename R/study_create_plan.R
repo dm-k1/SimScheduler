@@ -219,6 +219,9 @@ create_plan <- function(
 #' @export
 write_plan <- function(plan, file) {
   plan <- in_order(as.data.frame(plan))
+  factors <- vapply(plan, is.factor, NA)
+  plan[factors] <- lapply(plan[factors], as.character)
+  given <- plan
   # quotes only around text that needs them, so the file stays easy to read
   plan[] <- lapply(plan, function(column) {
     if (is.numeric(column)) {
@@ -236,9 +239,32 @@ write_plan <- function(plan, file) {
   })
   write_whole(file, function(partial) {
     utils::write.csv(plan, partial, na = "", row.names = FALSE, quote = FALSE)
-    check_plan(read_columns(partial), file)
+    saved <- read_columns(partial)
+    check_plan(saved, file)
+    check_text_kept(given, saved)
   })
   invisible(file)
+}
+
+## A CSV file does not say what is text: "01" is read as the number 1, and " a" as "a". A blank is
+## an argument that is not passed
+check_text_kept <- function(given, saved) {
+  for (name in grep("^arg_", names(given), value = TRUE)) {
+    text <- given[[name]]
+    if (!is.character(text)) {
+      next
+    }
+    text[!nzchar(text)] <- NA
+    if (!all(is.na(text)) && !identical(text, saved[[name]])) {
+      stop(
+        "The text in `",
+        name,
+        "` changes when it is saved as a CSV file: to a number, or without the spaces around it. ",
+        "Use text that stays the same, such as \"a01\" for \"01\"",
+        call. = FALSE
+      )
+    }
+  }
 }
 
 ## The function, its arguments, how much to run, the labels. Without the columns that

@@ -1,3 +1,17 @@
+# SimScheduler (development version)
+
+* The results never replace what the plan says. A result with the name of an argument, a label, `method`,
+  `task`, `dataset`, `master_seed` or `measured_together` is an error now, that names it.
+* A result called `target`, `first`, `batch`, `methods` or `target_type` is no longer left out of
+  `results/per_dataset/`.
+* An argument of the plan is an error when R would take it for another one: `n` for `n_draws`, in a function that
+  also has `...`.
+* `write_plan()` refuses text that a CSV file changes, such as "01", and keeps all text of a factor.
+* A plan with two columns of the same name is refused.
+* `run_one()` refuses more than one dataset or task, and a number that is not whole.
+* An argument whose name only begins with `method` no longer changes the seeds of the analysis, or stops
+  the run when it is a number.
+
 # SimScheduler 0.1.0
 
 * First version, moved out of the flatcor simulation studies.

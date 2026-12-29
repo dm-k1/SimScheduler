@@ -69,6 +69,7 @@ test_that("a plan with a mistake is refused", {
   )
   refused(paste0("label_data,", start, "1,1,count,1,1"), "called `data`")
   refused("arg_n,target_type,target\n1,count,1", "has no column batch")
+  refused(paste0("target,", start, "5,1,count,1,1"), "two columns `target`")
   together <- "arg_n,target_type,target,first,batch,measured_together\n"
   refused(
     paste0(together, "1,count,4,,2,a\n2,mcse,1,6,3,a"),
@@ -129,4 +130,29 @@ test_that("numbers in a task's name are complete, and names that differ in capit
   # on a Mac and on Windows these would share a folder
   expect_error(read("f,g,x,count,1,1", "f,g,X,count,1,1"), "the same arguments")
   expect_identical(read("f,g, x ,count,1,1")$arg_a, "x")
+})
+
+test_that("the results have no other column with a name that is taken", {
+  row <- data.frame(
+    generate = "g",
+    arg_n = 5,
+    arg_q = NA,
+    label_size = "big",
+    arg_method = "mean",
+    target = 2,
+    task = "t",
+    id = "t/mean"
+  )
+  expect_setequal(
+    taken_columns(row),
+    c(
+      "task",
+      "dataset",
+      "master_seed",
+      "measured_together",
+      "n",
+      "size",
+      "method"
+    )
+  )
 })

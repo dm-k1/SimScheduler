@@ -74,6 +74,19 @@ test_that("a plan with a mistake is not saved", {
   expect_false(file.exists(file))
 })
 
+test_that("text is the same after saving, or it is not saved", {
+  saved <- function(values) {
+    file <- withr::local_tempfile()
+    write_plan(create_plan("a", "z", arg_x = values, target = 1), file)
+    read_plan(file)$arg_x
+  }
+  expect_identical(saved(factor(c("a, b", "c"))), c("a, b", "c"))
+  expect_identical(saved(c("a", "", "10")), c("a", NA, "10"))
+  for (changes in list(c("01", "02"), c("a", " b"), "TRUE")) {
+    expect_error(saved(changes), "text in `arg_x` changes")
+  }
+})
+
 test_that("a data frame runs as its CSV file does, which is saved", {
   by_file <- fake_project()
   other <- fake_project("arg_n,target_type,target,batch\n9,count,1,1")

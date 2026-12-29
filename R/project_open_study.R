@@ -99,6 +99,7 @@ task_of <- function(plan, i, functions, folder) {
     fns = functions_of(row, functions),
     target = target_of(row$target_type, functions),
     arguments = arguments_of(plan, i),
+    taken = taken_columns(row),
     group = paste0(study, "/", group),
     batch = row$batch
   )

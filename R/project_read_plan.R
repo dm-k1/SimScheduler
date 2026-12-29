@@ -89,6 +89,10 @@ how_much <- c(
 
 check_plan <- function(plan, file) {
   wrong <- function(...) stop(file, ": ", ..., call. = FALSE)
+  twice <- names(plan)[duplicated(names(plan))]
+  if (length(twice) > 0) {
+    wrong("has two columns `", twice[1], "`")
+  }
   lacking <- setdiff(
     c(what_runs, "target_type", "target", "batch"),
     names(plan)
@@ -179,6 +183,32 @@ task_name <- function(plan, i) {
 }
 
 as_file_name <- function(name) gsub("[^A-Za-z0-9._-]+", "-", name)
+
+## The columns of the results that the analysis may not return: SimScheduler adds them, or the plan
+## has a value for them, which would be replaced
+taken_columns <- function(row) {
+  from_plan <- for_results(row)
+  filled <- !vapply(from_plan, is.na, NA)
+  c(
+    "task",
+    "dataset",
+    "master_seed",
+    "measured_together",
+    names(from_plan)[filled]
+  )
+}
+
+check_not_taken <- function(columns, taken) {
+  twice <- intersect(columns, taken)
+  if (length(twice) > 0) {
+    stop(
+      "The results have a column `",
+      twice[1],
+      "`, but that comes from the plan or SimScheduler itself. Give it another name",
+      call. = FALSE
+    )
+  }
+}
 
 ## A row as it is in the results: the function, its arguments and the labels, without the
 ## beginnings of their names

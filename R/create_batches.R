@@ -70,9 +70,10 @@ batches_of <- function(run, id, datasets) {
           seeds = seeds,
           analysis_seeds = analysis_seeds(
             seeds,
-            task$arguments$method,
+            task$arguments[["method"]],
             datasets
-          )
+          ),
+          taken = task$taken
         )
       )
     },

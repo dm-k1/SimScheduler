@@ -66,14 +66,13 @@ next_step <- function(run, group) {
 ## precise method decides in the end, so this changes when a dataset runs and not how many
 ## there are.
 start_early <- function(run, group, tasks, back) {
-  method <- vapply(tasks, function(task) task$arguments$method %||% "", "")
+  if (is.na(tasks[[1]]$row$methods) || !tasks[[1]]$target$measured) {
+    return(invisible())
+  }
+  method <- vapply(tasks, function(task) task$arguments[["method"]], "")
   measured <- run$status[[group]]$measured_early
   new <- setdiff(method, c(method[!back], measured))
-  if (
-    length(new) == 0 ||
-      is.na(tasks[[1]]$row$methods) ||
-      !tasks[[1]]$target$measured
-  ) {
+  if (length(new) == 0) {
     return(invisible())
   }
   run$status[[group]]$measured_early <- c(measured, new)

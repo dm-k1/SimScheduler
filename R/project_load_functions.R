@@ -102,27 +102,19 @@ check_task_arguments <- function(fns, given, task) {
       call. = FALSE
     )
   }
-  check_arguments(fns$generate, intersect(given, takes$generate), task)
-  check_arguments(fns$analyse, c("data", intersect(given, takes$analyse)), task)
+  check_arguments(fns$generate, given, task)
+  check_arguments(fns$analyse, c("data", given), task)
 }
 
+## `given`: all that the plan has, also what the function does not take
 check_arguments <- function(fn, given, task) {
   takes <- names(formals(fn))
-  extra <- if (!"..." %in% takes) setdiff(given, takes)
   no_default <- vapply(
     formals(fn),
     function(x) is.name(x) && !nzchar(as.character(x)),
     NA
   )
   lacking <- setdiff(takes[no_default], c(given, "dataset", "..."))
-  if (length(extra) > 0) {
-    stop(
-      task,
-      ": the function has no argument ",
-      toString(extra),
-      call. = FALSE
-    )
-  }
   if (length(lacking) > 0) {
     stop(
       task,
@@ -130,6 +122,31 @@ check_arguments <- function(fn, given, task) {
       toString(lacking),
       call. = FALSE
     )
+  }
+  check_not_shortened(fn, given, task)
+}
+
+## With `...`, R takes `n` for an argument that begins with it, such as `n_draws`, and says nothing
+check_not_shortened <- function(fn, given, task) {
+  takes <- names(formals(fn))
+  if (!"..." %in% takes) {
+    return(invisible())
+  }
+  before_dots <- takes[seq_len(match("...", takes) - 1)]
+  can_be_taken <- setdiff(before_dots, given)
+  for (name in setdiff(given, takes)) {
+    longer <- can_be_taken[startsWith(can_be_taken, name)]
+    if (length(longer) > 0) {
+      stop(
+        task,
+        ": R would use the argument `",
+        name,
+        "` of the plan as `",
+        longer[1],
+        "`, because the function has `...`. Give one of them another name",
+        call. = FALSE
+      )
+    }
   }
 }
 

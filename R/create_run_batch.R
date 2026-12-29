@@ -6,8 +6,16 @@
 
 ## Several datasets of one task, one after the other: its functions once for each. A failing
 ## one does not stop the others. This is all a worker does. It uses only what it is given,
-## also the seeds: of each dataset one for the data and one for the analysis.
-run_batch <- function(fns, arguments, datasets, seeds, analysis_seeds) {
+## also the seeds: of each dataset one for the data and one for the analysis. `taken`: see
+## taken_columns()
+run_batch <- function(
+  fns,
+  arguments,
+  datasets,
+  seeds,
+  analysis_seeds,
+  taken
+) {
   finished <- Map(
     function(dataset, seed, analysis_seed) {
       started <- proc.time()[["elapsed"]]
@@ -16,7 +24,7 @@ run_batch <- function(fns, arguments, datasets, seeds, analysis_seeds) {
         withCallingHandlers(
           {
             one <- run_dataset(fns, arguments, dataset, seed, analysis_seed)
-            results <- results_in(one$returned)
+            results <- results_in(one$returned, taken)
             results$dataset <- rep(dataset, nrow(results))
             list(
               results = results,
@@ -83,7 +91,7 @@ run_dataset <- function(fns, arguments, dataset, seed, analysis_seed) {
 call_with <- function(fn, arguments) do.call(fn, arguments, quote = TRUE)
 
 ## What the function in `analyse` returned, as one table: `measured` with the columns of `other`
-results_in <- function(one) {
+results_in <- function(one, taken) {
   if (!is.list(one) || !is.data.frame(one[["measured"]])) {
     stop(
       "The function in `analyse` must return a list with a data frame `measured`",
@@ -109,12 +117,7 @@ results_in <- function(one) {
   } else {
     results <- cbind(one$measured, other)
   }
-  if (any(c("dataset", "task") %in% names(results))) {
-    stop(
-      "The results have a column `dataset` or `task`: SimScheduler adds these",
-      call. = FALSE
-    )
-  }
+  check_not_taken(names(results), taken)
   if (anyDuplicated(names(results))) {
     stop(
       "`measured` and `other` have a column with the same name",

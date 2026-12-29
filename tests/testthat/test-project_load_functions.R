@@ -13,6 +13,21 @@ test_that("the function must take the arguments of the plan", {
   expect_null(check_arguments(function(...) NULL, "a", "task"))
 })
 
+test_that("an argument of the plan is not taken for one with a longer name", {
+  check <- function(fn, given) check_arguments(fn, given, "task")
+  expect_error(
+    check(function(data, n_draws = 100, ...) NULL, c("data", "n")),
+    "use the argument `n` of the plan as `n_draws`"
+  )
+  # R does this only before the dots, and only when it has nothing else for it
+  expect_null(check(function(data, ..., n_draws = 100) NULL, c("data", "n")))
+  expect_null(check(
+    function(data, n = 1, n_draws = 2, ...) NULL,
+    c("data", "n")
+  ))
+  expect_null(check(function(n_draws, ...) NULL, c("n", "n_draws")))
+})
+
 test_that("a target function must take the results and the target", {
   code <- paste(fake_code, "\nown <- function(results) 0")
   plan <- "arg_n,target_type,target,first,batch\n1,own,1,2,1"
