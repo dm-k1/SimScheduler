@@ -41,6 +41,8 @@
 * When a study is done, `results/versions/<study>.txt` says with which versions of R and the
   packages its tasks started.
 * `"estimate"` also says how long the longest batches take, so you can choose `batch`.
+* The progress table has the median time of a dataset per task (`seconds_per_dataset`), and
+  `"smoke"` and `"full"` say which tasks were slowest.
 * Of the batches that wait, the one that is expected to take longest starts first.
 * A run leaves the settings for threads in your session as they were.
 * A study with a helper called `mcse()` that is not a target function gives a clear error.

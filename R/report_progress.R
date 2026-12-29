@@ -24,6 +24,8 @@ report_end <- function(run) {
   report(run)
   if (run$settings$only_first_round) {
     report_estimate(run)
+  } else {
+    report_slowest(run)
   }
   progress_of(run)
 }
@@ -63,6 +65,27 @@ report_estimate <- function(run) {
   message(
     "This is an estimate: a group may need more once its next datasets are back. ",
     "What ran is kept for the full run."
+  )
+}
+
+## After a smoke test and a full run. A dry run says nothing: see try_managers()
+report_slowest <- function(run) {
+  slowest <- slowest_tasks(run)
+  if (length(slowest) > 0) {
+    message("The slowest tasks:\n", paste0("  ", slowest, collapse = "\n"))
+  }
+}
+
+## The tasks that take longest per dataset, at most `most` of them: a line for each. Not those that
+## take less than a second
+slowest_tasks <- function(run, most = 5) {
+  each <- vapply(run$tasks, seconds_per_dataset, 1)
+  each <- sort(each[which(each >= 1)], decreasing = TRUE)
+  each <- utils::head(each, most)
+  sprintf(
+    "%s: %s per dataset",
+    names(each),
+    vapply(each, seconds_in_words, "")
   )
 }
 
@@ -123,6 +146,7 @@ progress_of <- function(run) {
       function(one) as.numeric(one$target %||% NA),
       1
     )),
+    seconds_per_dataset = per_task(seconds_per_dataset, 1),
     core_hours = per_task(
       function(task) in_hours(run, sum(task$datasets$seconds)),
       1

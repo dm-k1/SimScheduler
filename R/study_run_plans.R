@@ -24,7 +24,7 @@
 #' * `"dry"`: does your own code work? A few datasets per task, with quick stand-ins (`replace`)
 #'   for the functions that take long, such as a fit with Stan. Everything around them is real.
 #' * `"smoke"`: do the real functions work too? The same without stand-ins. It also says what
-#'   the first round will cost.
+#'   the first round will cost, and which tasks are slowest.
 #' * `"estimate"`: how long will it take? Runs the first round of every task (`first` in the
 #'   plan, or one batch when the number of datasets is fixed), works out what is still needed,
 #'   and stops. Nothing is lost: the full run goes on from there. When the first round
@@ -32,7 +32,7 @@
 #'   It also says how long the longest batches take. Start with a small `batch` in the plan if
 #'   you do not know that yet, and change it before the full run if needed. Then leave it as it
 #'   is: datasets come in whole batches, so another `batch` can give a few more or less of them.
-#' * `"full"`: until every group is precise enough.
+#' * `"full"`: until every group is precise enough. At the end it says which tasks were slowest.
 #'
 #' `"dry"` and `"smoke"` work in a temporary folder, so nothing in your project changes. The
 #' numbers mean nothing. They check that the plan and its functions fit together, that no dataset
@@ -87,8 +87,10 @@
 #' @param retry_failed Run the datasets that failed in earlier runs again?
 #' @param log_folder Folder for what the workers print. `NULL`: not kept.
 #' @returns The progress table, invisibly: a row per task (and method) with its status, how
-#'   many datasets it was given, how many failed or gave a warning, how precise it is, and the
-#'   core hours it took and still needs (`core_hours_left`, `NA` when none has run yet).
+#'   many datasets it was given, how many failed or gave a warning, how precise it is, the
+#'   median time of a dataset (`seconds_per_dataset`), and the core hours it took and still
+#'   needs (`core_hours_left`). Both are `NA` when none has run yet. After a dry run the times
+#'   say nothing, because of the stand-ins.
 #'   [read_batch()] has the errors and warnings themselves.
 #' @family running
 #' @export
