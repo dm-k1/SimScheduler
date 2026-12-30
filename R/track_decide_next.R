@@ -9,20 +9,15 @@
 ## group is measured, and it is done or the next round begins.
 next_step <- function(run, group) {
   ids <- run$groups[[group]]
-  too_many <- failed_too_often(run$tasks[ids], run$settings$max_failed)
-  if (any(too_many)) {
-    return(set_aside(
-      run,
-      group,
-      too_many_failed(
-        run$tasks[ids[too_many]],
-        run$settings$max_failed
-      )
-    ))
-  }
+  most <- run$settings$max_failed
   needs_more <- FALSE
   repeat {
     tasks <- lapply(run$tasks[ids], in_this_round)
+    # each round again: what ran early can belong to this one
+    failed <- lapply(tasks, failed_so_far, run$tasks)
+    if (any(lengths(failed) > most)) {
+      return(set_aside(run, group, too_many_failed(tasks, failed, most)))
+    }
     back <- vapply(tasks, round_is_back, NA, run$tasks)
     if (!all(back)) {
       if (needs_more) {
@@ -60,10 +55,6 @@ tell_more <- function(run, group, tasks, why = "not precise enough yet") {
     if (length(tasks) > 1) " with each method" else ""
   )
   tell(run, group, "needs", text, paste(unit, "more"), more)
-}
-
-failed_too_often <- function(tasks, max_failed) {
-  vapply(tasks, function(task) length(failed_datasets(task)) > max_failed, NA)
 }
 
 ## `task`: with the datasets of this round only. `tasks`: all of them
@@ -184,23 +175,25 @@ finish <- function(run, group) {
 }
 
 ## With the first line of the first error, so it is clear at once what to look
-## at
-too_many_failed <- function(tasks, max_failed) {
-  errors <- unlist(lapply(tasks, function(task) {
-    stats::na.omit(task$datasets$error)
-  }))
-  most <- max(vapply(tasks, function(task) length(failed_datasets(task)), 1L))
+## at. `failed`: the datasets of each task that count
+too_many_failed <- function(tasks, failed, max_failed) {
+  worst <- which.max(lengths(failed))
+  datasets <- tasks[[worst]]$datasets
+  error <- datasets$error[match(min(failed[[worst]]), datasets$dataset)]
   sprintf(
     "too many datasets failed, %d with max_failed = %s: %s",
-    most,
+    length(failed[[worst]]),
     format(max_failed),
-    sub("\n.*", "", errors[[1]])
+    sub("\n.*", "", error)
   )
 }
 
-## The other groups go on
+## The other groups go on. What a method asked for early does not count
 set_aside <- function(run, group, reason) {
   run$status[[group]]$state <- paste("set aside:", reason)
+  for (id in run$groups[[group]]) {
+    run$tasks[[id]]$wanted <- run$tasks[[id]]$round
+  }
   tell(run, group, "set aside", paste("set aside,", reason), note = reason)
 }
 

@@ -62,6 +62,13 @@ test_that("a task uses the first datasets that did not fail, with any method", {
   expect_equal(datasets_used(tasks[["s/a"]], tasks), c(2, 4, 5))
   expect_equal(datasets_used(tasks[["s/b"]], tasks), c(2, 4, 5))
   expect_equal(datasets_used(tasks[["s/c"]], tasks), c(1, 3, 4))
+
+  # 3 failed with the other method, and must run with this one all the same
+  tasks[["s/a"]]$datasets <- tasks[["s/a"]]$datasets[1:2, ]
+  expect_equal(datasets_missing(tasks[["s/a"]], tasks), 3:5)
+  # a dataset after the last one does not count as failed
+  tasks[["s/b"]]$datasets$error[6] <- "no fit"
+  expect_equal(failed_so_far(tasks[["s/b"]], tasks), 3)
 })
 
 test_that("the results of a task are those of the datasets it uses, in order, with its row", {

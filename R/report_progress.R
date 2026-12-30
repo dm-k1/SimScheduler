@@ -138,8 +138,8 @@ report_last <- function(run) {
 count_datasets <- function(run, all = !run$settings$only_first_round) {
   tasks <- Filter(function(task) !is_aside(run, task), run$tasks)
   wanted <- sum(vapply(tasks, `[[`, 1, "wanted"))
-  missing <- function(task) length(datasets_missing(task, run$tasks))
-  back <- wanted - sum(vapply(tasks, missing, 1L))
+  short <- function(task) datasets_short(task, run$tasks)
+  back <- wanted - sum(vapply(tasks, short, 1))
   list(
     needed = if (all) wanted else back + sum(datasets_to_run(run)),
     back = back

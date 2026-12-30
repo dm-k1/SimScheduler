@@ -101,7 +101,8 @@
 #' @param extra What the results also depend on and the code does not show, such
 #'   as a program's version.
 #' @param max_failed A task with more failed datasets than this is set aside.
-#'   Failed datasets do not count: others take their place.
+#'   Others take the place of a failed dataset. What ran early and is not needed
+#'   does not count here.
 #' @param max_lost How often a batch may lose its worker (a crash) or take too
 #'   long before its group is set aside.
 #' @param max_minutes How long one batch may take, for a fit that never ends.

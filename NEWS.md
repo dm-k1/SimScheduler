@@ -1,6 +1,8 @@
 # SimScheduler (development version)
 
 * The help pages and the README are checked as British English.
+* `max_failed` no longer depends on which batch is back first. Datasets that ran early and were not needed counted too, so the same
+  study could be set aside in one run and finish in another.
 
 # SimScheduler 0.3.0
 

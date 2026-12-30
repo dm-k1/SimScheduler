@@ -65,7 +65,8 @@ cluster: than the job has).}
 as a program's version.}
 
 \item{max_failed}{A task with more failed datasets than this is set aside.
-Failed datasets do not count: others take their place.}
+Others take the place of a failed dataset. What ran early and is not needed
+does not count here.}
 
 \item{max_lost}{How often a batch may lose its worker (a crash) or take too
 long before its group is set aside.}

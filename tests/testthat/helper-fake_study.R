@@ -174,3 +174,35 @@ part_of_a_run <- function(
     cores_per_worker = cores
   )
 }
+
+## Runs a study with four made-up workers, that give their batches back in an
+## order that the test chooses. `first`: gets the batches at the workers, as
+## <task>/batch_<number>, and gives the one that is back
+run_in_order <- function(study, first, ...) {
+  folder <- file.path(project_of(study), "batches", study_name(study))
+  workers <- function(...) {
+    back <- list()
+    list(
+      size = 4,
+      start = function(batch) {
+        result <- run_without_globals(
+          batch$work$fns,
+          do.call(run_batch, batch$work)
+        )
+        back[[batch$id]] <<- list(id = batch$id, result = result)
+      },
+      next_back = function(wait) {
+        id <- names(back)[first(substring(names(back), nchar(folder) + 2))]
+        one <- back[[id]]
+        back[[id]] <<- NULL
+        one
+      },
+      stop = function() invisible()
+    )
+  }
+  testthat::local_mocked_bindings(
+    start_workers = workers,
+    .package = "SimScheduler"
+  )
+  quiet_run(study, ...)
+}
