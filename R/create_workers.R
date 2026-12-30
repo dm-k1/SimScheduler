@@ -27,7 +27,10 @@ start_workers <- function(
       start = function(batch) {
         back <<- list(
           id = batch$id,
-          result = with_cores(cores_per_worker, do.call(run_batch, batch$work))
+          result = run_without_globals(
+            batch$work$fns,
+            with_cores(cores_per_worker, do.call(run_batch, batch$work))
+          )
         )
       },
       next_back = function() back,

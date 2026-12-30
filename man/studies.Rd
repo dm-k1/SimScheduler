@@ -66,6 +66,11 @@ Their columns need other names than the columns of the design, \code{method} (wi
 the design and from SimScheduler. A name that is taken is an error, unless it
 is of a column that is \code{NA} in that row.
 
+\code{generate}, \code{analyse} and the methods find only what is in the study's file
+and in packages, not the global variables of the session that starts the run.
+So put everything they use in the file. For a shared file that is
+\code{source("shared.R", local = TRUE)}.
+
 \strong{\code{summarise}} makes the results tables: a data frame, or a list of them
 with names. \code{\link[=run_simulations]{run_simulations()}} saves them when the study is done, and
 \code{\link[=summarise_results]{summarise_results()}} gives them. It gets the rows of all datasets, with

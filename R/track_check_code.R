@@ -120,21 +120,25 @@ save_code <- function(task, extra, ...) {
 
 ## `with`: cached() to save the code, cached_changed() to compare with it. They
 ## read what the functions call; the block itself computes nothing. When it
-## changes, what is saved of every study is no longer accepted
+## changes, what is saved of every study is no longer accepted. Only what is in
+## the study's file counts, and not the global variables of this session
 compare_with_saved <- function(with, fns, arguments, folder, extra, ...) {
   generate <- fns$generate
   analyse <- fns$analyse
   method <- fns$method
-  with(
-    "task",
-    {
-      set.seed(1) # so the random state does not count
-      list(generate, analyse, method)
-      arguments
-    },
-    extra = extra,
-    dir = folder,
-    ...
+  without_globals(
+    fns,
+    with(
+      "task",
+      {
+        set.seed(1) # so the random state does not count
+        list(generate, analyse, method)
+        arguments
+      },
+      extra = extra,
+      dir = folder,
+      ...
+    )
   )
 }
 

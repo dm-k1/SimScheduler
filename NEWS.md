@@ -1,3 +1,11 @@
+# SimScheduler (development version)
+
+* A global variable of the session no longer counts as code of a study. With a column of the same name, as in
+  `dplyr::select(data, seed)`, reading results warned that the code had changed, and a run stopped.
+* With `workers = 0`, `run_one()` and `rerun_batch()`, a study no longer finds the global variables of the session, as it
+  already was on workers. What a study uses must be in its file.
+* Batches that were saved while there was such a variable can report it once more. Name it in `accept` to keep them.
+
 # SimScheduler 0.2.0
 
 ## A study is one file
