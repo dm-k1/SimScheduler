@@ -38,6 +38,9 @@
 <ul><li>A global variable of the session no longer counts as code of a study. With a column of the same name, as in <code>dplyr::select(data, seed)</code>, reading results warned that the code had changed, and a run stopped.</li>
 <li>With <code>workers = 0</code>, <code><a href="../reference/run_one.html">run_one()</a></code> and <code><a href="../reference/read_batch.html">rerun_batch()</a></code>, a study no longer finds the global variables of the session, as it already was on workers. What a study uses must be in its file.</li>
 <li>Batches that were saved while there was such a variable can report it once more. Name it in <code>accept</code> to keep them.</li>
+<li>With <code>budget = 0</code> nothing new starts, also when the datasets are so fast that the clock says 0 seconds. Then the whole study could run.</li>
+<li>
+<code>budget = NULL</code> is no limit, as <code>Inf</code> was already. Leaving <code>budget</code> out is still an error.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="simscheduler-020">SimScheduler 0.2.0<a class="anchor" aria-label="anchor" href="#simscheduler-020"></a></h2>

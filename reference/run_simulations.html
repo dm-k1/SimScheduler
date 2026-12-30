@@ -116,8 +116,8 @@ its own. <code>0</code>: one by one in this process, for finding an error, and w
 <dt id="arg-budget">budget<a class="anchor" aria-label="anchor" href="#arg-budget"></a></dt>
 <dd><p>Core hours, over all runs so far. The run stops when what it
 has spent and still expects is more; what is running is finished and saved.
-For <code>"estimate"</code> only the first round counts. <code>"dry"</code> and <code>"smoke"</code> do not
-need it.</p></dd>
+For <code>"estimate"</code> only the first round counts. <code>0</code>: nothing new starts.
+<code>NULL</code>: no limit. <code>"dry"</code> and <code>"smoke"</code> do not need it.</p></dd>
 
 
 <dt id="arg-cores-per-worker">cores_per_worker<a class="anchor" aria-label="anchor" href="#arg-cores-per-worker"></a></dt>
@@ -254,9 +254,9 @@ task in <code>batches/</code>, and it runs again.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 1</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   worker).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> t_interval: all results in</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/RtmpzIdAZw/example-18c158b7b4a6/results/per_dataset/t_interval.csv</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/Rtmpp26MZP/example-185a484d67c7/results/per_dataset/t_interval.csv</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> t_interval: results tables in</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/RtmpzIdAZw/example-18c158b7b4a6/results/tables/t_interval</span>: table.csv</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/Rtmpp26MZP/example-185a484d67c7/results/tables/t_interval</span>: table.csv</span>
 <span class="r-in"><span><span class="va">progress</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"task"</span>, <span class="st">"status"</span>, <span class="st">"asked_for"</span>, <span class="st">"precision"</span>, <span class="st">"target"</span><span class="op">)</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   task status asked_for  precision target</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 sample_of_normal_n10   done       300 0.01486023  0.015</span>
@@ -275,7 +275,7 @@ task in <code>batches/</code>, and it runs again.</p>
 <span class="r-in"><span>  t.test <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>conf.int <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> t_interval: fine. Its tables, with numbers that mean nothing:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   summarise_results("/tmp/RtmpzIdAZw/dry-run-18c11fe7a8c/studies/t_interval.R")</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   summarise_results("/tmp/Rtmpp26MZP/dry-run-185a1c386c4d/studies/t_interval.R")</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
