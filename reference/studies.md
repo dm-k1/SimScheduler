@@ -70,6 +70,11 @@ Their columns need other names than the columns of the design, `method`
 those from the design and from SimScheduler. A name that is taken is an
 error, unless it is of a column that is `NA` in that row.
 
+`generate`, `analyse` and the methods find only what is in the study's
+file and in packages, not the global variables of the session that
+starts the run. So put everything they use in the file. For a shared
+file that is `source("shared.R", local = TRUE)`.
+
 **`summarise`** makes the results tables: a data frame, or a list of
 them with names.
 [`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md)

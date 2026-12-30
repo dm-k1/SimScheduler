@@ -11,7 +11,7 @@ and until when. example_study() makes a small one to look at and change."></head
 
     <a class="navbar-brand me-2" href="../index.html">SimScheduler</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,6 +95,10 @@ diagnostics. May be left out. It is not used to decide when a task stops.</p></l
 <code>methods</code>), <code>task</code>, <code>dataset</code> and <code>master_seed</code>: the results get those from
 the design and from SimScheduler. A name that is taken is an error, unless it
 is of a column that is <code>NA</code> in that row.</p>
+<p><code>generate</code>, <code>analyse</code> and the methods find only what is in the study's file
+and in packages, not the global variables of the session that starts the run.
+So put everything they use in the file. For a shared file that is
+<code>source("shared.R", local = TRUE)</code>.</p>
 <p><strong><code>summarise</code></strong> makes the results tables: a data frame, or a list of them
 with names. <code><a href="run_simulations.html">run_simulations()</a></code> saves them when the study is done, and
 <code><a href="read_results.html">summarise_results()</a></code> gives them. It gets the rows of all datasets, with

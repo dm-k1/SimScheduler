@@ -222,9 +222,9 @@ progress <- run_simulations(study, workers = 0, budget = 1)
 #>   Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 1
 #>   worker).
 #> t_interval: all results in
-#> /tmp/RtmpU2ECA5/example-190b74884576/results/per_dataset/t_interval.csv
+#> /tmp/RtmpzIdAZw/example-18c158b7b4a6/results/per_dataset/t_interval.csv
 #> t_interval: results tables in
-#> /tmp/RtmpU2ECA5/example-190b74884576/results/tables/t_interval: table.csv
+#> /tmp/RtmpzIdAZw/example-18c158b7b4a6/results/tables/t_interval: table.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
 #>                   task status asked_for  precision target
 #> 1 sample_of_normal_n10   done       300 0.01486023  0.015
@@ -243,5 +243,5 @@ run_simulations(study, mode = "dry", replace = list(
   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 ))
 #> t_interval: fine. Its tables, with numbers that mean nothing:
-#>   summarise_results("/tmp/RtmpU2ECA5/dry-run-190b139a429e/studies/t_interval.R")
+#>   summarise_results("/tmp/RtmpzIdAZw/dry-run-18c11fe7a8c/studies/t_interval.R")
 ```

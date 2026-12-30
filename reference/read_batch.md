@@ -56,9 +56,9 @@ run_simulations(study, workers = 0, budget = 1)
 #>   Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 1
 #>   worker).
 #> t_interval: all results in
-#> /tmp/RtmpU2ECA5/example-190b422cca4a/results/per_dataset/t_interval.csv
+#> /tmp/RtmpzIdAZw/example-18c14920c242/results/per_dataset/t_interval.csv
 #> t_interval: results tables in
-#> /tmp/RtmpU2ECA5/example-190b422cca4a/results/tables/t_interval: table.csv
+#> /tmp/RtmpzIdAZw/example-18c14920c242/results/tables/t_interval: table.csv
 batch <- read_batch(study, "sample_of_skewed_n10", 1)
 identical(batch$results, rerun_batch(study, "sample_of_skewed_n10",
 1)$results)
