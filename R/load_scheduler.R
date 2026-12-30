@@ -4,7 +4,7 @@
 ##  create_batches(), save_batches(), report_progress() and finalise_study()
 ## =====================================================================
 
-## `arguments`: those of run_plans(). Gives the progress table
+## `arguments`: those of run_simulations(). Gives the progress table
 schedule <- function(arguments) {
   settings <- initialise_settings(arguments)
   outcomes <- lapply(
@@ -19,8 +19,8 @@ schedule <- function(arguments) {
 }
 
 ## One run, from start to finish. Gives what finalise_study() gives
-run_managers <- function(plan_files, settings) {
-  run <- initialise_run(plan_files, settings)
+run_managers <- function(study_files, settings) {
+  run <- initialise_run(study_files, settings)
   on.exit(unlock_studies(run$locks))
   work(run)
   progress <- report_end(run)
@@ -30,17 +30,17 @@ run_managers <- function(plan_files, settings) {
 ## The same for a small copy, where a problem is an outcome. A warning about so
 ## few datasets, or about made-up numbers, says nothing. With the real functions
 ## it can take a while: then every group says that it is done
-try_managers <- function(plan_file, settings) {
+try_managers <- function(study_file, settings) {
   quiet <- if (settings$mode == "dry") suppressMessages else identity
   outcome <- tryCatch(
-    suppressWarnings(quiet(run_managers(plan_file, settings))),
+    suppressWarnings(quiet(run_managers(study_file, settings))),
     error = function(e) list(problem = condition_text(e))
   )
   lines <- outcome$problem %||% outcome$fine
   lines <- as_plain_text(unlist(strsplit(lines, "\n")))
   # nolint next: object_usage_linter. In the message.
-  study <- sub("[.]csv$", "", basename(plan_file))
-  # not cut into lines: summarise_plan("...") is there to be copied
+  study <- study_name(study_file)
+  # not cut into lines: summarise_results("...") is there to be copied
   withr::with_options(
     list(cli.condition_width = Inf),
     cli::cli_inform(c(paste("{study}:", lines[1]), indented(lines[-1])))

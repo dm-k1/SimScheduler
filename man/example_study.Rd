@@ -10,8 +10,8 @@ example_study(folder = tempfile("example-"))
 \item{folder}{Where to put it: a folder that does not exist yet.}
 }
 \value{
-The plan file, for \code{\link[=run_plans]{run_plans()}}. The study's functions are in
-\code{studies/t_interval.R} in the same folder.
+The study's file, \code{studies/t_interval.R} in that folder, for
+\code{\link[=run_simulations]{run_simulations()}}.
 }
 \description{
 Copies a small study to a folder, to run, read and change: how often does the
@@ -20,18 +20,18 @@ data? Each task runs until the coverage is known to an MCSE of 0.015. It
 takes about a second.
 }
 \examples{
-plan <- example_study()
-read.csv(plan)
-cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")),
-sep = "\n")
+study <- example_study()
+cat(readLines(study), sep = "\n")
 }
 \seealso{
 Other running:
-\code{\link[=create_plan]{create_plan()}},
-\code{\link[=datasets_needed]{datasets_needed()}},
+\code{\link[=create_design]{create_design()}},
+\code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
-\code{\link{plans}},
+\code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=read_study]{read_study()}},
-\code{\link[=run_plans]{run_plans()}}
+\code{\link[=run_simulations]{run_simulations()}},
+\code{\link[=simulation]{simulation()}},
+\code{\link{studies}}
 }
 \concept{running}

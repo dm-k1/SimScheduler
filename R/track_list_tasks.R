@@ -2,7 +2,7 @@
 ##  The list of tasks: what each must have, has, failed and took. It decides
 ##  nothing
 ##
-##  A row of the plan with `methods` is a task per method, each with its own
+##  A row of the design with `methods` is a task per method, each with its own
 ##  folder: <task>/<method>/. They have the same datasets, because a dataset's
 ##  seed is made from the name of the row.
 ##
@@ -19,7 +19,7 @@
 list_tasks <- function(run) {
   run$tasks <- do.call(c, unname(lapply(run$studies, `[[`, "tasks")))
   if (anyDuplicated(names(run$tasks))) {
-    cli::cli_abort("Two plans have the same name.", call = called_function())
+    cli::cli_abort("Two studies have the same name.", call = called_function())
   }
   group <- vapply(run$tasks, `[[`, "", "group")
   run$groups <- split(names(run$tasks), factor(group, unique(group)))
@@ -66,11 +66,8 @@ results_of_task <- function(task, tasks, batches = read_batches(task$folder)) {
   check_not_taken(setdiff(names(results), "dataset"), task$taken)
   results <- results[results$dataset %in% datasets_used(task, tasks), ]
   results <- results[order(results$dataset), ]
-  from_plan <- cbind(
-    for_results(task$row),
-    task$row[c("measured_together", "task")]
-  )
-  # what is blank in the plan can be a column of the results
+  from_plan <- cbind(for_results(task$row), task$row["task"])
+  # what is NA in the design can be a column of the results
   from_plan <- from_plan[setdiff(names(from_plan), names(results))]
   cbind(
     results,

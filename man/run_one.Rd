@@ -8,15 +8,15 @@ run_one(study, task, dataset, method = NULL)
 }
 \arguments{
 \item{study}{The study's name, when the working folder is its project or the
-folder around it, or else its plan file.}
+folder around it, or else its file.}
 
 \item{task, dataset}{Which one: one task and one number, as in the columns of
 the results.}
 
-\item{method}{For a plan with \code{methods}: one of them. \code{NULL}: all.}
+\item{method}{For a study with \code{methods}: one of them. \code{NULL}: all.}
 }
 \value{
-A list with \code{data}, what the function in \code{generate} made, and
+A list with \code{data}, what \code{generate} made, and
 \code{results}, its \code{measured} and \code{other} in one table.
 }
 \description{
@@ -24,8 +24,8 @@ Makes one dataset and analyses it, with the seed it has in a run and the
 present code. Works for any dataset, also one that never ran. Saves nothing.
 }
 \examples{
-plan <- example_study()
-one <- run_one(plan, "sample_of_skewed_n10", 7)
+study <- example_study()
+one <- run_one(study, "sample_of_skewed_n10", 7)
 one$data
 one$results
 }

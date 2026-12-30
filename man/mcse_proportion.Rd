@@ -14,9 +14,8 @@ value per dataset.}
 One number.
 }
 \description{
-For a proportion, such as coverage, power or a type I error rate. A plan with
-\code{target_type} \code{mcse} uses it for every column of \code{TRUE} and \code{FALSE}, or 1 and
-0; see \link{plans}.
+For a proportion, such as coverage, power or a type I error rate. \code{\link[=mcse_of_means]{mcse_of_means()}}
+uses it for every column of \code{TRUE} and \code{FALSE}, or 1 and 0.
 }
 \details{
 The usual formula, \code{sqrt(p * (1 - p) / n)}, is 0 when all datasets agree. A
@@ -38,11 +37,13 @@ Statistician, 52}(2), 119-126. \doi{10.1080/00031305.1998.10480550}
 }
 \seealso{
 Other running:
-\code{\link[=create_plan]{create_plan()}},
-\code{\link[=datasets_needed]{datasets_needed()}},
+\code{\link[=create_design]{create_design()}},
 \code{\link[=example_study]{example_study()}},
-\code{\link{plans}},
+\code{\link[=mcse_of_means]{mcse_of_means()}},
+\code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=read_study]{read_study()}},
-\code{\link[=run_plans]{run_plans()}}
+\code{\link[=run_simulations]{run_simulations()}},
+\code{\link[=simulation]{simulation()}},
+\code{\link{studies}}
 }
 \concept{running}

@@ -4,21 +4,21 @@
 #' present code. Works for any dataset, also one that never ran. Saves nothing.
 #'
 #' @param study The study's name, when the working folder is its project or the
-#'   folder around it, or else its plan file.
+#'   folder around it, or else its file.
 #' @param task,dataset Which one: one task and one number, as in the columns of
 #'   the results.
-#' @param method For a plan with `methods`: one of them. `NULL`: all.
-#' @returns A list with `data`, what the function in `generate` made, and
+#' @param method For a study with `methods`: one of them. `NULL`: all.
+#' @returns A list with `data`, what `generate` made, and
 #'   `results`, its `measured` and `other` in one table.
 #' @family results
 #' @export
 #' @examples
-#' plan <- example_study()
-#' one <- run_one(plan, "sample_of_skewed_n10", 7)
+#' study <- example_study()
+#' one <- run_one(study, "sample_of_skewed_n10", 7)
 #' one$data
 #' one$results
 run_one <- function(study, task, dataset, method = NULL) {
-  opened <- open_study(plan_file_of(study))
+  opened <- open_study(study_file_of(study))
   check_seeds_made_with(opened)
   check_dataset(dataset)
   seed <- dataset_seeds(opened$seed, opened$name, task, dataset)
@@ -46,7 +46,7 @@ run_one <- function(study, task, dataset, method = NULL) {
 #' @inheritParams run_one
 #' @param task The task, as in the column `task` of the results.
 #' @param number The number of the batch.
-#' @param method For a plan with `methods`: which of them.
+#' @param method For a study with `methods`: which of them.
 #' @returns A list with `results`, `measured` (which of its columns were in
 #'   `measured`), and `datasets`: per dataset its
 #'   seed, seconds, error (`NA`: it succeeded) and warnings (`NA`: none).
@@ -55,13 +55,13 @@ run_one <- function(study, task, dataset, method = NULL) {
 #' @family results
 #' @export
 #' @examples
-#' plan <- example_study()
-#' run_plans(plan, workers = 0, budget = 1)
-#' batch <- read_batch(plan, "sample_of_skewed_n10", 1)
-#' identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10",
+#' study <- example_study()
+#' run_simulations(study, workers = 0, budget = 1)
+#' batch <- read_batch(study, "sample_of_skewed_n10", 1)
+#' identical(batch$results, rerun_batch(study, "sample_of_skewed_n10",
 #' 1)$results)
 read_batch <- function(study, task, number, method = NULL) {
-  opened <- open_study(plan_file_of(study))
+  opened <- open_study(study_file_of(study))
   batches <- read_batches(find_one_task(opened, task, method)$folder)
   batches[[as.character(number)]] %||%
     cli::cli_abort(
@@ -73,7 +73,7 @@ read_batch <- function(study, task, number, method = NULL) {
 #' @rdname read_batch
 #' @export
 rerun_batch <- function(study, task, number, method = NULL) {
-  opened <- open_study(plan_file_of(study))
+  opened <- open_study(study_file_of(study))
   check_seeds_made_with(opened)
   datasets <- read_batch(study, task, number, method)$datasets
   task <- find_one_task(opened, task, method)
@@ -107,7 +107,7 @@ check_dataset <- function(dataset) {
 
 ## ---- Finding a task ---------------------------------------------------------
 
-## The tasks of a row of the plan: one, or one per method. `method`: only that
+## The tasks of a row of the design: one, or one per method. `method`: only that
 ## one
 find_tasks <- function(opened, task, method = NULL) {
   if (length(task) != 1) {

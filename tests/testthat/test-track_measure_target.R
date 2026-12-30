@@ -1,42 +1,100 @@
 test_that("the least precise quantity decides, and only what is not precise enough needs more", {
   now <- data.frame(
     precision = c(1, 3, 2.1),
-    target = c(2, 2, 1),
-    needed = c(99, 14, 12)
+    target = c(2, 2, 1)
   )
   expect_identical(
-    least_precise(now, "own"),
+    least_precise(now, c(99, 14, 12)),
     list(precision = 2.1, target = 1, needed = 14)
   )
   expect_identical(
-    least_precise(now[1, ], "own"),
+    least_precise(now[1, ], 99),
     list(precision = 1, target = 2, needed = 0)
   )
 })
 
-test_that("a target function that fails or gives something unusable never counts as done", {
-  good <- data.frame(precision = 1, target = 2, needed = 3)
+test_that("a stopping rule gives numbers, or a table with a target for each", {
+  now <- function(x) as_precision(x, target = 5, "own")
+  expect_identical(now(3), data.frame(precision = 3, target = 5))
+  expect_identical(
+    now(c(a = 3, b = 4)),
+    data.frame(precision = 3:4 + 0, target = 5)
+  )
+  both <- data.frame(precision = c(1, 2), target = c(3, 4))
+  expect_identical(now(both), both)
+  expect_identical(now(both["precision"])$target, c(5, 5))
+})
+
+test_that("a stopping rule that fails or gives something unusable never counts as done", {
+  good <- data.frame(precision = 1, target = 2)
   for (wrong in list(
     NULL,
     NA_real_,
+    numeric(),
     "0.1",
     good[0, ],
-    good[c("precision", "target")],
-    transform(good, needed = NA_real_),
+    good["target"],
     transform(good, precision = "1"),
+    transform(good, target = NA_real_),
     transform(good, target = 0)
   )) {
     expect_error(
-      least_precise(wrong, "own"),
+      as_precision(wrong, 1, "own"),
       "own() gave no usable precision",
       fixed = TRUE
     )
   }
-  code <- paste(fake_code, "\nmcse <- function(results, target) stop('oops')")
+  expect_error(as_precision(cbind(good, needed = 3), 1, "own"), "`needed`")
+  code <- paste(fake_code, "\nmcse <- function(results) stop('oops')")
   expect_identical(
     quiet_run(local_study(code = code))$status,
     rep("set aside: oops", 2)
   )
+})
+
+test_that("the datasets that are needed are calculated for each quantity apart", {
+  now <- data.frame(precision = c(2, 4), target = c(1, 2))
+  one <- function(mcse_now, mcse_target, datasets_now) {
+    if (mcse_now == 2) mcse_target + datasets_now else 0
+  }
+  expect_identical(needed_for(now, 10, one), c(11, 0))
+  expect_identical(needed_for(now, 10, needed_for_mcse), c(40, 40))
+  for (wrong in list(NULL, NA_real_, "5", 1:2)) {
+    expect_error(needed_for(now, 10, function(...) wrong), "no usable number")
+  }
+})
+
+test_that("a rule with an argument `target` gets it, and can give each method its own", {
+  code <- paste(
+    compare_code,
+    "
+    per_method <- function(results, target) {
+      stopifnot(target == 0.5)
+      n <- length(unique(results$dataset))
+      data.frame(precision = c(1, 1) / n, target = c(target, target / 10))
+    }"
+  )
+  study <- local_compare(
+    code,
+    stopping = "stop_rule = per_method, target = 0.5, first_datasets = 5, batch = 1"
+  )
+  progress <- quiet_run(study)
+  # 1 / 5 is 4 times 0.05: 16 times as many datasets
+  expect_equal(progress$asked_for, c(80, 80))
+  expect_equal(progress$target, c(0.05, 0.05))
+})
+
+test_that("the datasets are counted, and not the rows", {
+  code <- "
+    number <- function(n) rnorm(1)
+    as_it_is <- function(data) list(measured = data.frame(part = 1:3, value = data))
+    fixed <- function(results) if (nrow(results) == 12) 2 else 0"
+  study <- local_study(
+    "n = 1",
+    "stop_rule = fixed, target = 1, first_datasets = 4, batch = 1",
+    code
+  )
+  expect_equal(quiet_run(study)$asked_for, 16)
 })
 
 test_that("the package measures the MCSE of every mean itself", {
@@ -48,35 +106,17 @@ test_that("the package measures the MCSE of every mean itself", {
         other = data.frame(noise = rnorm(2, sd = 100))
       )
     }"
-  plan <- local_study(
-    "arg_n,target_type,target,first,batch\n1,mcse,0.5,10,5",
+  study <- local_study(
+    "n = 1",
+    "stop_rule = mcse_of_means, target = 0.5, first_datasets = 10, batch = 5",
     code
   )
-  progress <- quiet_run(plan)
-  results <- read_results(plan)
+  progress <- quiet_run(study)
+  results <- read_results(study)
   sds <- tapply(results$value, results$which, sd)
   # b's, and not the noise
   expect_equal(progress$precision, max(sds) / sqrt(progress$asked_for))
   expect_lte(progress$precision, 0.5)
-})
-
-test_that("tasks measured together are measured on all their rows and extended together", {
-  code <- paste(
-    fake_code,
-    "
-    together <- function(results, target) {
-      stopifnot(setequal(results$n, c(1, 2)), setequal(results$task, c('number_n1', 'number_n2')))
-      # the first is precise enough already, so what it needs does not count
-      data.frame(precision = c(0, 10 / nrow(results)), target = target / 2, needed = c(99, 14))
-    }"
-  )
-  plan <- local_study(
-    "arg_n,target_type,target,first,batch,measured_together\n1,together,1,4,2,slope\n2,together,1,6,3,slope",
-    code
-  )
-  progress <- quiet_run(plan)
-  expect_identical(progress$status, c("done", "done"))
-  expect_equal(progress$asked_for, c(14, 15)) # each 14, in whole batches
 })
 
 ## The status of a run whose target function starts with this code. `spread` is
@@ -93,12 +133,15 @@ status_with <- function(code, before = "") {
       )
     }",
     before,
-    "\nmcse <- function(results, target) {",
+    "\nmcse <- function(results) {",
     code,
-    "\n  data.frame(precision = 0, target, needed = nrow(results))\n}"
+    "\n  0\n}"
   )
-  plan <- "arg_n,label_part,target_type,first,batch,target\n1,one,mcse,4,2,1"
-  quiet_run(local_study(plan, study))$status
+  quiet_run(local_study(
+    "n = 1, label_part = 'one'",
+    "stop_rule = mcse, target = 1, first_datasets = 4, batch = 2",
+    study
+  ))$status
 }
 
 test_that("a column that is not in `measured` is an error, however it is asked for", {
@@ -149,12 +192,16 @@ test_that("a target function gets `measured`, the task, dataset and arguments", 
   expect_identical(status_with(code), "done")
   code <- sub(
     "summarise_study",
-    "mcse <- function(results, target) {
+    "mcse <- function(results) {
       stopifnot(setequal(names(results), c('value', 'dataset', 'task', 'n', 'method')))
-      data.frame(precision = 0, target, needed = 1)
+      0
     }
     summarise_study",
     compare_code
   )
-  expect_identical(quiet_run(local_compare(code))$status, c("done", "done"))
+  study <- local_compare(
+    code,
+    stopping = "stop_rule = mcse, target = 1, first_datasets = 5"
+  )
+  expect_identical(quiet_run(study)$status, c("done", "done"))
 })

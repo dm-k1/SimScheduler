@@ -2,7 +2,7 @@
 ##  What do we run, and may we? A manager: load_scheduler.R starts it first
 ## =====================================================================
 
-## Once per call of run_plans(): gives the settings, with what their mode asks
+## Once per call of run_simulations(): gives the settings, with what their mode asks
 initialise_settings <- function(arguments) {
   pick_mode(complete_arguments(arguments))
 }
@@ -10,11 +10,11 @@ initialise_settings <- function(arguments) {
 ## For each run: locks its studies, so that no other run changes them, and opens
 ## them. A small copy is made first, so it also runs when the study itself is
 ## running. Gives the run
-initialise_run <- function(plan_files, settings) {
-  asked_for <- plan_files
+initialise_run <- function(study_files, settings) {
+  asked_for <- study_files
   if (settings$small) {
-    plan_files <- copy_small(
-      plan_files,
+    study_files <- copy_small(
+      study_files,
       settings$folder,
       settings$replace,
       settings$datasets
@@ -23,11 +23,11 @@ initialise_run <- function(plan_files, settings) {
   locks <- list()
   ready <- FALSE
   on.exit(if (!ready) unlock_studies(locks))
-  for (file in unique(lock_file(plan_files))) {
+  for (file in unique(lock_file(study_files))) {
     locks[[file]] <- lock_study(file)
   }
-  run <- new_run(plan_files, settings, locks)
-  run$asked_for <- asked_for # the plan file that a small copy was made of
+  run <- new_run(study_files, settings, locks)
+  run$asked_for <- asked_for # the file that a small copy was made of
   ready <- TRUE
   run
 }
@@ -35,14 +35,14 @@ initialise_run <- function(plan_files, settings) {
 ## Everything about a run, in an environment that changes as it goes. Each part
 ## is changed by one manager. track_tasks() adds the tasks and the status of
 ## their groups
-new_run <- function(plan_files, settings, locks) {
+new_run <- function(study_files, settings, locks) {
   run <- new.env()
   run$seed <- settings$seed
   run$cores_per_worker <- settings$cores_per_worker
   run$settings <- settings
   run$locks <- locks
   run$studies <- lapply(
-    plan_files,
+    study_files,
     open_study,
     seed = settings$seed,
     retry_failed = settings$retry_failed

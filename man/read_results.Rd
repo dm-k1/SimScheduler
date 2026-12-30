@@ -3,41 +3,41 @@
 \name{read_results}
 \alias{read_results}
 \alias{save_results}
-\alias{summarise_plan}
+\alias{summarise_results}
 \title{Read the results of a study}
 \usage{
 read_results(study)
 
 save_results(study)
 
-summarise_plan(study, ...)
+summarise_results(study, ...)
 }
 \arguments{
 \item{study}{The study's name, when the working folder is its project or the
-folder around it, or else its plan file.}
+folder around it, or else its file.}
 
-\item{...}{What \code{summarise_study()} takes besides the results.}
+\item{...}{What \code{summarise} takes besides the results.}
 }
 \value{
 \code{read_results()}: a data frame. \code{save_results()}: the name of the
-file. \code{summarise_plan()}: what \code{summarise_study()} returns.
+file. \code{summarise_results()}: what \code{summarise} returns.
 }
 \description{
 \code{read_results()} gives every result so far, with a warning when some tasks do
 not have all their datasets yet. \code{save_results()} writes them to
-\verb{results/per_dataset/<study>.csv} in the project folder: \code{\link[=run_plans]{run_plans()}} does
-that itself when a study is done. \code{summarise_plan()} gives them to the
-study's own \code{summarise_study()}, which makes the results tables.
+\verb{results/per_dataset/<study>.csv} in the project folder: \code{\link[=run_simulations]{run_simulations()}} does
+that itself when a study is done. \code{summarise_results()} gives them to the
+study's own function \code{summarise}, which makes the results tables.
 }
 \details{
-How many datasets a task uses follows from the plan and what is saved, as in
+How many datasets a task uses follows from the study and what is saved, as in
 a run. So after a change of the target, the results are those for the new
 target, with a warning when some of their datasets have not run yet. A
-study's own function in \code{target_type} runs for this too.
+study's own \code{stop_rule} runs for this too.
 
 You get a warning when the code of the study has changed since its batches
 were saved, because the results are those of the old code. What is compared
-is in the help of \code{\link[=run_plans]{run_plans()}}, without its \code{extra}. The files in \verb{results/}
+is in the help of \code{\link[=run_simulations]{run_simulations()}}, without its \code{extra}. The files in \verb{results/}
 cannot warn you: they are of the last time that the study was done.
 
 A dataset for which \code{measured} has no rows is not in the results. A warning
@@ -47,12 +47,12 @@ The file has a row per row that the analysis gave, with the master seed,
 \code{task} and \code{dataset} (what \code{\link[=run_one]{run_one()}} needs), the arguments and the labels.
 Columns that hold tables themselves are only in \code{read_results()}.
 
-When a study is done, \code{\link[=run_plans]{run_plans()}} also saves what \code{summarise_study()}
+When a study is done, \code{\link[=run_simulations]{run_simulations()}} also saves what \code{summarise}
 returns, as CSV files in \verb{results/tables/<study>/}: \verb{<name>.csv} for each
 table of a list, or \code{table.csv} when it is one table. So \verb{results/} is all
 that someone else needs. Columns that hold lists stay out of the files, and
 so does what is not a table, such as a plot. After a change in
-\code{summarise_study()}, call \code{run_plans()} again: it makes the tables again and
+\code{summarise}, call \code{run_simulations()} again: it makes the tables again and
 runs nothing twice.
 
 \verb{results/versions/<study>.txt} says with which versions of R and the packages
@@ -62,10 +62,10 @@ itself, with \code{library()} inside it, is not there. To have it too, put
 \code{library()} at the top of the study's file.
 }
 \examples{
-plan <- example_study()
-run_plans(plan, workers = 0, budget = 1)
-head(read_results(plan))
-summarise_plan(plan)
+study <- example_study()
+run_simulations(study, workers = 0, budget = 1)
+head(read_results(study))
+summarise_results(study)
 }
 \seealso{
 Other results:

@@ -1,15 +1,17 @@
 test_that("only a study of which every task is done gets its results, also in an estimate", {
   # the first round is enough for one, and not for the other
   done <- local_study(
-    "arg_n,target_type,first,batch,target\n1,mcse,10,5,100",
+    "n = 1",
+    "stop_rule = mcse, target = 100, first_datasets = 10, batch = 5",
     name = "done"
   )
   more <- local_study(
-    "arg_n,target_type,first,batch,target\n1,mcse,10,5,0.01",
+    "n = 1",
+    "stop_rule = mcse, target = 0.01, first_datasets = 10, batch = 5",
     name = "more"
   )
   progress <- suppressMessages(
-    run_plans(done, more, mode = "estimate", workers = 0, budget = 1)
+    run_simulations(done, more, mode = "estimate", workers = 0, budget = 1)
   )
   expect_identical(progress$status, c("done", "needs more"))
   expect_true(file.exists(file.path(

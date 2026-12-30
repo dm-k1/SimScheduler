@@ -7,59 +7,70 @@ number <- function(n) {
   draw(n)
 }
 as_it_is <- function(data) list(measured = data.frame(value = data))
-mcse <- function(results, target) {
-  precision <- sd(results$value) / sqrt(nrow(results))
-  data.frame(precision, target, needed = nrow(results) * (precision / target)^2)
+mcse <- function(results) {
+  sd(results$value) / sqrt(nrow(results))
 }
 summarise_study <- function(results) aggregate(value ~ n, results, mean)
 "
 
-fake_plan <- "arg_n,target_type,first,batch,target\n1,mcse,10,5,0.2\n2,mcse,10,5,0.4"
-
+## The arguments are code, as text: of create_design() and simulation(). The
+## study's file ends with simulation(), after `code`
 local_study <- function(
-  plan = fake_plan,
+  design = "n = c(1, 2)",
+  stopping = "stop_rule = mcse, target = c(0.2, 0.4), first_datasets = 10, batch = 5",
   code = fake_code,
   name = "fake",
-  ...,
+  generate = "number",
+  analyse = "as_it_is",
+  methods = "NULL",
+  small = "NULL",
   env = parent.frame()
 ) {
   folder <- withr::local_tempdir("project-", .local_envir = env)
-  for (part in c("plan", "studies")) {
-    dir.create(file.path(folder, part), recursive = TRUE)
-  }
-  write_code(folder, code, name)
-  write_fake_plan(folder, plan, name, ...)
-}
-
-write_code <- function(folder, code, name = "fake") {
-  writeLines(code, file.path(folder, "studies", paste0(name, ".R")))
-}
-
-## A plan needs only the columns a test is about; the functions are number() and
-## as_it_is()
-write_fake_plan <- function(folder, plan, name = "fake", complete = TRUE) {
-  file <- file.path(folder, "plan", paste0(name, ".csv"))
-  writeLines(plan, file)
-  if (complete) {
-    plan <- utils::read.csv(file, colClasses = "character", check.names = FALSE)
-    for (column in setdiff(c("analyse", "generate"), names(plan))) {
-      own <- c(generate = "number", analyse = "as_it_is")[[column]]
-      plan <- cbind(stats::setNames(data.frame(own), column), plan)
-    }
-    utils::write.csv(plan, file, row.names = FALSE, quote = FALSE)
-  }
+  dir.create(file.path(folder, "studies"))
+  file <- file.path(folder, "studies", paste0(name, ".R"))
+  has_table <- any(grepl("summarise_study <-", code, fixed = TRUE))
+  writeLines(
+    c(
+      code,
+      "simulation(",
+      paste0("  design = create_design(", design, "),"),
+      paste0("  generate = ", generate, ","),
+      paste0("  analyse = ", analyse, ","),
+      paste0("  ", stopping, ","),
+      paste0(
+        "  summarise = ",
+        if (has_table) "summarise_study" else "NULL",
+        ","
+      ),
+      paste0("  methods = ", methods, ","),
+      paste0("  small = ", small),
+      ")"
+    ),
+    file
+  )
   file
 }
 
-project_of <- function(plan) dirname(dirname(plan))
+## Changes the text of a study's file, as its author would
+change_study <- function(study, from, to) {
+  text <- paste(readLines(study), collapse = "\n")
+  stopifnot(grepl(from, text, fixed = TRUE))
+  writeLines(sub(from, to, text, fixed = TRUE), study)
+}
 
-quiet_run <- function(plan, ..., workers = 0, budget = 100) {
-  suppressMessages(run_plans(plan, ..., workers = workers, budget = budget))
+quiet_run <- function(study, ..., workers = 0, budget = 100) {
+  suppressMessages(run_simulations(
+    study,
+    ...,
+    workers = workers,
+    budget = budget
+  ))
 }
 
 ## Every saved batch, called <study>/<task>/batch_<number>
-saved_batches <- function(plan) {
-  root <- file.path(project_of(plan), "batches")
+saved_batches <- function(study) {
+  root <- file.path(project_of(study), "batches")
   folders <- unique(dirname(list.files(
     root,
     "^batches[.]rds$",
@@ -76,18 +87,18 @@ saved_batches <- function(plan) {
   })
   do.call(c, batches)
 }
-saved_files <- function(plan) sort(names(saved_batches(plan)))
+saved_files <- function(study) sort(names(saved_batches(study)))
 
 ## The content of every saved batch and other file, to see that nothing was
 ## touched
-snapshot <- function(plan) {
+snapshot <- function(study) {
   files <- list.files(
-    file.path(project_of(plan), "batches"),
+    file.path(project_of(study), "batches"),
     recursive = TRUE,
     full.names = TRUE
   )
   c(
-    vapply(saved_batches(plan), rlang::hash, ""),
+    vapply(saved_batches(study), rlang::hash, ""),
     tools::md5sum(files[basename(files) != "batches.rds"])
   )
 }
@@ -123,15 +134,21 @@ centre <- function(data, method) {
 }
 summarise_study <- function(results) aggregate(value ~ method, results, mean)
 "
-compare_plan <- "generate,analyse,arg_n,methods,target_type,target,first,batch
-sample_of,centre,5,compared,mcse,0.1,10,5"
-
 local_compare <- function(
   code = compare_code,
-  plan = compare_plan,
+  design = "n = 5",
+  stopping = "stop_rule = mcse_of_means, target = 0.1, first_datasets = 10, batch = 5",
   env = parent.frame()
 ) {
-  local_study(plan, code, env = env)
+  local_study(
+    design,
+    stopping,
+    code,
+    generate = "sample_of",
+    analyse = "centre",
+    methods = "compared",
+    env = env
+  )
 }
 
 ## Part of a run: a task that needs 5 datasets and has these

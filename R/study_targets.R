@@ -1,8 +1,7 @@
 #' Monte Carlo standard error of a proportion
 #'
-#' For a proportion, such as coverage, power or a type I error rate. A plan with
-#' `target_type` `mcse` uses it for every column of `TRUE` and `FALSE`, or 1 and
-#' 0; see [plans].
+#' For a proportion, such as coverage, power or a type I error rate. [mcse_of_means()]
+#' uses it for every column of `TRUE` and `FALSE`, or 1 and 0.
 #'
 #' The usual formula, `sqrt(p * (1 - p) / n)`, is 0 when all datasets agree. A
 #' study would then stop as if it knew the proportion exactly: with a true
@@ -36,11 +35,11 @@ mcse_proportion <- function(x) {
 
 #' How many datasets would reach a target?
 #'
-#' For the functions in a plan's `target_type`; see [plans]. An MCSE is a spread
+#' The default of `datasets_needed` in [simulation()]. An MCSE is a spread
 #' divided by the square root of the number of datasets, and the spread stays
 #' about the same. So half the MCSE takes four times the datasets.
 #'
-#' It is an estimate, because the spread is one too. That is why [run_plans()]
+#' It is an estimate, because the spread is one too. That is why [run_simulations()]
 #' measures again when the new datasets are back. A precision that shrinks in
 #' another way needs a calculation of its own.
 #'
@@ -51,40 +50,38 @@ mcse_proportion <- function(x) {
 #' @family running
 #' @export
 #' @examples
-#' datasets_needed(0.10, 0.05, datasets_now = 50)
-datasets_needed <- function(mcse_now, mcse_target, datasets_now) {
+#' needed_for_mcse(0.10, 0.05, datasets_now = 50)
+needed_for_mcse <- function(mcse_now, mcse_target, datasets_now) {
   # signif(): 200.0000000001 is 200, not 201
   ceiling(signif(datasets_now * (mcse_now / mcse_target)^2, 10))
 }
 
 
-## ---- The targets that every study can use -----------------------------------
-
-## A target of the plan's `target_type`. Each task carries its own: see
-## target_of()
-##   starts_with(row)   how many datasets a task gets at first. `row`: its row
-##                      of the plan
-##   first_round(row)   how many of these an estimate runs
-##   measured           FALSE: its datasets are enough, and nobody reads their
-##                      results for it
-##   measure            how precise the results are: function(results, target,
-##                      measured), with the names of the columns in `measured`.
-##                      Of a study's own: (results, target)
-##   own                TRUE: a function of the study
-new_target <- function(measure, own = FALSE) {
-  first <- function(row) row$first
-  list(
-    starts_with = first,
-    first_round = first,
-    measured = TRUE,
-    measure = measure,
-    own = own
-  )
-}
-
-## `target_type` mcse: of the mean of every numeric column in `measured`, apart
-## for each task and each combination of the other columns, such as a method
-mcse_of_means <- function(results, target, measured) {
+#' Monte Carlo standard error of every mean
+#'
+#' For `stop_rule` in [simulation()]: with `target = 0.015`, a task runs until the
+#' MCSE of every mean is at most 0.015. For a mean that is
+#' `sd(x) / sqrt(length(x))`, and for a column of `TRUE` and `FALSE`, or 1 and
+#' 0, [mcse_proportion()]. It is measured for every numeric column of `measured`,
+#' apart for every combination of its other columns.
+#'
+#' @param results A data frame, with a column `dataset`.
+#' @param measured The names of the columns that the analysis put in `measured`.
+#'   [run_simulations()] fills this in.
+#' @returns A number per mean.
+#' @family running
+#' @export
+#' @examples
+#' results <- data.frame(
+#'   dataset = rep(1:20, each = 2),
+#'   method = c("a", "b"),
+#'   value = rnorm(40)
+#' )
+#' mcse_of_means(results)
+mcse_of_means <- function(
+  results,
+  measured = setdiff(names(results), c("task", "method", "dataset"))
+) {
   number <- vapply(
     results[measured],
     function(x) is.numeric(x) || is.logical(x),
@@ -94,8 +91,7 @@ mcse_of_means <- function(results, target, measured) {
     cli::cli_abort("{.code measured} has no column with numbers.")
   }
   belongs_to <- unique(c(
-    "task",
-    intersect("method", names(results)),
+    intersect(c("task", "method"), names(results)),
     measured[!number]
   ))
   for (name in measured[number]) {
@@ -115,16 +111,12 @@ mcse_of_means <- function(results, target, measured) {
       "A dataset has several numbers for one mean: add a column to {.code measured} that says what each belongs to."
     )
   }
-  dplyr::bind_rows(lapply(results[measured[number]], function(column) {
-    each <- split(column, quantity)
-    precision <- vapply(each, mcse_of_mean, 1)
-    data.frame(
-      precision,
-      target,
-      needed = datasets_needed(precision, target, lengths(each)),
-      row.names = NULL
-    )
-  }))
+  unlist(
+    lapply(results[measured[number]], function(column) {
+      vapply(split(column, quantity), mcse_of_mean, 1)
+    }),
+    use.names = FALSE
+  )
 }
 
 ## A column of 1 and 0 is one of TRUE and FALSE
@@ -136,13 +128,36 @@ mcse_of_mean <- function(x) {
   }
 }
 
-built_in_targets <- list(
-  # a fixed number of datasets
-  count = list(
-    starts_with = function(row) row$target,
-    first_round = function(row) min(row$batch, row$target),
-    measured = FALSE,
-    own = FALSE
-  ),
-  mcse = new_target(mcse_of_means)
+
+## ---- What a task gets of its stopping rule ----------------------------------
+
+##   starts_with(row)   how many datasets a task gets at first. `row`: its row
+##                      of the plan
+##   first_round(row)   how many of these an estimate runs
+##   measured           FALSE: its datasets are enough, and nobody reads their
+##                      results for it
+##   measure            `stop_rule`, how precise the results are. That of this
+##                      package also gets the names of the columns in `measured`
+##   needed             `datasets_needed`, a function
+##   own                TRUE: a function of the study
+target_of <- function(stopping) {
+  if (is.null(stopping$measure)) {
+    return(fixed_number)
+  }
+  first <- function(row) row$first
+  list(
+    starts_with = first,
+    first_round = first,
+    measured = TRUE,
+    measure = stopping$measure,
+    needed = stopping$needed,
+    own = !identical(stopping$measure, mcse_of_means)
+  )
+}
+
+fixed_number <- list(
+  starts_with = function(row) row$target,
+  first_round = function(row) min(row$batch, row$target),
+  measured = FALSE,
+  own = FALSE
 )

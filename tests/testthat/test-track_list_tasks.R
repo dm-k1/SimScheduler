@@ -18,7 +18,7 @@ test_that("a run has the tasks of every study in groups, and a batch adds its da
   expect_equal(run$tasks[["s/a"]]$datasets$dataset, 1)
 })
 
-## A task of the plan's row generate_n5 with a label, that must have `wanted`
+## A task of the design's row generate_n5 with a label, that must have `wanted`
 ## datasets, and a batch of it. Its results say which dataset they are of
 task_with <- function(wanted, failed = numeric(), id = "s/a", methods = id) {
   datasets <- 1:6
@@ -28,7 +28,6 @@ task_with <- function(wanted, failed = numeric(), id = "s/a", methods = id) {
       arg_n = 5,
       arg_q = NA,
       label_size = "small",
-      measured_together = NA,
       task = "generate_n5"
     ),
     taken = c("dataset", "n", "size"),
@@ -76,20 +75,19 @@ test_that("the results of a task are those of the datasets it uses, in order, wi
       n = 5,
       q = NA,
       size = "small",
-      measured_together = NA,
       task = "generate_n5"
     )
   )
   expect_null(results())
 })
 
-test_that("a column of the results never replaces a value of the plan", {
+test_that("a column of the results never replaces a value of the design", {
   task <- task_with(2)
   results <- function(...) {
     results_of_task(task, list(`s/a` = task), list(batch_of(1:2, ...)))
   }
   expect_error(results(n = 99), "a column `n`, .* another name")
   expect_error(results(size = "small"), "a column `size`")
-  # where the plan has no value, the results may have one
+  # where the design has no value, the results may have one
   expect_equal(results(q = 1:2)$q, 1:2)
 })

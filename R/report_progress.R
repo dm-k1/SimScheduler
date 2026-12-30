@@ -83,7 +83,7 @@ report_estimate <- function(run) {
   longest <- longest_batches(run)
   if (length(longest) > 0) {
     cli::cli_inform(c(
-      "The longest batches, if you want to change {.code batch} in the plan before the full run:",
+      "The longest batches, if you want to change {.code batch} before the full run:",
       indented(as_plain_text(longest))
     ))
   }
@@ -155,7 +155,7 @@ progress_of <- function(run) {
       ""
     ),
     group = per_task(function(task) sub("^[^/]*/", "", task$group), ""),
-    target_type = per_task(function(task) task$row$target_type, ""),
+    stop_rule = per_task(function(task) task$row$stop_rule, ""),
     status = unname(vapply(status, `[[`, "", "state")),
     asked_for = per_task(function(task) task$wanted, 1),
     still_needed = per_task(

@@ -29,17 +29,17 @@ every_task_done <- function(run, progress) {
   }
 }
 
-## summarise_study() works. Gives what is odd in its tables, and in the results
+## The function `summarise` works. Gives what is odd in its tables, and in the results
 ## that they are made of
 tables_made <- function(run, progress) {
   opened <- run$studies[[1]]
   tasks <- run$tasks[names(opened$tasks)]
   empty <- without_rows(tasks, lapply(tasks, results_of_task, tasks))
   tables <- tryCatch(
-    summarise_results(opened, results_in_run(run, opened)),
+    make_tables(opened, results_in_run(run, opened)),
     error = function(e) {
       cli::cli_abort(
-        "summarise_study(): {condition_text(e)}",
+        "summarise: {condition_text(e)}",
         call = called_function()
       )
     }
@@ -55,11 +55,11 @@ tables_made <- function(run, progress) {
 
 ## A dataset gives the same results when it is run again
 same_again <- function(run, progress) {
-  plan_file <- run$studies[[1]]$plan_file
+  study_file <- run$studies[[1]]$study_file
   task <- progress$task[1]
   method <- if (!is.na(progress$method[1])) progress$method[1]
-  saved <- read_batch(plan_file, task, 1, method)
-  again <- rerun_batch(plan_file, task, 1, method)
+  saved <- read_batch(study_file, task, 1, method)
+  again <- rerun_batch(study_file, task, 1, method)
   if (!isTRUE(all.equal(saved$results, again$results))) {
     cli::cli_abort(
       "{task}: a dataset does not give the same results when it is run again.",
@@ -68,10 +68,13 @@ same_again <- function(run, progress) {
   }
 }
 
-## What the first round of the real plan takes, from the time each task took
-## here
+## What the first round of the real run takes, from the time each task took here.
+## NULL when a small design was tried: that has other tasks
 cost_known <- function(run, progress) {
-  plan <- read_plan(run$asked_for)
+  if (!is.null(run$studies[[1]]$simulation$small)) {
+    return(NULL)
+  }
+  plan <- make_plan(load_study(run$asked_for))
   rounds <- vapply(
     run$tasks,
     function(task) task$target$first_round(plan[plan$task == task$name, ]),
@@ -110,7 +113,7 @@ checks_in_words <- function(run, found) {
       },
       "Its tables, with numbers that mean nothing:"
     ),
-    paste0("summarise_plan(", in_code(run$studies[[1]]$plan_file), ")"),
+    paste0("summarise_results(", in_code(run$studies[[1]]$study_file), ")"),
     found$cost_known
   )
 }
@@ -121,7 +124,7 @@ check_outcomes <- function(outcomes, settings) {
   problems <- !vapply(lapply(outcomes, `[[`, "problem"), is.null, NA)
   if (any(problems)) {
     # nolint next: object_usage_linter. In the message.
-    studies <- sub("[.]csv$", "", basename(unlist(settings$runs)))
+    studies <- sub("[.]R$", "", basename(unlist(settings$runs)))
     cli::cli_abort(
       c(
         "The {settings$mode} run found a problem in {studies[problems]}.",
@@ -160,7 +163,7 @@ in_code <- function(path) {
 
 ## An empty table, or a number that is not one. An NA is not
 ## odd: a study can leave a cell empty on purpose. `tables`: what
-## summarise_study() returned, a table or a list of them
+## `summarise` returned, a table or a list of them
 odd_in_tables <- function(tables) {
   names <- names(tables_in(tables))
   one <- !is.list(tables) || is.object(tables) || length(tables) == 0

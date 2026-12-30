@@ -1,5 +1,5 @@
 ## =====================================================================
-##  The results tables of a study: what its summarise_study() makes of the
+##  The results tables of a study: what its function `summarise` makes of the
 ##  results, a table or a list of them, and their CSV files
 ##
 ##  <project>/results/tables/<study>/
@@ -8,19 +8,19 @@
 ##    table.csv     when it is one table
 ## =====================================================================
 
-has_summary <- function(opened) is.function(opened$functions$summarise_study)
+has_summary <- function(opened) is.function(opened$simulation$summarise)
 
 ## From a seed, for a study that draws random numbers here (a bootstrap)
-summarise_results <- function(opened, results, ...) {
+make_tables <- function(opened, results, ...) {
   if (!has_summary(opened)) {
     cli::cli_abort(
-      "The study {opened$name} has no function {.code summarise_study(results)}.",
+      "The {.fn simulation} of {opened$name} has no {.arg summarise}.",
       call = called_function()
     )
   }
   from_seed(
     summary_seed(opened$seed, opened$name),
-    opened$functions$summarise_study(results, ...)
+    opened$simulation$summarise(results, ...)
   )
 }
 

@@ -2,18 +2,18 @@ test_that("an error names the function that the user called, however deep it is 
   called <- function(code) {
     rlang::call_name(conditionCall(rlang::catch_cnd(code, "error")))
   }
-  plan <- local_study("arg_n,target_type,target,batch\n1,count,1.5,1")
+  study <- local_study("n = 1", "1.5")
   expect_identical(
-    called(run_plans(plan, workers = 0, budget = 1)),
-    "run_plans"
+    called(run_simulations(study, workers = 0, budget = 1)),
+    "run_simulations"
   )
-  expect_identical(called(read_results(plan)), "read_results")
-  expect_identical(called(read_study(plan)), "read_study")
+  expect_identical(called(read_results(study)), "read_results")
+  expect_identical(called(read_study(study)), "read_study")
   expect_identical(called(mcse_proportion(2)), "mcse_proportion")
   # an exported function that uses another one
-  plan <- local_study("arg_n,target_type,target,batch\n1,count,1,1")
-  quiet_run(plan)
-  expect_identical(called(rerun_batch(plan, "number_n1", 9)), "rerun_batch")
+  study <- local_study("n = 1", "datasets_needed = 1")
+  quiet_run(study)
+  expect_identical(called(rerun_batch(study, "number_n1", 9)), "rerun_batch")
   # an internal function on its own
   expect_identical(called(check_master_seed("a")), "check_master_seed")
 })

@@ -4,7 +4,7 @@
 ## =====================================================================
 
 ## The function that the user called, for `call` in cli_abort(): the first
-## exported one in the calls. A mistake in a plan is found many functions
+## exported one in the calls. A mistake in a study is found many functions
 ## deeper, and those names say nothing to the user. Without one (a worker, or a
 ## test of an internal function): the function that asks
 called_function <- function() {

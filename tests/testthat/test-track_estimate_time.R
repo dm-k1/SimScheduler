@@ -12,13 +12,14 @@ test_that("what a task still costs is what it lacks, times its median dataset", 
 })
 
 test_that("an estimate goes on when the whole run is over the budget, not when it is itself", {
-  plan <- local_study(
-    "arg_n,target_type,target,batch\n1,count,5000,2\n2,count,5000,2",
+  study <- local_study(
+    "n = c(1, 2)",
+    "datasets_needed = 5000, batch = 2",
     with_number("Sys.sleep(0.02)")
   )
   expect_message(
-    progress <- run_plans(
-      plan,
+    progress <- run_simulations(
+      study,
       mode = "estimate",
       workers = 0,
       budget = 5 / 3600
@@ -27,9 +28,9 @@ test_that("an estimate goes on when the whole run is over the budget, not when i
   )
   expect_identical(progress$status, c("needs more", "needs more"))
   expect_gt(sum(progress$core_hours_left), 5 / 3600)
-  plan <- local_study(code = with_number("Sys.sleep(0.02)"))
+  study <- local_study(code = with_number("Sys.sleep(0.02)"))
   expect_identical(
-    quiet_run(plan, mode = "estimate", budget = 0)$status[2],
+    quiet_run(study, mode = "estimate", budget = 0)$status[2],
     "stopped"
   )
 })

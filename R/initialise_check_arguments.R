@@ -1,11 +1,11 @@
 ## =====================================================================
-##  The arguments of run_plans(): a wrong one is an error before anything runs
+##  The arguments of run_simulations(): a wrong one is an error before anything runs
 ## =====================================================================
 
-## `arguments`: those of run_plans(), NULL when `workers` or `budget` was not
+## `arguments`: those of run_simulations(), NULL when `workers` or `budget` was not
 ## given. Gives them complete
 complete_arguments <- function(arguments) {
-  check_no_names(arguments$plans)
+  check_no_names(arguments$studies)
   with(arguments, check_mode(mode, replace, if (datasets_given) datasets))
   if (arguments$mode %in% c("dry", "smoke")) {
     arguments$workers <- arguments$workers %||% 0
@@ -47,6 +47,13 @@ check_settings <- function(settings) {
   )
   must("max_lost", function(x) x >= 1 && whole(x), "a whole number, 1 or more")
   must("max_minutes", function(x) x > 0, "one number above 0")
+  accept <- settings$accept
+  if (!is.null(accept) && (!is.character(accept) || anyNA(accept))) {
+    cli::cli_abort(
+      "{.arg accept} must be the names of changes, as text.",
+      call = called_function()
+    )
+  }
   if (!isTRUE(settings$retry_failed) && !isFALSE(settings$retry_failed)) {
     cli::cli_abort(
       "{.arg retry_failed} must be TRUE or FALSE.",
@@ -127,7 +134,7 @@ check_mode <- function(mode, replace, datasets) {
     cli::cli_abort(
       c(
         "{.arg datasets} is only for {.code mode = \"smoke\"} and {.code \"dry\"}.",
-        i = "Here the plan says how many."
+        i = "Here the study says how many."
       ),
       call = called_function()
     )
@@ -143,8 +150,8 @@ check_mode <- function(mode, replace, datasets) {
 }
 
 ## A misspelled argument ends up in `...`, where it would be taken for a study
-check_no_names <- function(plans) {
-  names <- setdiff(names(plans), "")
+check_no_names <- function(studies) {
+  names <- setdiff(names(studies), "")
   if (length(names) > 0) {
     cli::cli_abort(
       c(

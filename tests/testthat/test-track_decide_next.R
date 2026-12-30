@@ -1,22 +1,23 @@
 test_that("failed datasets do not count: others take their place, and the error is saved", {
-  plan <- local_study(
-    "arg_n,target_type,target,batch\n1,count,6,3",
+  study <- local_study(
+    "n = 1",
+    "datasets_needed = 6, batch = 3",
     failing("dataset %in% c(2, 7)")
   )
-  progress <- quiet_run(plan)
+  progress <- quiet_run(study)
   expect_identical(progress$status, "done")
   expect_equal(progress$failed, 2)
-  expect_equal(read_results(plan)$dataset, c(1, 3, 4, 5, 6, 8))
-  expect_match(read_batch(plan, "number_n1", 1)$datasets$error[2], "no fit")
+  expect_equal(read_results(study)$dataset, c(1, 3, 4, 5, 6, 8))
+  expect_match(read_batch(study, "number_n1", 1)$datasets$error[2], "no fit")
 })
 
 test_that("a task is not measured before it has its first number of successful datasets", {
   code <- paste(
     failing("dataset <= 2"),
     "
-    mcse <- function(results, target) {
+    mcse <- function(results) {
       stopifnot(nrow(results) >= 10)
-      data.frame(precision = 0, target, needed = 0)
+      0
     }"
   )
   progress <- quiet_run(local_study(code = code))
@@ -25,11 +26,12 @@ test_that("a task is not measured before it has its first number of successful d
 })
 
 test_that("a task with too many failures is set aside and the others go on", {
-  plan <- local_study(
-    "arg_n,target_type,target,batch\n1,count,20,2\n2,count,4,2",
+  study <- local_study(
+    "n = c(1, 2)",
+    "datasets_needed = c(20, 4), batch = 2",
     with_number("if (n == 1) stop('no fit\\nand more')")
   )
-  progress <- quiet_run(plan, max_failed = 3)
+  progress <- quiet_run(study, max_failed = 3)
   expect_identical(
     progress$status[1],
     "set aside: too many datasets failed, 4 with max_failed = 3: no fit"
@@ -37,91 +39,94 @@ test_that("a task with too many failures is set aside and the others go on", {
   expect_identical(progress$status[2], "done")
   expect_equal(progress$failed[1], 4) # its other batches did not run
   # a task without any result can still be read
-  expect_identical(unique(suppressWarnings(read_results(plan))$n), 2)
+  expect_identical(unique(suppressWarnings(read_results(study))$n), 2)
 })
 
 test_that("failed datasets are run again only when asked", {
   flag <- file_for_code()
   code <- failing(sprintf("dataset == 2 && !file.exists('%s')", flag))
-  plan <- local_study("arg_n,target_type,target,batch\n1,count,4,2", code)
-  quiet_run(plan)
-  expect_equal(read_results(plan)$dataset, c(1, 3, 4, 5))
+  study <- local_study("n = 1", "datasets_needed = 4, batch = 2", code)
+  quiet_run(study)
+  expect_equal(read_results(study)$dataset, c(1, 3, 4, 5))
   file.create(flag)
-  before <- saved_files(plan)
-  quiet_run(plan)
-  expect_identical(saved_files(plan), before)
-  expect_equal(quiet_run(plan, retry_failed = TRUE)$failed, 0)
-  expect_equal(read_results(plan)$dataset, 1:4)
-  expect_equal(quiet_run(plan)$failed, 0)
+  before <- saved_files(study)
+  quiet_run(study)
+  expect_identical(saved_files(study), before)
+  expect_equal(quiet_run(study, retry_failed = TRUE)$failed, 0)
+  expect_equal(read_results(study)$dataset, 1:4)
+  expect_equal(quiet_run(study)$failed, 0)
 })
 
 test_that("results that do not fit in one table are saved, and only their group is set aside", {
   code <- with_number(
     "if (n == 1 && dataset == 3) return('text')"
   )
-  plan <- local_study(code = code)
-  progress <- quiet_run(plan)
+  study <- local_study(code = code)
+  progress <- quiet_run(study)
   expect_match(progress$status[1], "set aside: .*combine")
   expect_identical(progress$status[2], "done")
-  expect_length(read_batch(plan, "number_n1", 1)$results, 5)
+  expect_length(read_batch(study, "number_n1", 1)$results, 5)
 })
 
 test_that("an estimate runs the first round, and what is lacking is remembered", {
-  plan <- local_study()
-  progress <- quiet_run(plan, mode = "estimate")
+  study <- local_study()
+  progress <- quiet_run(study, mode = "estimate")
   expect_identical(progress$status, c("needs more", "needs more"))
-  expect_length(saved_files(plan), 4)
+  expect_length(saved_files(study), 4)
   expect_true(all(progress$still_needed > 0))
   expect_false(anyNA(progress$core_hours_left))
   # again: nothing more runs, and it says the same
-  expect_identical(quiet_run(plan, mode = "estimate"), progress)
-  expect_length(saved_files(plan), 4)
+  expect_identical(quiet_run(study, mode = "estimate"), progress)
+  expect_length(saved_files(study), 4)
   whole <- local_study()
   quiet_run(whole)
-  quiet_run(plan)
-  expect_identical(read_results(plan), read_results(whole))
-  finished <- quiet_run(plan, mode = "estimate")
+  quiet_run(study)
+  expect_identical(read_results(study), read_results(whole))
+  finished <- quiet_run(study, mode = "estimate")
   expect_identical(finished$status, c("done", "done"))
   expect_equal(finished$core_hours_left, c(0, 0))
 })
 
 test_that("an estimate of a run that stopped says what is left, and runs nothing", {
   slow <- with_number("Sys.sleep(0.02)")
-  plan <- local_study(code = slow)
-  quiet_run(plan, mode = "estimate")
-  stopped <- quiet_run(plan, budget = 0.6 / 3600)
+  study <- local_study(code = slow)
+  quiet_run(study, mode = "estimate")
+  stopped <- quiet_run(study, budget = 0.6 / 3600)
   expect_true("stopped" %in% stopped$status)
   run_so_far <- stopped$asked_for - stopped$still_needed
-  before <- snapshot(plan)
-  left <- quiet_run(plan, mode = "estimate")
+  before <- snapshot(study)
+  left <- quiet_run(study, mode = "estimate")
   batches <- function(files) files[grepl("batch_", names(files))]
-  expect_identical(batches(snapshot(plan)), batches(before))
+  expect_identical(batches(snapshot(study)), batches(before))
   expect_equal(left$still_needed, left$asked_for - run_so_far)
 })
 
 test_that("an estimate runs one batch of a fixed number of datasets", {
-  plan <- local_study(
-    "arg_n,target_type,target,batch\n1,count,500,5\n2,count,3,5"
+  study <- local_study(
+    "n = c(1, 2)",
+    "datasets_needed = c(500, 3), batch = 5"
   )
-  progress <- quiet_run(plan, mode = "estimate")
+  progress <- quiet_run(study, mode = "estimate")
   expect_identical(progress$status, c("needs more", "done"))
   expect_equal(progress$asked_for, c(500, 3))
   expect_equal(progress$still_needed, c(495, 0))
 })
 
 test_that("in an estimate, no method starts early", {
-  plan <- local_compare(plan = sub("mcse,0.1", "mcse,0.01", compare_plan))
-  progress <- quiet_run(plan, mode = "estimate")
+  study <- local_compare(
+    stopping = "stop_rule = mcse_of_means, target = 0.01, first_datasets = 10, batch = 5"
+  )
+  progress <- quiet_run(study, mode = "estimate")
   expect_identical(progress$status, c("needs more", "needs more"))
-  expect_length(saved_files(plan), 4)
+  expect_length(saved_files(study), 4)
 })
 
 ## A run of local_compare() in which every task has the datasets of its first
 ## round
-first_round_back <- function(plan) {
+first_round_back <- function(study) {
   run <- new.env()
   run$settings <- list(max_failed = Inf, only_first_round = FALSE)
-  run$studies <- list(open_study(plan))
+  run$studies <- list(open_study(study))
   list_tasks(run)
   for (id in names(run$tasks)) {
     run$tasks[[id]]$datasets <- data.frame(
@@ -175,12 +180,11 @@ test_that("a precision that is exactly the target is enough", {
   code <- paste(
     fake_code,
     "
-    exact <- function(results, target) {
-      data.frame(precision = if (nrow(results) == 4) target else 0, target, needed = 6)
-    }"
+    exact <- function(results) if (nrow(results) == 4) 0.1 else 0"
   )
   progress <- quiet_run(local_study(
-    "arg_n,target_type,target,first,batch\n1,exact,0.1,4,2",
+    "n = 1",
+    "stop_rule = exact, target = 0.1, first_datasets = 4, batch = 2",
     code
   ))
   expect_identical(progress$status, "done")

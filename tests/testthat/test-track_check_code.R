@@ -1,71 +1,61 @@
 test_that("changed code stops the run before anything runs or is overwritten", {
-  plan <- local_study()
-  quiet_run(plan, extra = "1.0")
-  before <- snapshot(plan)
+  study <- local_study()
+  quiet_run(study, extra = "1.0")
+  before <- snapshot(study)
   stops <- function(why, ...) {
-    expect_error(quiet_run(plan, ...), why)
-    expect_identical(snapshot(plan), before)
+    expect_error(quiet_run(study, ...), why)
+    expect_identical(snapshot(study), before)
   }
   stops("fake/number_n1: extra", extra = "2.0")
   # a function that number() calls
-  write_code(
-    project_of(plan),
-    sub("sd = n", "sd = n + 1", fake_code, fixed = TRUE)
-  )
+  change_study(study, "sd = n", "sd = n + 1")
   stops("fake/number_n2: draw", extra = "1.0")
   # the measuring function, a comment and the target do not change saved batches
-  write_code(
-    project_of(plan),
-    paste(
-      fake_code,
-      "# comment\nmcse <- function(results, target) data.frame(precision = 0, target, needed = 0)"
-    )
+  change_study(study, "sd = n + 1", "sd = n")
+  change_study(
+    study,
+    "number <- function(n) {",
+    "number <- function(n) { # new"
   )
-  write_fake_plan(project_of(plan), sub("0.4", "0.3", fake_plan))
-  expect_identical(quiet_run(plan, extra = "1.0")$status, c("done", "done"))
-  expect_identical(snapshot(plan), before)
+  change_study(study, "sd(results$value)", "0 * sd(results$value)")
+  change_study(study, "0.4", "0.3")
+  expect_identical(quiet_run(study, extra = "1.0")$status, c("done", "done"))
+  expect_identical(snapshot(study), before)
 })
 
 test_that("it says which tasks changed and what to do, also when a name has braces", {
-  plan <- local_study(name = "fake {n}")
-  quiet_run(plan, mode = "estimate")
-  write_code(
-    project_of(plan),
-    sub("sd = n", "sd = n + 1", fake_code, fixed = TRUE),
-    "fake {n}"
-  )
-  expect_snapshot(quiet_run(plan), error = TRUE)
+  study <- local_study(name = "fake {n}")
+  quiet_run(study, mode = "estimate")
+  change_study(study, "sd = n", "sd = n + 1")
+  expect_snapshot(quiet_run(study), error = TRUE)
 })
 
 test_that("code may change as long as nothing is saved, and a task.rds that is broken is not trusted", {
-  plan <- local_study()
+  study <- local_study()
   with_mocked_bindings(
-    expect_error(quiet_run(plan), "no workers"),
+    expect_error(quiet_run(study), "no workers"),
     start_workers = function(...) stop("no workers")
   )
-  expect_length(saved_files(plan), 0)
-  write_code(
-    project_of(plan),
-    sub("sd = n", "sd = n + 1", fake_code, fixed = TRUE)
-  )
-  expect_identical(quiet_run(plan)$status, c("done", "done"))
-  expect_identical(quiet_run(plan)$status, c("done", "done")) # the new code
+  expect_length(saved_files(study), 0)
+  change_study(study, "sd = n", "sd = n + 1")
+  expect_identical(quiet_run(study)$status, c("done", "done"))
+  expect_identical(quiet_run(study)$status, c("done", "done")) # the new code
 
   file <- file.path(
-    project_of(plan),
+    project_of(study),
     "batches",
     "fake",
     "number_n2",
     "task.rds"
   )
   writeLines("broken", file)
-  expect_error(quiet_run(plan), "fake/number_n2: task.rds cannot be read")
+  expect_error(quiet_run(study), "fake/number_n2: task.rds cannot be read")
 })
 
 ## The task.rds files as if they were saved with an older rlang, that made other
 ## hashes. Packages count by their version
-saved_with_older_rlang <- function(plan) {
-  folder <- file.path(project_of(plan), "batches")
+saved_with_older_rlang <- function(study) {
+  folder <- file.path(project_of(study), "batches")
   for (file in list.files(
     folder,
     "^task",
@@ -82,9 +72,9 @@ saved_with_older_rlang <- function(plan) {
 }
 
 test_that("a run and reading say once that another version of rlang can be the reason", {
-  plan <- local_study()
-  quiet_run(plan)
-  saved_with_older_rlang(plan)
+  study <- local_study()
+  quiet_run(study)
+  saved_with_older_rlang(study)
   times <- function(text) {
     lengths(regmatches(
       text,
@@ -93,11 +83,45 @@ test_that("a run and reading say once that another version of rlang can be the r
   }
   # in the error and the warning, and not in messages of their own
   said <- expect_no_message(expect_error(
-    run_plans(plan, workers = 0, budget = 1)
+    run_simulations(study, workers = 0, budget = 1)
   ))
   expect_match(conditionMessage(said), "fake/number_n1.*fake/number_n2")
   expect_identical(times(conditionMessage(said)), 1L)
-  warnings <- expect_no_message(capture_warnings(read_results(plan)))
+  warnings <- expect_no_message(capture_warnings(read_results(study)))
   expect_length(warnings, 1)
   expect_identical(times(warnings), 1L)
+})
+
+test_that("a change that is accepted keeps the batches, and does not have to be named again", {
+  study <- local_study()
+  quiet_run(study)
+  before <- saved_batches(study)
+  results <- read_results(study)
+  change_study(study, "sd = n)", "sd = 1 * n)")
+  expect_error(quiet_run(study), "name it in `accept`")
+  expect_error(quiet_run(study, accept = "number"), "fake/number_n1: draw")
+  expect_message(
+    run_simulations(study, accept = "draw", workers = 0, budget = 1),
+    "Accepted.*fake/number_n1: draw.*fake/number_n2: draw"
+  ) |>
+    suppressMessages()
+  expect_identical(saved_batches(study), before)
+  expect_no_message(quiet_run(study))
+  expect_identical(expect_no_warning(read_results(study)), results)
+  # the next change is another one
+  change_study(study, "sd = 1 * n)", "sd = 2 * n)")
+  expect_error(quiet_run(study), "fake/number_n1: draw")
+})
+
+test_that("nothing is accepted when a task has another change too", {
+  study <- local_study()
+  quiet_run(study, extra = "1.0")
+  before <- snapshot(study)
+  change_study(study, "sd = n)", "sd = 1 * n)")
+  expect_error(
+    quiet_run(study, accept = "draw", extra = "2.0"),
+    "fake/number_n1: extra"
+  )
+  expect_identical(snapshot(study), before)
+  expect_error(quiet_run(study, accept = 1), "names of changes")
 })

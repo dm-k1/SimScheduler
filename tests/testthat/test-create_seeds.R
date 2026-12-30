@@ -29,15 +29,16 @@ test_that("a target function and summarise_study() do not depend on RNGkind()", 
   code <- "
     number <- function(n) rnorm(n)
     as_it_is <- function(data) list(measured = data.frame(value = data))
-    drawn <- function(results, target) data.frame(precision = runif(1), target = target, needed = 0)
+    drawn <- function(results) runif(1)
     summarise_study <- function(results) rnorm(1)
   "
   both <- function() {
-    plan <- local_study(
-      "arg_n,target_type,target,first,batch\n1,drawn,2,2,2",
+    study <- local_study(
+      "n = 1",
+      "stop_rule = drawn, target = 2, first_datasets = 2, batch = 2",
       code
     )
-    c(quiet_run(plan)$precision, summarise_plan(plan))
+    c(quiet_run(study)$precision, summarise_results(study))
   }
   usual <- both()
   withr::local_seed(1) # a state to go back to, or the other generator stays

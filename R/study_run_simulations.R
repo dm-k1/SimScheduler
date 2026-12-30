@@ -1,20 +1,19 @@
 #' Run simulation studies until they are precise enough
 #'
-#' Runs the tasks of one or more plans on several workers. A task is a row of a
-#' plan, a batch some of its datasets, and a group the tasks that are measured
-#' together (most often one). With `methods` in the plan, every method is a task
-#' of its own, and those of a row are always measured together. When the last
-#' batch of a group is back, its precision is measured. If that is not enough,
-#' the datasets it still lacks join the queue, where the longest batch goes
-#' first. No group waits for another.
+#' Runs the tasks of one or more studies on several workers. A task is a row of
+#' the design, and a batch some of its datasets. With `methods`, every method is
+#' a task of its own, and those of a row are a group: they are measured together.
+#' When the last batch of a row is back, its precision is measured. If that is
+#' not enough, the datasets it still lacks join the queue, where the longest
+#' batch goes first. No row waits for another.
 #'
-#' When you change a target, the next run measures again from `first` datasets
+#' When you change `target`, the next run measures again from `first_datasets`
 #' on. It uses the saved batches, so nothing runs twice.
 #'
 #' Batches are saved in `batches/` in the project folder, in one file per task
 #' and method. That is at once, or within a minute or so when they are short and
-#' many. So a run that stopped goes on where it was when you call `run_plans()`
-#' again. Two runs cannot work on the same study at the same time: the second
+#' many. So a run that stopped goes on where it was when you call
+#' `run_simulations()` again. Two runs cannot work on the same study at the same time: the second
 #' one stops with an error. `progress/` shows how far each task is, and a study
 #' whose tasks are all done gets its final table in `results/per_dataset/` and
 #' its results tables in `results/tables/`, and the versions of R and the
@@ -29,21 +28,20 @@
 #' * `"smoke"`: do the real functions work too? The same without stand-ins. It
 #'   also says what the first round will cost, and which tasks are slowest.
 #' * `"estimate"`: how long will it take? Runs the first round of every task
-#'   (`first` in the plan, or one batch when the number of datasets is fixed),
+#'   (`first_datasets`, or one batch when the number of datasets is fixed),
 #'   works out what is still needed, and stops. Nothing is lost: the full run
 #'   goes on from there. When the first round is there already nothing runs, so
 #'   you can also ask what is left of a run that stopped. It also says how long
-#'   the longest batches take. Start with a small `batch` in the plan if you do
-#'   not know that yet, and change it before the full run if needed. Then leave
+#'   the longest batches take. Start with a small `batch` if you do not
+#'   know that yet, and change it before the full run if needed. Then leave
 #'   it as it is: datasets come in whole batches, so another `batch` can give a
 #'   few more or less of them.
 #' * `"full"`: until every group is precise enough. At the end it says which
 #'   tasks were slowest.
 #'
 #' `"dry"` and `"smoke"` work in a temporary folder, so nothing in your project
-#' changes. The numbers mean nothing. They check that the plan and its functions
-#' fit together, that no dataset fails, that the precision can be measured, that
-#' `summarise_study()` makes its tables, and that a dataset gives the same
+#' changes. The numbers mean nothing. They check that no dataset fails, that the precision can be measured, that
+#' `summarise` makes its tables, and that a dataset gives the same
 #' results when it is run again. The folder stays until you close R, and they
 #' say how to look at the tables in it. It is an error when a study has a
 #' problem; the other studies are tried first. You get a warning when a results
@@ -57,11 +55,14 @@
 #' alone. What is compared, and what is not, is in the help of
 #' [cached::cached()].
 #'
-#' @param ... The studies: plan files (CSV), or names as in [run_one()]; see
-#'   [plans]. Or one plan as a data frame, with `study`.
-#' @param study For a plan that is a data frame: the study's R file,
-#'   `studies/<study>.R`. The plan is saved as `plan/<study>.csv` next to it,
-#'   over the one that is there, and that file is what runs.
+#' If you are sure that the change cannot affect the results, such as a clearer
+#' message, name it in `accept`, as the error does: `accept = "draw"`. The saved
+#' batches are then kept, and count as made with the code you have now. Use it
+#' for one run, and leave it out after that. Otherwise delete the folder of the
+#' task in `batches/`, and it runs again.
+#'
+#' @param ... The studies: their files `studies/<study>.R`, or names as in
+#'   [run_one()]. How to write one is in [studies].
 #' @param mode What kind of run: `"full"`, `"estimate"`, `"smoke"` or `"dry"`.
 #'   See below.
 #' @param replace For `mode = "dry"`: a named list of stand-ins.
@@ -87,6 +88,7 @@
 #'   study gives them no number itself. Core hours are counted with it. You get
 #'   a warning when all workers together need more cores than there are (on a
 #'   cluster: than the job has).
+#' @param accept Names of changes in the code that do not matter; see below.
 #' @param extra What the results also depend on and the code does not show, such
 #'   as a program's version.
 #' @param max_failed A task with more failed datasets than this is set aside.
@@ -108,18 +110,17 @@
 #' @family running
 #' @export
 #' @examples
-#' plan <- example_study()
-#' progress <- run_plans(plan, workers = 0, budget = 1)
+#' study <- example_study()
+#' progress <- run_simulations(study, workers = 0, budget = 1)
 #' progress[c("task", "status", "asked_for", "precision", "target")]
-#' summarise_plan(plan)
+#' summarise_results(study)
 #'
 #' # before a long run: with a stand-in for a slow function, here t.test()
-#' run_plans(plan, mode = "dry", replace = list(
+#' run_simulations(study, mode = "dry", replace = list(
 #'   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 #' ))
-run_plans <- function(
+run_simulations <- function(
   ...,
-  study = NULL,
   mode = "full",
   replace = list(),
   datasets = 4,
@@ -127,6 +128,7 @@ run_plans <- function(
   workers,
   budget,
   cores_per_worker = 1,
+  accept = NULL,
   extra = NULL,
   max_failed = 5,
   max_lost = 3,
@@ -135,8 +137,7 @@ run_plans <- function(
   log_folder = NULL
 ) {
   progress <- schedule(list(
-    plans = list(...),
-    study = study,
+    studies = list(...),
     mode = mode,
     replace = replace,
     datasets = datasets,
@@ -145,6 +146,7 @@ run_plans <- function(
     workers = if (!missing(workers)) workers,
     budget = if (!missing(budget)) budget,
     cores_per_worker = cores_per_worker,
+    accept = accept,
     extra = extra,
     max_failed = max_failed,
     max_lost = max_lost,

@@ -1,13 +1,13 @@
-versions_file <- function(plan) {
-  file.path(project_of(plan), "results", "versions", "fake.txt")
+versions_file <- function(study) {
+  file.path(project_of(study), "results", "versions", "fake.txt")
 }
 
 test_that("a study that is done says with which versions it started, and that stays the same", {
-  plan <- local_study()
-  quiet_run(plan, mode = "estimate")
-  expect_false(file.exists(versions_file(plan)))
-  quiet_run(plan)
-  lines <- readLines(versions_file(plan))
+  study <- local_study()
+  quiet_run(study, mode = "estimate")
+  expect_false(file.exists(versions_file(study)))
+  quiet_run(study)
+  lines <- readLines(versions_file(study))
   # "R version 4.6.2 (2026-10-29)", or "R Under development (unstable)
   # (2026-12-26 r91163)"
   expect_true(
@@ -15,16 +15,16 @@ test_that("a study that is done says with which versions it started, and that st
   )
   expect_match(lines, paste("^dplyr +", packageVersion("dplyr")), all = FALSE)
   expect_no_match(lines, "Not the same")
-  quiet_run(plan)
-  expect_identical(readLines(versions_file(plan)), lines)
+  quiet_run(study)
+  expect_identical(readLines(versions_file(study)), lines)
 })
 
 test_that("tasks that started with other versions are named", {
-  plan <- local_study()
-  quiet_run(plan)
+  study <- local_study()
+  quiet_run(study)
   # as if the second row was added earlier, with an older dplyr
   file <- file.path(
-    project_of(plan),
+    project_of(study),
     "batches",
     "fake",
     "number_n2",
@@ -41,8 +41,8 @@ test_that("tasks that started with other versions are named", {
   # it has one when dplyr is not from CRAN
   saved$session[[part]]$dplyr$RemoteSha <- NULL
   saveRDS(saved, file)
-  quiet_run(plan)
-  lines <- readLines(versions_file(plan))
+  quiet_run(study)
+  lines <- readLines(versions_file(study))
   expect_match(lines, "between 2020-01-02 03:04 and ", all = FALSE)
   apart <- lines[seq(
     which(lines == "Not the same for all tasks:"),
@@ -57,9 +57,9 @@ test_that("tasks that started with other versions are named", {
 
 test_that("versions that cannot be saved are only a warning", {
   local_mocked_bindings(save_versions = function(...) stop("no space left"))
-  plan <- local_study()
+  study <- local_study()
   expect_warning(
-    progress <- quiet_run(plan),
+    progress <- quiet_run(study),
     "its versions are not saved. no space left"
   )
   expect_identical(progress$status, c("done", "done"))
@@ -132,10 +132,10 @@ test_that("a package that the study uses with :: is there, also when it is not l
     fake_code,
     fixed = TRUE
   )
-  plan <- local_study(code = code)
-  quiet_run(plan)
+  study <- local_study(code = code)
+  quiet_run(study)
   expect_match(
-    readLines(versions_file(plan)),
+    readLines(versions_file(study)),
     paste("^MASS +", packageVersion("MASS")),
     all = FALSE
   )

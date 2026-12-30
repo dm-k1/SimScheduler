@@ -1,5 +1,7 @@
 ## How often does the 95% t interval of a mean contain the true mean?
 
+library(SimScheduler)
+
 ## One dataset. Both shapes have mean 1
 sample_of <- function(shape, n) {
   switch(shape, normal = rnorm(n, mean = 1), skewed = rexp(n))
@@ -15,7 +17,7 @@ t_interval <- function(data) {
 }
 
 ## The results table
-summarise_study <- function(results) {
+coverage_table <- function(results) {
   tasks <- unname(split(results, results$task))
   do.call(
     rbind,
@@ -25,8 +27,19 @@ summarise_study <- function(results) {
         n = one$n[1],
         datasets = nrow(one),
         coverage = mean(one$covered),
-        mcse = SimScheduler::mcse_proportion(one$covered)
+        mcse = mcse_proportion(one$covered)
       )
     })
   )
 }
+
+simulation(
+  design = create_design(shape = c("normal", "skewed"), n = c(10, 50)),
+  generate = sample_of,
+  analyse = t_interval,
+  stop_rule = mcse_of_means,
+  target = 0.015,
+  first_datasets = 100,
+  batch = 50,
+  summarise = coverage_table
+)

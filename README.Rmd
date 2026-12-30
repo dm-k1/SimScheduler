@@ -24,8 +24,8 @@ knitr::opts_chunk$set(
 **Keeps all your cores busy until every result is precise enough.**
 
 SimScheduler runs simulation studies until each part is precise enough. You write
-a table with what to run and how precise you want it, and two plain R functions:
-one makes a dataset, the other analyses it. SimScheduler does the rest: the
+one R file: what to vary, a function that makes a dataset, a function that
+analyses it, and how precise you want it. SimScheduler does the rest: the
 workers, the seeds, saving, and working out how many datasets it takes.
 
 It is made for studies where one dataset takes seconds or minutes, such as
@@ -39,7 +39,7 @@ datasets than you need is then expensive, and so is losing them.
   first batch to the last.
 - **Every row has its own target.** A task gets more datasets until its
   measured precision, such as a Monte Carlo standard error, is good enough.
-  Any function can measure it, and tasks can be measured together.
+  Any function can measure it.
 - **Methods run next to each other.** Methods you compare get the same
   datasets, each on its own worker, and one can be added later.
 - **You can stop it at any time.** Every batch is saved, and the next run goes
@@ -69,65 +69,40 @@ How often does the 95% t interval of a mean contain the true mean, with normal
 and with skewed data? `example_study()` makes this study in a folder of its
 own.
 
-```{r plan}
+```{r study}
 library(SimScheduler)
-plan <- example_study()
+study <- example_study()
 ```
 
-A study is two files. The plan, `plan/t_interval.csv`, has one row per kind of
-dataset. Its columns say who uses them: `arg_` goes to your functions, and the
-others say when there is enough.
+A study is one file, here `studies/t_interval.R`. It has your functions, and ends with
+`simulation()`: what to vary, which functions to use, and when to stop. Of what the
+analysis returns, `measured` must become precise enough, and `other` is only saved:
 
 ```{r, echo = FALSE, comment = ""}
-cat(readLines(plan), sep = "\n")
+cat(readLines(study), sep = "\n")
 ```
 
-The functions it names are in `studies/t_interval.R`. `measured` is what must
-become precise enough, and `other` is only saved:
-
-```{r, echo = FALSE, comment = ""}
-cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")), sep = "\n")
-```
-
-To compare methods, make a list with a function for each, and name it in the plan's
-column `methods`. Every method then gets the same data, on its own worker, and you can
-add one later without running the others again. See `?plans`.
-
-You can write the plan by hand, or make it in R:
-
-```{r create}
-create_plan(
-  generate = "sample_of",
-  analyse = "t_interval",
-  arg_shape = c("normal", "skewed"),
-  arg_n = c(10, 50),
-  target_type = "mcse",
-  target = 0.015,
-  first = 100,
-  batch = 50
-)
-```
-
-`write_plan()` saves it as the CSV, and `run_plans()` also takes the data frame
-itself, with the study's R file.
+For a fixed number of datasets, give `datasets_needed = 500` and no `stop_rule`. To compare methods, give
+`simulation()` a list with a function for each: `methods = list(...)`. Every method then gets
+the same data, on its own worker, and you can add one later without running the others again.
 
 Run it, and look at how many datasets each task needed:
 
 ```{r run}
-progress <- run_plans(plan, workers = 2, budget = 1)
+progress <- run_simulations(study, workers = 2, budget = 1)
 progress[c("task", "status", "asked_for", "precision", "target")]
-summarise_plan(plan)
+summarise_results(study)
 ```
 
 When a study is done, `results/` in the project folder has everything: all results in
-`per_dataset/` and the tables of `summarise_study()` in `tables/`, as CSV files, and the versions
+`per_dataset/` and the tables of `summarise` in `tables/`, as CSV files, and the versions
 of R and the packages in `versions/`.
 
 Coverage near 95% is known sooner than lower coverage, so those tasks stop
 earlier. One dataset again, with its results:
 
 ```{r one}
-run_one(plan, "sample_of_skewed_n10", 7)
+run_one(study, "sample_of_skewed_n10", 7)
 ```
 
 Before a long run, `mode` tries things out, from quick to slow:
@@ -139,26 +114,26 @@ Before a long run, `mode` tries things out, from quick to slow:
   is still needed, and how long the longest batches take. The full run goes on from there.
 
 ```{r dry, message = FALSE}
-run_plans(plan, mode = "dry", replace = list(
+run_simulations(study, mode = "dry", replace = list(
   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 ))
 ```
 
 ```{r estimate, eval = FALSE}
-run_plans(plan, mode = "estimate", workers = 2, budget = 1)
+run_simulations(study, mode = "estimate", workers = 2, budget = 1)
 ```
 
-`?plans` explains the columns of a plan, what the functions return, and how the
-number of datasets is worked out.
+`?studies` explains the design, what the functions get and return, and how the number of
+datasets is worked out.
 
 ## What it does not do
 
 - It does not make data or compute bias and coverage for you: that is your own
   R code. It only calculates the MCSE of means and proportions; for anything
-  else you name a function of your own in `target_type`.
+  else you give a `stop_rule` of your own.
 - It runs on one machine. For a cluster, start it in a job on one node.
 - Stopping on a measured precision has a small price: results that look precise
-  by chance stop earlier. Start with enough datasets (`first`).
+  by chance stop earlier. Start with enough datasets (`first_datasets`).
 
 ## Related work
 

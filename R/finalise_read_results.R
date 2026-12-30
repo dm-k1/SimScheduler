@@ -58,18 +58,11 @@ results_in_run <- function(run, opened) {
   results_of(run$tasks[names(opened$tasks)])
 }
 
-results_folder <- function(opened) dirname(dirname(opened$results_file))
-
 has_result_files <- function(opened) file.exists(opened$results_file)
 
-## Which tasks were measured together says nothing about a result, so it stays
-## out of it
 write_results <- function(opened, results) {
   first <- c("task", "dataset", names(for_results(opened$tasks[[1]]$row)))
-  results <- results[setdiff(
-    union(intersect(first, names(results)), names(results)),
-    "measured_together"
-  )]
+  results <- results[union(intersect(first, names(results)), names(results))]
   results <- cbind(
     master_seed = rep(opened$seed, nrow(results)),
     results[!vapply(results, is.list, NA)]

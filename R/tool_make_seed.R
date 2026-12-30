@@ -2,7 +2,7 @@
 ##  Making a seed from names, and running code from a seed
 ##
 ##  All seeds of a study, and the function that makes them:
-##  The master seed of run_plans()
+##  The master seed of run_simulations()
 ##    |- a seed per dataset           from the names of the study and the task,
 ##    |    |                          and its number: dataset_seeds() in
 ##    |    |                          create_seeds.R
@@ -10,9 +10,9 @@
 ##    |                               the method: analysis_seeds() in
 ##    |                               create_seeds.R
 ##    |- a seed per group             for a study's own function in
-##    |                               `target_type`: group_seed() in
+##    |                               `stop_rule`: group_seed() in
 ##    |                               track_measure_target.R
-##    `- a seed for summarise_study() summary_seed() in finalise_save_tables.R
+##    `- a seed for `summarise`       summary_seed() in finalise_save_tables.R
 ##
 ##  A seed is made from names only: not from the batch, the worker or the order.
 ##  So the same dataset always gives the same numbers, and every method gets the

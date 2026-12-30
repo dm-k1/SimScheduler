@@ -6,7 +6,7 @@
 \alias{SimScheduler-package}
 \title{SimScheduler: Run Simulation Studies Until They Are Precise Enough}
 \description{
-Runs the simulation studies you describe in a table (what to run, and how precise is enough) and an R file (how to make and analyse one dataset). Each task gets more datasets until its measured precision, such as a Monte Carlo standard error, reaches its own target. Batches run on parallel workers and are saved, so a run can be interrupted and goes on where it was. A run stops when the code has changed since the saved results were made, and any single dataset can be made again.
+Runs simulation studies that you describe in one R file: what to vary, how to make and analyse one dataset, and how precise is enough. Each task gets more datasets until its measured precision, such as a Monte Carlo standard error, reaches its own target. Batches run on parallel workers and are saved, so a run can be interrupted and goes on where it was. A run stops when the code has changed since the saved results were made, and any single dataset can be made again.
 }
 \seealso{
 Useful links:

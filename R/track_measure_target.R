@@ -4,11 +4,11 @@
 ## =====================================================================
 
 ## How precise a group is now: list(precision, target, needed). Only from what
-## the study put in `measured`, and what the plan says of a task: its name,
+## the study put in `measured`, and what the design says of a task: its name,
 ## method and arguments
 measure <- function(run, tasks) {
   chosen <- tasks[[1]]$target
-  name <- tasks[[1]]$row$target_type
+  name <- tasks[[1]]$row$stop_rule
   target <- as.numeric(tasks[[1]]$row$target)
   batches <- lapply(tasks, function(task) read_batches(task$folder))
   results <- dplyr::bind_rows(Map(
@@ -30,16 +30,22 @@ measure <- function(run, tasks) {
     names(results),
     c("task", "method", "dataset", arguments, measured)
   )
-  if (!chosen$own) {
-    return(least_precise(chosen$measure(results[gets], target, measured), name))
+  rule <- chosen$measure
+  seed <- group_seed(run$seed, tasks[[1]]$study, tasks[[1]]$group)
+  now <- if (chosen$own) {
+    with_only_measured(rule, setdiff(names(results), gets), {
+      given <- list(only_measured(results[gets]))
+      if ("target" %in% names(formals(args(rule)))) {
+        given$target <- target
+      }
+      from_seed(seed, do.call(rule, given))
+    })
+  } else {
+    rule(results[gets], measured)
   }
-  with_only_measured(chosen$measure, setdiff(names(results), gets), {
-    seed <- group_seed(run$seed, tasks[[1]]$study, tasks[[1]]$group)
-    least_precise(
-      from_seed(seed, chosen$measure(only_measured(results[gets]), target)),
-      name
-    )
-  })
+  now <- as_precision(now, target, name)
+  datasets <- length(unique(results$dataset))
+  least_precise(now, from_seed(seed, needed_for(now, datasets, chosen$needed)))
 }
 
 ## So a target function that draws random numbers (a bootstrap) gives the same
@@ -134,7 +140,7 @@ only_these_columns <- function(columns) {
   columns <- paste0("`", columns, "`", collapse = ", ")
   paste0(
     "A target function gets only the columns of `measured`, `task`, `method`, `dataset` and the ",
-    "plan's arguments, so not ",
+    "arguments, so not ",
     columns,
     ". If the precision needs it, change the study: put it in `measured`"
   )
@@ -168,29 +174,59 @@ names_used <- function(fn) {
 
 ## ---- What it needs ----------------------------------------------------------
 
-## The function in `target_type` gives a row per quantity with its precision
-## (such as an MCSE), its target and the datasets it needs. Of these the one
-## that is furthest from its target, with the largest number that is needed by
-## one that is not there.
-least_precise <- function(now, name) {
-  numbers <- c("precision", "target", "needed")
-  usable <- is.data.frame(now) &&
-    nrow(now) > 0 &&
-    all(numbers %in% names(now)) &&
-    all(vapply(
-      now[numbers],
-      function(x) is.numeric(x) && all(is.finite(x)),
-      NA
-    )) &&
-    all(now$target > 0)
-  if (!usable) {
-    cli::cli_abort("{name}() gave no usable precision, target and needed")
+## What a stopping rule gave, as a data frame with a row per quantity: its
+## precision (such as an MCSE) and its target
+as_precision <- function(now, target, name) {
+  if (is.data.frame(now)) {
+    if ("needed" %in% names(now)) {
+      cli::cli_abort(
+        "{name}() gives a column `needed`, which is not used. Leave it out, or calculate it in `datasets_needed` of simulation()"
+      )
+    }
+    now <- list(precision = now[["precision"]], target = now[["target"]])
+  } else {
+    now <- list(precision = now)
   }
+  now$target <- now$target %||% target
+  usable <- function(x) {
+    is.numeric(x) && length(x) > 0 && all(is.finite(x))
+  }
+  if (!usable(now$precision) || !usable(now$target) || any(now$target <= 0)) {
+    cli::cli_abort("{name}() gave no usable precision")
+  }
+  data.frame(
+    precision = as.vector(now$precision),
+    target = as.vector(now$target)
+  )
+}
+
+## How many datasets each quantity needs in all. `needed`: the function in
+## `datasets_needed`. One by one, so it need not work for several at once
+needed_for <- function(now, datasets, needed) {
+  each <- Map(
+    function(precision, target) needed(precision, target, datasets),
+    now$precision,
+    now$target
+  )
+  usable <- vapply(
+    each,
+    function(x) is.numeric(x) && length(x) == 1 && is.finite(x),
+    NA
+  )
+  if (!all(usable)) {
+    cli::cli_abort("datasets_needed() gave no usable number of datasets")
+  }
+  as.numeric(unlist(each))
+}
+
+## The quantity that is furthest from its target, with the largest number of
+## datasets that is needed by one that is not there
+least_precise <- function(now, needed) {
   short <- now$precision > now$target
   worst <- which.max(now$precision / now$target)
   list(
     precision = now$precision[worst],
     target = now$target[worst],
-    needed = if (any(short)) max(now$needed[short]) else 0
+    needed = if (any(short)) max(needed[short]) else 0
   )
 }

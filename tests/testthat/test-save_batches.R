@@ -55,7 +55,8 @@ test_that("a dataset that failed is saved at once: its task may have to stop", {
 
   progress <- quiet_run(
     local_study(
-      "arg_n,target_type,target,batch\n1,count,30,1",
+      "n = 1",
+      "datasets_needed = 30",
       failing("dataset > 2")
     ),
     max_failed = 3
@@ -84,11 +85,12 @@ test_that("only what is in the file counts, for every task, and so is measured",
   })
   # results of the second task wait while the slow last batch of the first one
   # runs
-  plan <- "arg_n,target_type,first,batch,target\n1,mcse,5,1,100\n2,mcse,60,1,100"
-  quiet_run(
-    local_study(plan, with_number("if (n == 1) Sys.sleep(0.15)")),
-    workers = 2
+  study <- local_study(
+    "n = c(1, 2)",
+    "stop_rule = mcse, target = 100, first_datasets = c(5, 60), batch = 1",
+    with_number("if (n == 1) Sys.sleep(0.15)")
   )
+  quiet_run(study, workers = 2)
   quiet_run(local_compare(), workers = 2)
   expect_gt(measured, 3)
   expect_identical(wrong, character())
@@ -96,7 +98,7 @@ test_that("only what is in the file counts, for every task, and so is measured",
 
 test_that("what is back is saved when a run stops with an error", {
   # only the first batch is saved at once: more of the round is on its way
-  plan <- local_study("arg_n,target_type,target,batch\n1,count,10,1")
+  study <- local_study("n = 1", "datasets_needed = 10")
   calls <- 0
   original <- create_batches
   local_mocked_bindings(create_batches = function(run, needed) {
@@ -106,19 +108,23 @@ test_that("what is back is saved when a run stops with an error", {
     }
     original(run, needed)
   })
-  expect_error(quiet_run(plan), "stopped here")
-  expect_length(saved_files(plan), 3)
+  expect_error(quiet_run(study), "stopped here")
+  expect_length(saved_files(study), 3)
 })
 
 test_that("a run stops as soon as another one has taken over, and saves nothing more", {
-  plan <- local_study("arg_n,target_type,target,batch\n1,count,4,1")
-  file <- gsub("\\", "/", lock_file(plan), fixed = TRUE)
+  study <- local_study("n = 1", "datasets_needed = 4")
+  file <- gsub("\\", "/", lock_file(study), fixed = TRUE)
   take_over <- sprintf(
     "if (dataset == 2) writeLines('of another run', '%s')",
     file
   )
-  write_code(project_of(plan), with_number(take_over))
-  expect_error(quiet_run(plan), "another one has taken over")
-  expect_length(saved_files(plan), 1)
+  change_study(
+    study,
+    "number <- function(n) {",
+    paste("number <- function(n, dataset) {", take_over)
+  )
+  expect_error(quiet_run(study), "another one has taken over")
+  expect_length(saved_files(study), 1)
   expect_identical(readLines(file), "of another run")
 })

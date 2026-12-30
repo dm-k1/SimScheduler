@@ -1,56 +1,60 @@
 test_that("a task runs until its MCSE is at most the target, and not further", {
-  plan <- local_study()
-  progress <- quiet_run(plan)
+  study <- local_study()
+  progress <- quiet_run(study)
   expect_identical(progress$status, c("done", "done"))
   expect_true(all(progress$precision <= progress$target))
   expect_true(all(progress$asked_for > 10))
-  results <- read_results(plan)
+  results <- read_results(study)
   expect_equal(as.vector(table(results$n)), progress$asked_for)
   # it was still short with the datasets it had first
   first <- results$value[results$n == 1 & results$dataset <= 10]
   expect_gt(sd(first) / sqrt(10), 0.2)
-  expect_equal(nrow(summarise_plan(plan)), 2)
-  written <- read.csv(file.path(project_of(plan), "progress", "fake.csv"))
+  expect_equal(nrow(summarise_results(study)), 2)
+  written <- read.csv(file.path(project_of(study), "progress", "fake.csv"))
   expect_equal(written$asked_for, progress$asked_for)
   # and once more: nothing is left to do
-  before <- snapshot(plan)
-  quiet_run(plan)
-  expect_identical(snapshot(plan), before)
+  before <- snapshot(study)
+  quiet_run(study)
+  expect_identical(snapshot(study), before)
 })
 
 test_that("a count gets exactly its datasets and is not measured", {
   local_mocked_bindings(measure = function(...) stop("a count is measured"))
-  plan <- local_study("arg_n,target_type,target,batch\n1,count,7,3")
-  progress <- quiet_run(plan)
+  study <- local_study("n = 1", "datasets_needed = 7, batch = 3")
+  progress <- quiet_run(study)
   expect_identical(progress$status, "done")
   expect_equal(progress$asked_for, 7)
-  expect_length(saved_files(plan), 3)
+  expect_length(saved_files(study), 3)
 })
 
 test_that("rows have the arguments and labels, which are not saved with the batches", {
-  plan <- local_study(
-    "arg_n,label_size,target_type,first,batch,target\n1,big,mcse,4,2,100"
+  study <- local_study(
+    "n = 1, label_size = 'big'",
+    "stop_rule = mcse, target = 100, first_datasets = 4, batch = 2"
   )
-  quiet_run(plan)
-  expect_identical(read_results(plan)$size, rep("big", 4))
-  expect_named(read_batch(plan, "number_n1", 1)$results, c("value", "dataset"))
+  quiet_run(study)
+  expect_identical(read_results(study)$size, rep("big", 4))
+  expect_named(read_batch(study, "number_n1", 1)$results, c("value", "dataset"))
 })
 
 test_that("a target function decides how many more, and at least one batch is added", {
   withr::local_options(asked = NULL)
   own_target <- function(needed) {
-    code <- paste0(
+    code <- paste(
       fake_code,
       "
-      own <- function(results, target) {
+      own <- function(results) {
         options(asked = c(getOption('asked'), nrow(results)))
-        data.frame(precision = 1 / nrow(results), target, needed = ",
-      needed,
-      ")
+        1 / nrow(results)
       }"
     )
     quiet_run(local_study(
-      "arg_n,target_type,target,first,batch\n1,own,0.041,10,5",
+      "n = 1",
+      paste0(
+        "stop_rule = own, target = 0.041, first_datasets = 10, batch = 5, ",
+        "datasets_needed = function(now, target, datasets) ",
+        needed
+      ),
       code
     ))
   }
@@ -62,9 +66,10 @@ test_that("a target function decides how many more, and at least one batch is ad
 })
 
 test_that("the results do not depend on the batch size or on the other rows", {
-  one <- local_study("arg_n,target_type,target,batch\n1,count,7,7")
+  one <- local_study("n = 1", "datasets_needed = 7, batch = 7")
   other <- local_study(
-    "arg_n,target_type,target,batch\n5,count,2,1\n1,count,7,2"
+    "n = c(5, 1)",
+    "datasets_needed = c(2, 7), batch = c(1, 2)"
   )
   quiet_run(one)
   quiet_run(other)
@@ -74,11 +79,9 @@ test_that("the results do not depend on the batch size or on the other rows", {
 
 test_that("the order in which batches come back, lost batches and stops change nothing", {
   code <- failing("dataset %in% c(2, 11)")
-  results <- paste0(
-    "arg_n,target_type,first,batch,target,measured_together\n",
-    "1,mcse,10,5,0.25,a\n2,mcse,6,4,0.25,a"
-  )
-  whole <- local_study(results, code)
+  design <- "n = c(1, 2)"
+  stopping <- "stop_rule = mcse, target = 0.25, first_datasets = c(10, 6), batch = c(5, 4)"
+  whole <- local_study(design, stopping, code)
   quiet_run(whole)
 
   # three batches at the same time, back in any order; some are lost, some runs
@@ -111,30 +114,27 @@ test_that("the order in which batches come back, lost batches and stops change n
   halts <- 0
   for (trial in 1:8) {
     withr::local_seed(trial)
-    plan <- local_study(results, code)
+    study <- local_study(design, stopping, code)
     for (attempt in 1:100) {
-      progress <- try(quiet_run(plan, max_lost = 100), silent = TRUE)
+      progress <- try(quiet_run(study, max_lost = 100), silent = TRUE)
       if (!inherits(progress, "try-error")) {
         break
       }
       halts <- halts + 1
     }
     expect_identical(progress$status, c("done", "done"))
-    expect_identical(read_results(plan), read_results(whole))
+    expect_identical(read_results(study), read_results(whole))
   }
   expect_gt(halts, 8)
 })
 
 test_that("a group whose last batches come back during a budget stop is still measured", {
-  plan <- local_study("arg_n,target_type,first,batch,target\n1,mcse,4,4,100")
-  slow <- sub(
-    "rnorm(1, sd = n)",
-    "{ Sys.sleep(0.02); rnorm(1, sd = n) }",
-    fake_code,
-    fixed = TRUE
+  study <- local_study(
+    "n = 1",
+    "stop_rule = mcse, target = 100, first_datasets = 4, batch = 4",
+    with_number("Sys.sleep(0.02)")
   )
-  write_code(project_of(plan), slow)
-  expect_identical(quiet_run(plan, budget = 0.01 / 3600)$status, "done")
+  expect_identical(quiet_run(study, budget = 0.01 / 3600)$status, "done")
 })
 
 test_that("over its budget the run stops, keeps its batches, and goes on with a larger one", {
@@ -144,20 +144,20 @@ test_that("over its budget the run stops, keeps its batches, and goes on with a 
     fake_code,
     fixed = TRUE
   )
-  plan <- local_study(code = code)
-  progress <- quiet_run(plan, budget = 0.1 / 3600)
+  study <- local_study(code = code)
+  progress <- quiet_run(study, budget = 0.1 / 3600)
   expect_identical(progress$status, c("stopped", "stopped"))
-  expect_gt(length(saved_files(plan)), 0)
-  before <- saved_files(plan)
-  quiet_run(plan, budget = 0)
-  expect_identical(saved_files(plan), before)
-  expect_identical(quiet_run(plan)$status, c("done", "done"))
+  expect_gt(length(saved_files(study)), 0)
+  before <- saved_files(study)
+  quiet_run(study, budget = 0)
+  expect_identical(saved_files(study), before)
+  expect_identical(quiet_run(study)$status, c("done", "done"))
   whole <- local_study()
   quiet_run(whole)
-  expect_identical(read_results(plan), read_results(whole))
+  expect_identical(read_results(study), read_results(whole))
 })
 
-test_that("two plans share a run, and must have different names", {
+test_that("two studies share a run, and must have different names", {
   plans <- c(local_study(name = "a"), local_study(name = "b"))
   progress <- quiet_run(plans)
   expect_identical(progress$study, c("a", "a", "b", "b"))
@@ -173,11 +173,11 @@ test_that("another master seed gives other numbers, in the study's own seeds too
     fixed = TRUE
   )
   values <- function(seed) {
-    plan <- local_study(code = code)
-    quiet_run(plan, seed = seed)
-    expect_identical(read_batch(plan, "number_n1", 1)$master_seed, seed)
-    rerun <- rerun_batch(plan, "number_n1", 1)$results
-    expect_identical(rerun, read_batch(plan, "number_n1", 1)$results)
+    study <- local_study(code = code)
+    quiet_run(study, seed = seed)
+    expect_identical(read_batch(study, "number_n1", 1)$master_seed, seed)
+    rerun <- rerun_batch(study, "number_n1", 1)$results
+    expect_identical(rerun, read_batch(study, "number_n1", 1)$results)
     rerun$value
   }
   expect_identical(values(7), values(7))
@@ -189,32 +189,39 @@ test_that("another master seed gives other numbers, in the study's own seeds too
 
 test_that("after a change of target, only what the new one needs is run", {
   with_target <- function(target) {
-    paste0("arg_n,target_type,first,batch,target\n1,mcse,10,5,", target)
+    local_study(
+      "n = 1",
+      paste0(
+        "stop_rule = mcse, first_datasets = 10, batch = 5, target = ",
+        target
+      ),
+      env = parent.frame()
+    )
   }
-  loose <- local_study(with_target(0.3))
+  loose <- with_target(0.3)
   quiet_run(loose)
-  strict <- local_study(with_target(0.1))
+  strict <- with_target(0.1)
   quiet_run(strict)
 
-  plan <- local_study(with_target(0.1))
-  asked <- quiet_run(plan, mode = "estimate")$asked_for
-  write_fake_plan(project_of(plan), with_target(0.3))
+  study <- with_target(0.1)
+  asked <- quiet_run(study, mode = "estimate")$asked_for
+  change_study(study, "target = 0.1", "target = 0.3")
   # not more than there is
-  expect_equal(suppressWarnings(nrow(read_results(plan))), 10)
-  expect_lt(quiet_run(plan)$asked_for, asked)
-  expect_identical(read_results(plan), read_results(loose))
+  expect_equal(suppressWarnings(nrow(read_results(study))), 10)
+  expect_lt(quiet_run(study)$asked_for, asked)
+  expect_identical(read_results(study), read_results(loose))
 
-  write_fake_plan(project_of(plan), with_target(0.1))
-  expect_warning(some <- read_results(plan), "not have all its datasets")
+  change_study(study, "target = 0.3", "target = 0.1")
+  expect_warning(some <- read_results(study), "not have all its datasets")
   expect_identical(nrow(some), nrow(read_results(loose)))
-  quiet_run(plan)
-  expect_identical(read_results(plan), read_results(strict))
+  quiet_run(study)
+  expect_identical(read_results(study), read_results(strict))
 })
 
 test_that("a run stops when what it expects is over the budget, not only what it spent", {
   code <- with_number("Sys.sleep(0.02)")
-  plan <- local_study("arg_n,target_type,target,batch\n1,count,500,1", code)
-  progress <- quiet_run(plan, budget = 2 / 3600) # it needs 10 seconds
+  study <- local_study("n = 1", "datasets_needed = 500", code)
+  progress <- quiet_run(study, budget = 2 / 3600) # it needs 10 seconds
   expect_identical(progress$status, "stopped")
   expect_lt(progress$core_hours, 1 / 3600)
 })

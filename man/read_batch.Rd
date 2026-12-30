@@ -11,13 +11,13 @@ rerun_batch(study, task, number, method = NULL)
 }
 \arguments{
 \item{study}{The study's name, when the working folder is its project or the
-folder around it, or else its plan file.}
+folder around it, or else its file.}
 
 \item{task}{The task, as in the column \code{task} of the results.}
 
 \item{number}{The number of the batch.}
 
-\item{method}{For a plan with \code{methods}: which of them.}
+\item{method}{For a study with \code{methods}: which of them.}
 }
 \value{
 A list with \code{results}, \code{measured} (which of its columns were in
@@ -31,10 +31,10 @@ seeds were made from it.
 datasets again with the present code, to compare. It saves nothing.
 }
 \examples{
-plan <- example_study()
-run_plans(plan, workers = 0, budget = 1)
-batch <- read_batch(plan, "sample_of_skewed_n10", 1)
-identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10",
+study <- example_study()
+run_simulations(study, workers = 0, budget = 1)
+batch <- read_batch(study, "sample_of_skewed_n10", 1)
+identical(batch$results, rerun_batch(study, "sample_of_skewed_n10",
 1)$results)
 }
 \seealso{

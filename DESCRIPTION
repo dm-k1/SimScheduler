@@ -4,9 +4,9 @@ Version: 0.1.0.9000
 Date: 2026-12-26
 Authors@R: 
     person("D.M.", "Kloppenburg", , "dm.kloppenburg@outlook.com", role = c("aut", "cre"))
-Description: Runs the simulation studies you describe in a table (what to
-    run, and how precise is enough) and an R file (how to make and analyse
-    one dataset). Each task gets more datasets until its measured precision,
+Description: Runs simulation studies that you describe in one R file: what to
+    vary, how to make and analyse one dataset, and how precise is enough.
+    Each task gets more datasets until its measured precision,
     such as a Monte Carlo standard error, reaches its own target. Batches run
     on parallel workers and are saved, so a run can be interrupted and goes
     on where it was. A run stops when the code has changed since the saved

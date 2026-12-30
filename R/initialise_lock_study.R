@@ -4,9 +4,12 @@
 ##  tool_lock_file.R
 ## =====================================================================
 
-lock_file <- function(plan_file) {
-  name <- sub("[.]csv$", "", basename(plan_file))
-  file.path(dirname(dirname(plan_file)), "batches", paste0(name, ".running"))
+lock_file <- function(study_file) {
+  file.path(
+    project_of(study_file),
+    "batches",
+    paste0(study_name(study_file), ".running")
+  )
 }
 
 lock_study <- function(file) {
@@ -16,7 +19,7 @@ lock_study <- function(file) {
 unlock_studies <- function(locks) {
   for (file in names(locks)) {
     release_lock(file, locks[[file]])
-    # a plan with a mistake leaves nothing behind
+    # a study with a mistake leaves nothing behind
     if (length(list.files(dirname(file), all.files = TRUE, no.. = TRUE)) == 0) {
       unlink(dirname(file), recursive = TRUE)
     }

@@ -37,7 +37,7 @@ start_workers <- function(
 
   controller <- crew::crew_controller_local(
     workers = workers,
-    crashes_max = 1000, # run_plans() itself counts how often a batch is lost
+    crashes_max = 1000, # run_simulations() itself counts how often a batch is lost
     options_local = crew::crew_options_local(log_directory = log_folder)
   )
   controller$start()

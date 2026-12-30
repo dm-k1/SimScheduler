@@ -11,7 +11,7 @@
 track_tasks <- function(run, saved = NULL, gave_up = NULL) {
   if (is.null(saved)) {
     list_tasks(run)
-    check_code(run, run$settings$extra)
+    check_code(run, run$settings$extra, run$settings$accept)
     changed <- names(run$groups)
   } else {
     for (id in names(saved)) {

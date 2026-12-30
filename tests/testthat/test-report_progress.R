@@ -93,7 +93,7 @@ test_that("the report does not promise less than it can take", {
 
 test_that("an estimate says per study what is left", {
   plans <- c(local_study(name = "a"), local_study(name = "b"))
-  said <- capture_messages(run_plans(
+  said <- capture_messages(run_simulations(
     plans,
     mode = "estimate",
     workers = 0,
@@ -110,9 +110,9 @@ test_that("an estimate says per study what is left", {
 
 test_that("a smoke test and a full run say which tasks are slowest, a dry run does not", {
   local_mocked_bindings(slowest_tasks = function(run) "fake: slow")
-  plan <- local_study()
+  study <- local_study()
   said <- function(...) {
-    paste(capture_messages(run_plans(plan, ...)), collapse = "")
+    paste(capture_messages(run_simulations(study, ...)), collapse = "")
   }
   slowest <- "The slowest tasks:\n  fake: slow"
   expect_match(said(mode = "smoke"), slowest)
@@ -122,12 +122,13 @@ test_that("a smoke test and a full run say which tasks are slowest, a dry run do
 })
 
 test_that("the progress table has the median time of a dataset", {
-  plan <- local_study(
-    "arg_n,target_type,target,batch\n1,count,3,3",
+  study <- local_study(
+    "n = 1",
+    "datasets_needed = 3, batch = 3",
     with_number("Sys.sleep(if (dataset == 1) 0.3 else 0.03)")
   )
-  progress <- quiet_run(plan)
-  seconds <- saved_batches(plan)[[1]]$datasets$seconds
+  progress <- quiet_run(study)
+  seconds <- saved_batches(study)[[1]]$datasets$seconds
   expect_gt(seconds[1], 0.2)
   expect_equal(progress$seconds_per_dataset, median(seconds))
 })
@@ -159,27 +160,27 @@ test_that("the report counts groups and datasets, so it moves while a group is b
 
 test_that("messages and warnings show names as they are, also with braces", {
   code <- paste(fake_code, "\nsummarise_study <- function(results) stop('{n}')")
-  plan <- local_study(code = code, name = "fake {n}")
+  study <- local_study(code = code, name = "fake {n}")
   expect_warning(
-    said <- capture_messages(run_plans(plan, workers = 0, budget = 1)),
+    said <- capture_messages(run_simulations(study, workers = 0, budget = 1)),
     "fake \\{n\\}: all results are saved.*\\{n\\}"
   )
   expect_match(said, "fake \\{n\\}/number_n1: done, ", all = FALSE)
 })
 
-test_that("the plan of a smoke test can be copied from the message, however long", {
+test_that("the study of a smoke test can be copied from the message, however long", {
   withr::local_options(cli.condition_width = 30)
-  plan <- local_study()
+  study <- local_study()
   folder <- withr::local_tempdir("a folder with spaces ")
   settings <- list(mode = "smoke", workers = 0, folder = folder)
-  local_mocked_bindings(run_managers = function(plan_file, settings) {
+  local_mocked_bindings(run_managers = function(study_file, settings) {
     run <- list(
-      studies = list(list(plan_file = file.path(folder, "a b c d.csv")))
+      studies = list(list(study_file = file.path(folder, "a b c d.R")))
     )
     list(fine = checks_in_words(run, list()))
   })
-  said <- paste(capture_messages(try_managers(plan, settings)), collapse = "")
+  said <- paste(capture_messages(try_managers(study, settings)), collapse = "")
   # Windows gives the folder with \\, and the message has it with /
-  path <- gsub("\\", "/", file.path(folder, "a b c d.csv"), fixed = TRUE)
+  path <- gsub("\\", "/", file.path(folder, "a b c d.R"), fixed = TRUE)
   expect_match(said, path, fixed = TRUE)
 })

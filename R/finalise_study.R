@@ -19,7 +19,7 @@ finalise_study <- function(run, progress) {
       )
     } else if (has_result_files(opened)) {
       cli::cli_warn(
-        "{opened$name}: not done, so its files in {.file {results_folder(opened)}} are still those of an earlier run."
+        "{opened$name}: not done, so its files in {.file {opened$results_folder}} are still those of an earlier run."
       )
     }
   }
@@ -27,7 +27,7 @@ finalise_study <- function(run, progress) {
     return(list(progress = progress))
   }
   found <- check_criteria(run, progress)
-  functions <- run$studies[[1]]$functions
+  functions <- run$studies[[1]]$simulation$functions
   stand_ins <- names(run$settings$replace)
   list(
     progress = progress,
@@ -41,7 +41,7 @@ finalise_study <- function(run, progress) {
 }
 
 ## The results are safe before the tables are made, so a mistake in
-## summarise_study() is only a warning
+## its function `summarise` is only a warning
 save_finished <- function(opened, results) {
   # nolint next: object_usage_linter. In the message.
   file <- write_results(opened, results)
@@ -52,7 +52,7 @@ save_finished <- function(opened, results) {
   tryCatch(
     {
       files <- save_tables(
-        summarise_results(opened, results),
+        make_tables(opened, results),
         opened$tables_folder
       )
       if (length(files) > 0) {
@@ -63,7 +63,7 @@ save_finished <- function(opened, results) {
     },
     error = function(e) {
       cli::cli_warn(c(
-        "{opened$name}: all results are saved, but not the results tables. summarise_study(): {condition_text(e)}",
+        "{opened$name}: all results are saved, but not the results tables. summarise: {condition_text(e)}",
         i = "Correct it and run again: no dataset runs twice."
       ))
     }

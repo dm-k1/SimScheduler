@@ -1,16 +1,16 @@
 test_that("a run checks the code once, and reading results never does", {
-  plan <- local_study()
+  study <- local_study()
   checked <- 0
   original <- check_code
-  local_mocked_bindings(check_code = function(run, extra) {
+  local_mocked_bindings(check_code = function(run, ...) {
     checked <<- checked + 1
-    original(run, extra)
+    original(run, ...)
   })
-  quiet_run(plan)
+  quiet_run(study)
   expect_identical(checked, 1)
-  read_results(plan)
-  summarise_plan(plan)
-  run_one(plan, "number_n1", 1)
+  read_results(study)
+  summarise_results(study)
+  run_one(study, "number_n1", 1)
   expect_identical(checked, 1)
 })
 

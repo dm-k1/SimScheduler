@@ -5,21 +5,21 @@
 ## Before anything runs: stops if the code, arguments, packages or `extra` of a
 ## task with saved batches changed, and leaves those batches as they are. If
 ## nothing did, the code of tasks that are new is saved, to compare with later
-check_code <- function(run, extra) {
+check_code <- function(run, extra, accept = NULL) {
   compared <- compare_tasks(run$tasks, extra)
-  changed <- compared$changed
+  changed <- lapply(compared$changed, setdiff, accept)
   if (any(lengths(changed) > 0)) {
     folders <- vapply(run$tasks[lengths(changed) > 0], `[[`, "", "study_folder")
     older <- Filter(has_result_files, run$studies[unique(folders)])
     # nolint next: object_usage_linter. In the message.
-    results <- vapply(older, results_folder, "")
+    results <- vapply(older, `[[`, "", "results_folder")
     cli::cli_abort(
       c(
         "Nothing was run: saved batches belong to other code or arguments.",
         changes_in_words(changed),
         compared$notes,
         i = "To run a task again, delete its folder in {.file batches/}.",
-        i = "If the change cannot affect the results, delete only its {.file task.rds}, and the batches are kept.",
+        i = "If the change cannot affect the results, name it in {.arg accept}, and the batches are kept.",
         if (length(results) > 0) {
           c(i = "The files in {.file {results}} are of the old code.")
         }
@@ -27,15 +27,31 @@ check_code <- function(run, extra) {
       call = called_function()
     )
   }
+  accept_changes(run$tasks, compared$changed, extra)
   for (task in run$tasks) {
     if (!has_batches(task$folder) || !has_code(task$folder)) {
-      save_code(task, extra)
+      save_code(task, extra, rerun = TRUE)
     }
   }
 }
 
+## The saved batches of these tasks count as made with the code there is now.
+## cached() keeps in task.rds what was accepted, and when
+accept_changes <- function(tasks, changed, extra) {
+  changed <- changed[lengths(changed) > 0]
+  for (name in names(changed)) {
+    save_code(tasks[[name]], extra, keep = changed[[name]])
+  }
+  if (length(changed) > 0) {
+    cli::cli_inform(c(
+      "Accepted, so the saved batches are kept:",
+      changes_in_words(changed)
+    ))
+  }
+}
+
 ## For results that are only read. The study says nothing about `extra`, an
-## argument of run_plans(), so that is not compared
+## argument of run_simulations(), so that is not compared
 warn_about_old_code <- function(opened) {
   compared <- compare_tasks(opened$tasks)
   changed <- lapply(compared$changed, setdiff, "extra")
@@ -89,14 +105,15 @@ what_changed <- function(task, extra = NULL) {
 
 has_code <- function(folder) file.exists(file.path(folder, "task.rds"))
 
-save_code <- function(task, extra) {
+## `...`: for cached(), what to do with code that is saved already
+save_code <- function(task, extra, ...) {
   withr::with_preserve_seed(suppressMessages(compare_with_saved(
     cached::cached,
     task$fns,
     task$arguments,
     task$folder,
     extra,
-    rerun = TRUE
+    ...
   )))
   invisible()
 }

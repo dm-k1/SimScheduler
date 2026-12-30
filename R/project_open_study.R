@@ -1,42 +1,33 @@
 ## =====================================================================
-##  Opening a study: its plan, its functions and what is saved of it, together
+##  Opening a study: its tasks, its functions and what is saved of it, together
 ## =====================================================================
 
-## A study with its tasks as they are now, from the plan and the saved batches.
+## A study with its tasks as they are now, from its file and the saved batches.
 ## `seed`: the master seed; NULL: that of the saved batches. How many datasets a
 ## task must have is for track_tasks.R: here it is what its target starts with
-open_study <- function(plan_file, seed = NULL, retry_failed = FALSE) {
-  name <- sub("[.]csv$", "", basename(plan_file))
-  project <- dirname(dirname(plan_file))
+open_study <- function(study_file, seed = NULL, retry_failed = FALSE) {
+  name <- study_name(study_file)
+  project <- project_of(study_file)
   folder <- file.path(project, "batches", name)
-  plan <- read_plan(plan_file)
   first <- first_saved_batch(folder)
   seed <- same_master_seed(seed, first$master_seed, folder)
-  functions <- load_study(plan_file, seed)
-  plan <- with_methods(plan, functions)
+  simulation <- load_study(study_file, seed)
+  plan <- with_methods(make_plan(simulation), simulation)
+  results <- file.path(project, "results")
   list(
     name = name,
-    plan_file = plan_file,
+    study_file = study_file,
     seed = seed,
     old_seeds = !is.null(first) &&
       !identical(first$seeds_made_with, seeds_made_with),
     folder = folder,
-    functions = functions,
-    tasks = tasks_of(plan, functions, folder, retry_failed),
+    simulation = simulation,
+    tasks = tasks_of(plan, simulation, folder, retry_failed),
     progress_file = file.path(project, "progress", paste0(name, ".csv")),
-    results_file = file.path(
-      project,
-      "results",
-      "per_dataset",
-      paste0(name, ".csv")
-    ),
-    tables_folder = file.path(project, "results", "tables", name),
-    versions_file = file.path(
-      project,
-      "results",
-      "versions",
-      paste0(name, ".txt")
-    )
+    results_folder = results,
+    results_file = file.path(results, "per_dataset", paste0(name, ".csv")),
+    tables_folder = file.path(results, "tables", name),
+    versions_file = file.path(results, "versions", paste0(name, ".txt"))
   )
 }
 
@@ -62,7 +53,7 @@ check_seeds_made_with <- function(opened) {
     cli::cli_abort(
       c(
         "{.file {opened$folder}} has batches from an older SimScheduler, which made other seeds.",
-        i = "{.code read_results()} and {.code summarise_plan()} still work.",
+        i = "{.code read_results()} and {.code summarise_results()} still work.",
         i = "Move or delete that folder to run the study from the start."
       ),
       call = called_function()
@@ -71,9 +62,9 @@ check_seeds_made_with <- function(opened) {
 }
 
 ## Every task of a study, by its name. `plan`: with a row per method
-tasks_of <- function(plan, functions, folder, retry_failed) {
+tasks_of <- function(plan, simulation, folder, retry_failed) {
   tasks <- lapply(seq_len(nrow(plan)), function(i) {
-    task <- task_of(plan, i, functions, folder)
+    task <- task_of(plan, i, simulation, folder)
     batches <- read_batches(task$folder)
     task$datasets <- datasets_so_far(batches, retry_failed)
     task$batches <- as.integer(names(batches)) # the numbers that are taken
@@ -85,10 +76,9 @@ tasks_of <- function(plan, functions, folder, retry_failed) {
 }
 
 ## What a row of the plan says about a task
-task_of <- function(plan, i, functions, folder) {
+task_of <- function(plan, i, simulation, folder) {
   row <- plan[i, ]
   study <- basename(folder)
-  group <- if (is.na(row$measured_together)) row$task else row$measured_together
   list(
     name = row$task,
     id = row$id,
@@ -97,11 +87,11 @@ task_of <- function(plan, i, functions, folder) {
     folder = file.path(folder, row$id),
     same_datasets = paste0(study, "/", plan$id[plan$task == row$task]),
     row = row,
-    fns = functions_of(row, functions),
-    target = target_of(row$target_type, functions),
+    fns = functions_of(row, simulation),
+    target = target_of(simulation$stopping),
     arguments = arguments_of(plan, i),
     taken = taken_columns(row),
-    group = paste0(study, "/", group),
+    group = paste0(study, "/", row$task),
     batch = row$batch
   )
 }

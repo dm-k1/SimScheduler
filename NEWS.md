@@ -1,19 +1,41 @@
 # SimScheduler (development version)
 
-* The results never replace what the plan says. A result with the name of an argument, a label, `method`,
-  `task`, `dataset`, `master_seed` or `measured_together` is an error now, that names it.
+## A study is one file
+
+* A study is now one R file that ends with `simulation()`: the design, the functions, and when to stop.
+  There is no plan any more: `create_plan()`, `write_plan()` and the folder `plan/` are gone. A wrong name or an
+  argument that no function has is an error as soon as the file is read.
+* To change a study of version 0.1.0:
+    * the columns `arg_...` become `create_design()`, without `arg_`, and the columns `label_...` stay as they are;
+    * `generate`, `analyse` and `methods` are the functions themselves, and not their names as text;
+    * `target_type` is `stop_rule`, the function itself; `first` is `first_datasets`; `target` and `batch` stay;
+    * your own function for the precision takes `(results)` and returns only the precision. It can also take
+      `target`, and return a data frame with `precision` and `target`, but no `needed` any more;
+    * `target_type` `mcse` is `stop_rule = mcse_of_means`, and `count` is a fixed number, `datasets_needed = 500`;
+    * the function `summarise_study()` can have any name: `summarise = `.
+
+  With the same names of the file, the `generate` function, its arguments and the methods, all random numbers
+  stay the same, and saved batches of 0.1.0 still count.
+* `run_simulations()` replaces `run_plans()`, and `summarise_results()` replaces `summarise_plan()`. `read_study()`
+  gives `tasks` in place of `plan`.
+* `measured_together` is gone. The methods of a row are still measured together.
+* The column `target_type` of the progress table is called `stop_rule`.
+* `datasets_needed()` is called `needed_for_mcse()`. SimScheduler uses it itself, unless you give `simulation()`
+  another function in `datasets_needed`.
+* `small` in `simulation()` is a small design, for `mode = "smoke"` and `"dry"`.
+* `accept` in `run_simulations()` keeps the saved batches after a change in the code that cannot affect them.
+
+## Other changes
+
+* The results never replace what the design says. A result with the name of an argument, a label, `method`,
+  `task`, `dataset` or `master_seed` is an error now, that names it.
 * A result called `target`, `first`, `batch`, `methods` or `target_type` is no longer left out of
   `results/per_dataset/`.
-* An argument of the plan is an error when R would take it for another one: `n` for `n_draws`, in a function that
-  also has `...`.
-* `write_plan()` refuses text that a CSV file changes, such as "01", and keeps all text of a factor.
-* A plan with two columns of the same name is refused.
+* An argument of the design is an error when R would take it for another one: `n` for `n_draws`, in a function
+  that also has `...`.
+* A design with a formula, a fitted model, a function or a date is an error. It became text.
 * `run_one()` refuses more than one dataset or task, and a number that is not whole.
-* `run_plans()` with a data frame refuses a `study` that is not in a folder `studies/`. It ran another file with
-  that name, when there was one, and could write over a plan one folder higher.
-* A plan with a formula, a fitted model, a function or a date is an error, in `create_plan()` and `write_plan()`.
-  It became text.
-* `read_results()`, `summarise_plan()` and `save_results()` warn when the code has changed since the results
+* `read_results()`, `summarise_results()` and `save_results()` warn when the code has changed since the results
   were made. They gave the old numbers without saying so.
 * A run that ends before a study is done, or that refuses changed code, says that the files in `results/` are
   older ones.

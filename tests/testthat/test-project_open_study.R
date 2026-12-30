@@ -1,8 +1,8 @@
 test_that("a task that is opened starts with the first round, whatever is saved", {
-  plan <- local_study()
-  progress <- quiet_run(plan)
+  study <- local_study()
+  progress <- quiet_run(study)
   expect_true(all(progress$asked_for > 10))
-  tasks <- open_study(plan)$tasks
+  tasks <- open_study(study)$tasks
   expect_equal(unname(vapply(tasks, `[[`, 1, "wanted")), c(10, 10))
   expect_equal(
     unname(vapply(tasks, function(task) nrow(task$datasets), 1L)),
@@ -11,10 +11,10 @@ test_that("a task that is opened starts with the first round, whatever is saved"
 })
 
 test_that("batches with seeds that were made in another way are read, but not continued", {
-  plan <- local_study()
-  quiet_run(plan)
-  results <- read_results(plan)
-  folder <- file.path(project_of(plan), "batches")
+  study <- local_study()
+  quiet_run(study)
+  results <- read_results(study)
+  folder <- file.path(project_of(study), "batches")
   for (file in list.files(
     folder,
     "^batches.rds",
@@ -28,21 +28,21 @@ test_that("batches with seeds that were made in another way are read, but not co
       file
     )
   }
-  before <- snapshot(plan)
-  expect_error(quiet_run(plan), "older SimScheduler")
-  expect_error(run_one(plan, "number_n1", 1), "older SimScheduler")
-  expect_error(rerun_batch(plan, "number_n1", 1), "older SimScheduler")
-  expect_identical(read_results(plan), results)
-  expect_s3_class(summarise_plan(plan), "data.frame")
-  expect_identical(snapshot(plan), before)
+  before <- snapshot(study)
+  expect_error(quiet_run(study), "older SimScheduler")
+  expect_error(run_one(study, "number_n1", 1), "older SimScheduler")
+  expect_error(rerun_batch(study, "number_n1", 1), "older SimScheduler")
+  expect_identical(read_results(study), results)
+  expect_s3_class(summarise_results(study), "data.frame")
+  expect_identical(snapshot(study), before)
 })
 
 test_that("the master seed is that of the saved batches", {
   expect_equal(same_master_seed(NULL, NULL, "folder"), 0)
   expect_equal(same_master_seed(NULL, 3, "folder"), 3)
-  plan <- local_study()
-  quiet_run(plan, seed = 1, mode = "estimate")
-  before <- snapshot(plan)
-  expect_error(quiet_run(plan, seed = 2), "master seed 1, not 2")
-  expect_identical(snapshot(plan), before)
+  study <- local_study()
+  quiet_run(study, seed = 1, mode = "estimate")
+  before <- snapshot(study)
+  expect_error(quiet_run(study, seed = 2), "master seed 1, not 2")
+  expect_identical(snapshot(study), before)
 })
