@@ -1,0 +1,18 @@
+"study","task","method","status","asked_for"
+"fixed","counts_of_rate0.5",NA,"set aside: too many datasets failed",9
+"fixed","counts_of_rate4",NA,"set aside: too many datasets failed",9
+"means","sample_of_n3",NA,"done",88
+"means","sample_of_n5",NA,"done",193
+"means","sample_of_n6",NA,"done",42
+"means","sample_of_n7",NA,"done",64
+"means","sample_of_n10",NA,"done",85
+"means","sample_of_n18",NA,"done",60
+"means","sample_of_n40",NA,"done",36
+"methods","sample_of_normal_n8","mean","set aside: too many datasets failed",14
+"methods","sample_of_normal_n8","resampled","set aside: too many datasets failed",14
+"methods","sample_of_normal_n20","mean","set aside: too many datasets failed",30
+"methods","sample_of_normal_n20","resampled","set aside: too many datasets failed",30
+"methods","sample_of_skewed_n8","mean","done",10
+"methods","sample_of_skewed_n8","resampled","done",10
+"methods","sample_of_skewed_n20","mean","set aside: too many datasets failed",10
+"methods","sample_of_skewed_n20","resampled","set aside: too many datasets failed",10

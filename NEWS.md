@@ -13,6 +13,8 @@
 * Before a study goes on, the last saved dataset of each task runs again. A message says that the results are the same, or a
   warning says which are not, such as after a change in a data file, which the code does not show. `check_saved = FALSE` in
   `run_simulations()` turns it off.
+* Datasets that did not fail give the same results since 0.2.0: the same study, seed, and versions of R and the packages give the
+  same numbers. A new test compares every version with saved results of 0.2.1, and goes on with batches that 0.2.1 saved.
 
 # SimScheduler 0.3.0
 

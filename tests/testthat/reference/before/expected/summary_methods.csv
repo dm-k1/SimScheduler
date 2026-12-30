@@ -1,0 +1,9 @@
+"name","kind","datasets","mean","drawn"
+"sample_of_normal_n20 mean","small",58,-0.033328916717915179,-0.014493935971177098
+"sample_of_normal_n20 resampled","small",58,0.01117244524626575,-0.02137582059192468
+"sample_of_normal_n8 mean","small",74,-0.10372901023945463,-0.094561278783238251
+"sample_of_normal_n8 resampled","small",74,0.01663126413093809,0.032730836823411429
+"sample_of_skewed_n20 mean","small",22,-0.059211939811969684,-0.031965811652969287
+"sample_of_skewed_n20 resampled","small",22,-0.17001264884577871,-0.11653355199157948
+"sample_of_skewed_n8 mean","small",10,-0.10448776721417352,-0.052299382374018794
+"sample_of_skewed_n8 resampled","small",10,-0.22938572681613656,-0.23353461031048653
