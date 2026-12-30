@@ -1,5 +1,12 @@
 # SimScheduler (development version)
 
+* Datasets that failed stay in the results, as a row without numbers and with the reason in a new column `error`. They still
+  do not count for the stopping rule. A run says how many there are.
+* **This changes the tables of a study with failures.** `summarise` gets these rows too, so a mean becomes `NA` and you notice.
+  `drop_failed = TRUE` in `simulation()` gives the tables as they were. `read_results()` has `drop_failed` too.
+* Every method now also runs the datasets where another method failed, so you see what it gave there. A finished study with
+  methods and failures runs these few when you run it again. Until then, reading it warns that some are missing.
+* `error` is now a name of SimScheduler: a column of the design, `measured` or `other` cannot be called that.
 * `max_failed` no longer depends on which batch is back first. Datasets that ran early and were not needed counted too, so the same
   study could be set aside in one run and finish in another.
 * A number in the design that is almost whole, such as `0.29 * 100`, is an error: `rnorm()` would make 28 numbers of it. Use `round()`.

@@ -6,7 +6,7 @@
 \alias{summarise_results}
 \title{Read the results of a study}
 \usage{
-read_results(study)
+read_results(study, drop_failed = FALSE)
 
 save_results(study)
 
@@ -15,6 +15,9 @@ summarise_results(study, ...)
 \arguments{
 \item{study}{The study's name, when the working folder is its project or the
 folder around it, or else its file.}
+
+\item{drop_failed}{Leave out the datasets that failed, and the column
+\code{error}? One that failed with one method is left out for all.}
 
 \item{...}{What \code{summarise} takes besides the results.}
 }
@@ -40,6 +43,10 @@ were saved, because the results are those of the old code. What is compared
 is in the help of \code{\link[=run_simulations]{run_simulations()}}, without its \code{extra}. The files in
 \verb{results/} cannot warn you: they are of the last time that the study was
 done.
+
+A dataset that failed is a row without results, and the column \code{error} says
+why. With \code{methods}, the other methods have their results of it. Datasets
+that ran early and were not needed are not there. See \link{studies}.
 
 A dataset for which \code{measured} has no rows is not in the results. A warning
 says how many there are.

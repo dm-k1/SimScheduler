@@ -7,7 +7,12 @@ test_that("failed datasets do not count: others take their place, and the error 
   progress <- quiet_run(study)
   expect_identical(progress$status, "done")
   expect_equal(progress$failed, 2)
-  expect_equal(read_results(study)$dataset, c(1, 3, 4, 5, 6, 8))
+  results <- read_results(study)
+  expect_equal(results$dataset, 1:8)
+  expect_equal(which(is.na(results$value)), c(2, 7))
+  expect_equal(which(!is.na(results$error)), c(2, 7))
+  good <- read_results(study, drop_failed = TRUE)
+  expect_equal(good$dataset, c(1, 3, 4, 5, 6, 8))
   expect_match(read_batch(study, "number_n1", 1)$datasets$error[2], "no fit")
 })
 
@@ -39,7 +44,9 @@ test_that("a task with too many failures is set aside and the others go on", {
   expect_identical(progress$status[2], "done")
   expect_equal(progress$failed[1], 4) # its other batches did not run
   # a task without any result can still be read
-  expect_identical(unique(suppressWarnings(read_results(study))$n), 2)
+  results <- suppressWarnings(read_results(study))
+  expect_identical(unique(results$n), c(1, 2))
+  expect_true(all(is.na(results$value[results$n == 1])))
 })
 
 test_that("failed datasets are run again only when asked", {
@@ -47,7 +54,10 @@ test_that("failed datasets are run again only when asked", {
   code <- failing(sprintf("dataset == 2 && !file.exists('%s')", flag))
   study <- local_study("n = 1", "datasets_needed = 4, batch = 2", code)
   quiet_run(study)
-  expect_equal(read_results(study)$dataset, c(1, 3, 4, 5))
+  expect_equal(
+    read_results(study, drop_failed = TRUE)$dataset,
+    c(1, 3, 4, 5)
+  )
   file.create(flag)
   before <- saved_files(study)
   quiet_run(study)

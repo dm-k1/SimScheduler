@@ -72,7 +72,8 @@ all_of_it <- function(study, progress) {
   list(
     progress[asked],
     read_results(study),
-    saved_table(study)
+    saved_table(study),
+    read_results(study, drop_failed = TRUE)
   )
 }
 saved_table <- function(study) {

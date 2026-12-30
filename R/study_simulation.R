@@ -53,9 +53,9 @@
 #'   diagnostics. May be left out. It is not used to decide when a task stops.
 #'
 #' Their columns need other names than the columns of the design, `method` (with
-#' `methods`), `task`, `dataset` and `master_seed`: the results get those from
-#' the design and from SimScheduler. A name that is taken is an error, unless it
-#' is of a column that is `NA` in that row.
+#' `methods`), `task`, `dataset`, `master_seed` and `error`: the results get
+#' those from the design and from SimScheduler. A name that is taken is an
+#' error, unless it is of a column that is `NA` in that row.
 #'
 #' `generate`, `analyse` and the methods find only what is in the study's file
 #' and in packages, not the global variables of the session that starts the run.
@@ -65,7 +65,24 @@
 #' **`summarise`** makes the results tables: a data frame, or a list of them
 #' with names. [run_simulations()] saves them when the study is done, and
 #' [summarise_results()] gives them. It gets the rows of all datasets, with
-#' `measured`, `other`, `dataset`, `task` and the columns of the design.
+#' `measured`, `other`, `dataset`, `task` and the columns of the design, and
+#' also the datasets that failed: see below.
+#'
+#' @section Datasets that fail:
+#' When `generate`, `analyse` or a method gives an error, that dataset failed.
+#' Others take its place, so it never counts for the stopping rule. It stays in
+#' the results, so that you can see it: as one row without `measured` and
+#' `other`, and with the error in the column `error`, which is empty for the
+#' others.
+#'
+#' `summarise` gets these rows too, so a plain `mean()` gives `NA` and you
+#' notice. Not everything does: `aggregate()` with a formula leaves out an `NA`
+#' silently, and `nrow()` counts the row. A run says how many datasets failed.
+#' With `drop_failed = TRUE` in [simulation()], `summarise` gets only the
+#' datasets that count, without the column `error`.
+#'
+#' A model that ran but did not converge has not failed. Return that as a column
+#' in `other`, and decide in `summarise` what to do with it.
 #'
 #' @section Several methods:
 #' To compare methods fairly, everything must be the same except the method: the
@@ -95,7 +112,8 @@
 #'   decides. When a method is back and not precise enough, more datasets start
 #'   for all of them, without waiting for the others.
 #' * **A dataset that fails with one method** does not count for the others
-#'   either.
+#'   either. They do run it, so the results show what they gave there.
+#'   `drop_failed = TRUE` leaves it out for all of them.
 #' * **A method can be added or changed** later, and only that one has to run:
 #'   the code of the others is still the same. When `generate` or `analyse`
 #'   changes, everything has to.
@@ -248,6 +266,8 @@ create_design <- function(...) {
 #'   worker. See [studies].
 #' @param small A small design for `mode = "smoke"` and `"dry"`. Without it they
 #'   try every row of `design`.
+#' @param drop_failed Leave the datasets that failed out of what `summarise`
+#'   gets? They are always in the saved results. See [studies].
 #'
 #' `target`, `first_datasets`, `batch` and a fixed number are one number for all
 #' rows of the design, or one per row.
@@ -285,7 +305,8 @@ simulation <- function(
   datasets_needed = needed_for_mcse,
   summarise = NULL,
   methods = NULL,
-  small = NULL
+  small = NULL,
+  drop_failed = FALSE
 ) {
   stopping <- stopping_rule(
     stop_rule,
@@ -304,6 +325,7 @@ simulation <- function(
       summarise = summarise,
       methods = methods,
       small = small,
+      drop_failed = drop_failed,
       names = list(
         generate = name_in_code(substitute(generate)),
         analyse = name_in_code(substitute(analyse)) %||% "analyse"

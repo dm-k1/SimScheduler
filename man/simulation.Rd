@@ -15,7 +15,8 @@ simulation(
   datasets_needed = needed_for_mcse,
   summarise = NULL,
   methods = NULL,
-  small = NULL
+  small = NULL,
+  drop_failed = FALSE
 )
 }
 \arguments{
@@ -45,7 +46,10 @@ list of functions with names. Each gets the same datasets, on its own
 worker. See \link{studies}.}
 
 \item{small}{A small design for \code{mode = "smoke"} and \code{"dry"}. Without it they
-try every row of \code{design}.
+try every row of \code{design}.}
+
+\item{drop_failed}{Leave the datasets that failed out of what \code{summarise}
+gets? They are always in the saved results. See \link{studies}.
 
 \code{target}, \code{first_datasets}, \code{batch} and a fixed number are one number for all
 rows of the design, or one per row.}

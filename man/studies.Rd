@@ -62,9 +62,9 @@ diagnostics. May be left out. It is not used to decide when a task stops.
 }
 
 Their columns need other names than the columns of the design, \code{method} (with
-\code{methods}), \code{task}, \code{dataset} and \code{master_seed}: the results get those from
-the design and from SimScheduler. A name that is taken is an error, unless it
-is of a column that is \code{NA} in that row.
+\code{methods}), \code{task}, \code{dataset}, \code{master_seed} and \code{error}: the results get
+those from the design and from SimScheduler. A name that is taken is an
+error, unless it is of a column that is \code{NA} in that row.
 
 \code{generate}, \code{analyse} and the methods find only what is in the study's file
 and in packages, not the global variables of the session that starts the run.
@@ -74,7 +74,26 @@ So put everything they use in the file. For a shared file that is
 \strong{\code{summarise}} makes the results tables: a data frame, or a list of them
 with names. \code{\link[=run_simulations]{run_simulations()}} saves them when the study is done, and
 \code{\link[=summarise_results]{summarise_results()}} gives them. It gets the rows of all datasets, with
-\code{measured}, \code{other}, \code{dataset}, \code{task} and the columns of the design.
+\code{measured}, \code{other}, \code{dataset}, \code{task} and the columns of the design, and
+also the datasets that failed: see below.
+}
+
+\section{Datasets that fail}{
+
+When \code{generate}, \code{analyse} or a method gives an error, that dataset failed.
+Others take its place, so it never counts for the stopping rule. It stays in
+the results, so that you can see it: as one row without \code{measured} and
+\code{other}, and with the error in the column \code{error}, which is empty for the
+others.
+
+\code{summarise} gets these rows too, so a plain \code{mean()} gives \code{NA} and you
+notice. Not everything does: \code{aggregate()} with a formula leaves out an \code{NA}
+silently, and \code{nrow()} counts the row. A run says how many datasets failed.
+With \code{drop_failed = TRUE} in \code{\link[=simulation]{simulation()}}, \code{summarise} gets only the
+datasets that count, without the column \code{error}.
+
+A model that ran but did not converge has not failed. Return that as a column
+in \code{other}, and decide in \code{summarise} what to do with it.
 }
 
 \section{Several methods}{
@@ -104,7 +123,8 @@ the same data. They are made again for each, not sent around.
 decides. When a method is back and not precise enough, more datasets start
 for all of them, without waiting for the others.
 \item \strong{A dataset that fails with one method} does not count for the others
-either.
+either. They do run it, so the results show what they gave there.
+\code{drop_failed = TRUE} leaves it out for all of them.
 \item \strong{A method can be added or changed} later, and only that one has to run:
 the code of the others is still the same. When \code{generate} or \code{analyse}
 changes, everything has to.

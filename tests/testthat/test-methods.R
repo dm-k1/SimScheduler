@@ -43,11 +43,21 @@ test_that("a dataset that fails with one method counts for none", {
     suppressMessages()
   expect_gt(progress$failed[1], 0)
   expect_equal(progress$failed[2], 0)
-  results <- read_results(study)
-  by_method <- split(results$dataset, results$method)
+  good <- read_results(study, drop_failed = TRUE)
+  by_method <- split(good$dataset, good$method)
   expect_identical(by_method[[1]], by_method[[2]])
   expect_length(by_method[[1]], 12)
-  expect_true(all(results$first <= 1))
+  expect_true(all(good$first <= 1))
+
+  # but it ran with every method, so you see how the others did
+  results <- read_results(study)
+  other <- split(results, results$method)
+  expect_identical(other[[1]]$dataset, as.numeric(1:max(good$dataset)))
+  expect_identical(other[[2]]$dataset, other[[1]]$dataset)
+  failed <- other[[1]]$dataset[!is.na(other[[1]]$error)]
+  expect_length(failed, progress$failed[1])
+  expect_true(all(is.na(other[[1]]$value[failed])))
+  expect_true(all(other[[2]]$first[failed] > 1))
 })
 
 test_that("a new or changed method says nothing about the others; other changes do", {
@@ -225,4 +235,19 @@ test_that("datasets that were asked for early do not run when they are not neede
   expect_identical(progress$status, c("done", "done"))
   expect_equal(progress$asked_for, c(10, 10))
   expect_length(saved_files(study), 4)
+})
+
+test_that("a method that is added later also runs the datasets where another failed", {
+  study <- local_compare(
+    change("mean(x),", "if (x[1] > 1) stop('no fit') else mean(x),"),
+    stopping = "datasets_needed = 12, batch = 4"
+  )
+  quiet_run(study, max_failed = 50)
+  change_study(study, "compared <- list(", "compared <- list(first = min,")
+  quiet_run(study, max_failed = 50)
+  results <- read_results(study)
+  by_method <- split(results, results$method)
+  expect_gt(sum(!is.na(by_method$mean$error)), 0)
+  expect_identical(by_method$first$dataset, by_method$mean$dataset)
+  expect_false(anyNA(by_method$first$value))
 })

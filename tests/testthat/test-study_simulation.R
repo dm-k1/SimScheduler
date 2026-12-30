@@ -185,3 +185,16 @@ test_that("a number that is almost whole is refused, and says what to do", {
   }
   expect_s3_class(design(n = 5, mean = 0.1 * 3 - 0.3), "simulation") # near 0
 })
+
+test_that("drop_failed is TRUE or FALSE", {
+  expect_error(
+    simulation(
+      create_design(n = 1),
+      rnorm,
+      function(data) data,
+      datasets_needed = 5,
+      drop_failed = NA
+    ),
+    "`drop_failed` must be TRUE or FALSE"
+  )
+})

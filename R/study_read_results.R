@@ -17,6 +17,10 @@
 #' `results/` cannot warn you: they are of the last time that the study was
 #' done.
 #'
+#' A dataset that failed is a row without results, and the column `error` says
+#' why. With `methods`, the other methods have their results of it. Datasets
+#' that ran early and were not needed are not there. See [studies].
+#'
 #' A dataset for which `measured` has no rows is not in the results. A warning
 #' says how many there are.
 #'
@@ -39,6 +43,8 @@
 #' `library()` at the top of the study's file.
 #'
 #' @inheritParams run_one
+#' @param drop_failed Leave out the datasets that failed, and the column
+#'   `error`? One that failed with one method is left out for all.
 #' @param ... What `summarise` takes besides the results.
 #' @returns `read_results()`: a data frame. `save_results()`: the name of the
 #'   file. `summarise_results()`: what `summarise` returns.
@@ -49,8 +55,9 @@
 #' run_simulations(study, workers = 0, budget = 1)
 #' head(read_results(study))
 #' summarise_results(study)
-read_results <- function(study) {
-  results_so_far(open_study(study_file_of(study)))
+read_results <- function(study, drop_failed = FALSE) {
+  results <- results_so_far(open_study(study_file_of(study)))
+  if (drop_failed) without_failed(results) else results
 }
 
 #' @rdname read_results
