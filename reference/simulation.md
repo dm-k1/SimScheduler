@@ -70,8 +70,10 @@ simulation(
 
 - methods:
 
-  Methods to compare on the same datasets, each on its own worker: a
-  list of functions with names.
+  Methods to compare when all the rest must stay the same: a list of
+  functions with names. Each gets the same datasets, on its own worker.
+  See
+  [studies](https://dm-k1.github.io/SimScheduler/reference/studies.md).
 
 - small:
 
@@ -95,7 +97,8 @@ Other running:
 [`needed_for_mcse()`](https://dm-k1.github.io/SimScheduler/reference/needed_for_mcse.md),
 [`read_study()`](https://dm-k1.github.io/SimScheduler/reference/read_study.md),
 [`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md),
-[`studies`](https://dm-k1.github.io/SimScheduler/reference/studies.md)
+[`studies`](https://dm-k1.github.io/SimScheduler/reference/studies.md),
+[`watch_progress()`](https://dm-k1.github.io/SimScheduler/reference/watch_progress.md)
 
 ## Examples
 

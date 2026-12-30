@@ -11,7 +11,7 @@ and until when. example_study() makes a small one to look at and change."></head
 
     <a class="navbar-brand me-2" href="../index.html">SimScheduler</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -108,6 +108,9 @@ with names. <code><a href="run_simulations.html">run_simulations()</a></code> sa
     <h2 id="several-methods">Several methods<a class="anchor" aria-label="anchor" href="#several-methods"></a></h2>
 
 
+<p>To compare methods fairly, everything must be the same except the method: the
+same rows of the design, the same data and as many datasets. That is why
+methods have an argument of their own, and are not a column of the design.</p>
 <p><code>methods</code> in <code><a href="simulation.html">simulation()</a></code> is a list with a function per method, and
 <code>analyse</code> gets one of them as <code>method</code>:</p>
 <p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>compared <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">mean =</span> <span class="cf">function</span>(x) <span class="fu">mean</span>(x), <span class="at">median =</span> <span class="cf">function</span>(x) <span class="fu">median</span>(x))</span></code></pre><p></p></div>
@@ -147,9 +150,9 @@ smaller number is more precise, and the least precise one decides:</p>
 and the arguments, and nothing else. Using another column, such as one of
 <code>other</code>, is an error: put it in <code>measured</code> if the precision needs it.</p>
 <p>If the quantities need different targets, give the function an argument
-<code>target</code> too. It gets the <code>target</code> of <code><a href="simulation.html">simulation()</a></code>, and returns a data frame
-with the columns <code>precision</code> and <code>target</code>, and a row per quantity. Here a mean
-is precise enough when its MCSE is at most <code>target</code> times the mean:</p>
+<code>target</code> too. It gets the <code>target</code> of <code><a href="simulation.html">simulation()</a></code>, and returns a data
+frame with the columns <code>precision</code> and <code>target</code>, and a row per quantity. Here
+a mean is precise enough when its MCSE is at most <code>target</code> times the mean:</p>
 <p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>relative_mcse <span class="ot">&lt;-</span> <span class="cf">function</span>(results, target) {</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>  by_method <span class="ot">&lt;-</span> <span class="fu">split</span>(results<span class="sc">$</span>value, results<span class="sc">$</span>method)</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
@@ -167,7 +170,8 @@ would be, and the largest number counts. They run in whole batches, at least
 one, and then it is measured again. You can normally leave this argument out:
 <code><a href="needed_for_mcse.html">needed_for_mcse()</a></code> is right for every precision that halves with four times
 the datasets, as an MCSE does. For another one, give a function of
-<code>(mcse_now, mcse_target, datasets_now)</code>. It is called for each quantity apart.</p>
+<code>(mcse_now, mcse_target, datasets_now)</code>. It is called for each quantity
+apart.</p>
 <p>For a fixed number of datasets, give that number, and no stopping rule:
 <code>datasets_needed = 500</code>.</p>
 <p>Stopping on the precision you measured has a small price: results that look
@@ -178,18 +182,18 @@ estimate of the SD.</p>
     <h2 id="seeds">Seeds<a class="anchor" aria-label="anchor" href="#seeds"></a></h2>
 
 
-<p>Every dataset has one seed, made from the master seed of <code><a href="run_simulations.html">run_simulations()</a></code>, the
-study, the task and the dataset's number. R's generator starts there, so
+<p>Every dataset has one seed, made from the master seed of <code><a href="run_simulations.html">run_simulations()</a></code>,
+the study, the task and the dataset's number. R's generator starts there, so
 everything random in the dataset follows from it, whatever the size of the
 batches. So the same dataset always gives the same numbers, and can be made
-again on its own with <code><a href="run_one.html">run_one()</a></code>. The name of a task is made from the names of
-the <code>generate</code> function and its arguments, with their values. So renaming the
-file, that function or an argument gives other random numbers. A program outside R, such as Stan, needs a
-seed of its own: draw it in the function, as in <code>seed &lt;- sample.int(1e9, 1)</code>.
-Random numbers drawn inside <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code> on several cores do not
-follow from the seed either. The analysis starts at a seed of its own, made
-from the dataset's and the method's name. The functions can also use
-<code>master_seed</code>.</p>
+again on its own with <code><a href="run_one.html">run_one()</a></code>. The name of a task is made from the names
+of the <code>generate</code> function and its arguments, with their values. So renaming
+the file, that function or an argument gives other random numbers. A program
+outside R, such as Stan, needs a seed of its own: draw it in the function, as
+in <code>seed &lt;- sample.int(1e9, 1)</code>. Random numbers drawn inside
+<code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code> on several cores do not follow from the seed either.
+The analysis starts at a seed of its own, made from the dataset's and the
+method's name. The functions can also use <code>master_seed</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -207,7 +211,8 @@ Medicine, 38</em>(11), 2074-2102. <a href="https://doi.org/10.1002/sim.8086" cla
 <code><a href="needed_for_mcse.html">needed_for_mcse()</a></code>,
 <code><a href="read_study.html">read_study()</a></code>,
 <code><a href="run_simulations.html">run_simulations()</a></code>,
-<code><a href="simulation.html">simulation()</a></code></p></div>
+<code><a href="simulation.html">simulation()</a></code>,
+<code><a href="watch_progress.html">watch_progress()</a></code></p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

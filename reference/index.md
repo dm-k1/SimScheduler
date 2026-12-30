@@ -20,6 +20,8 @@
   : Describe a simulation study
 - [`studies`](https://dm-k1.github.io/SimScheduler/reference/studies.md)
   : How to write a study
+- [`watch_progress()`](https://dm-k1.github.io/SimScheduler/reference/watch_progress.md)
+  : Watch a run while it is busy
 
 ## Looking at results
 

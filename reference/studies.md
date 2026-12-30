@@ -85,6 +85,11 @@ gives them. It gets the rows of all datasets, with `measured`, `other`,
 
 ## Several methods
 
+To compare methods fairly, everything must be the same except the
+method: the same rows of the design, the same data and as many datasets.
+That is why methods have an argument of their own, and are not a column
+of the design.
+
 `methods` in
 [`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md)
 is a list with a function per method, and `analyse` gets one of them as
@@ -214,4 +219,5 @@ Other running:
 [`needed_for_mcse()`](https://dm-k1.github.io/SimScheduler/reference/needed_for_mcse.md),
 [`read_study()`](https://dm-k1.github.io/SimScheduler/reference/read_study.md),
 [`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md),
-[`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md)
+[`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md),
+[`watch_progress()`](https://dm-k1.github.io/SimScheduler/reference/watch_progress.md)

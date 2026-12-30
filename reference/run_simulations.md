@@ -26,7 +26,8 @@ run_simulations(
   max_lost = 3,
   max_minutes = Inf,
   retry_failed = FALSE,
-  log_folder = NULL
+  log_folder = NULL,
+  report_minutes = 1
 )
 ```
 
@@ -120,6 +121,11 @@ run_simulations(
 
   Folder for what the workers print. `NULL`: not kept.
 
+- report_minutes:
+
+  How often there is a summary in the messages, in minutes. `Inf`: only
+  at the end.
+
 ## Value
 
 The progress table, invisibly: a row per task (and method) with its
@@ -181,6 +187,19 @@ studies are tried first. You get a warning when a results table is empty
 or has `NaN` or `Inf`; with so few datasets that is not always a
 mistake.
 
+## How far is it
+
+A message says when a group is done, needs more datasets, is set aside
+or has a dataset that failed. Every minute (`report_minutes`) there is a
+summary with the time that is left. That is "not known yet" until every
+task is timed, and "at least" while a group can still need more once it
+is measured. An estimate gives two times: its own, and that of the full
+run after it.
+
+To see every task while it runs, use
+[`watch_progress()`](https://dm-k1.github.io/SimScheduler/reference/watch_progress.md)
+in a second terminal.
+
 ## When the code changes
 
 Before anything runs, the code of each task, its arguments and the
@@ -207,24 +226,36 @@ Other running:
 [`needed_for_mcse()`](https://dm-k1.github.io/SimScheduler/reference/needed_for_mcse.md),
 [`read_study()`](https://dm-k1.github.io/SimScheduler/reference/read_study.md),
 [`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md),
-[`studies`](https://dm-k1.github.io/SimScheduler/reference/studies.md)
+[`studies`](https://dm-k1.github.io/SimScheduler/reference/studies.md),
+[`watch_progress()`](https://dm-k1.github.io/SimScheduler/reference/watch_progress.md)
 
 ## Examples
 
 ``` r
 study <- example_study()
 progress <- run_simulations(study, workers = 0, budget = 1)
-#> t_interval/sample_of_normal_n10: done, 300 datasets
-#> t_interval/sample_of_skewed_n10: done, 600 datasets
-#> t_interval/sample_of_normal_n50: done, 250 datasets
-#> t_interval/sample_of_skewed_n50: done, 300 datasets
-#> 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450 back, 0 running.
-#>   Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 1
-#>   worker).
+#> 19:29:23 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+#> datasets
+#> 19:29:23 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> datasets
+#> 19:29:23 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> datasets
+#> 19:29:23 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> datasets
+#> 19:29:23 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 19:29:23 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> datasets
+#> 19:29:24 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 19:29:24 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> datasets
+#> 19:29:24 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 19:29:24 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 19:29:24 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
+#>   Core hours: less than 0.1 spent, nothing more is needed.
 #> t_interval: all results in
-#> /tmp/RtmpoBuAzv/example-19a91010d79f/results/per_dataset/t_interval.csv
+#> /tmp/RtmpfZ3bSx/example-193a56f0ce5/results/per_dataset/t_interval.csv
 #> t_interval: results tables in
-#> /tmp/RtmpoBuAzv/example-19a91010d79f/results/tables/t_interval: table.csv
+#> /tmp/RtmpfZ3bSx/example-193a56f0ce5/results/tables/t_interval: table.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
 #>                   task status asked_for  precision target
 #> 1 sample_of_normal_n10   done       300 0.01486023  0.015
@@ -243,5 +274,5 @@ run_simulations(study, mode = "dry", replace = list(
   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 ))
 #> t_interval: fine. Its tables, with numbers that mean nothing:
-#>   summarise_results("/tmp/RtmpoBuAzv/dry-run-19a9e7518c1/studies/t_interval.R")
+#>   summarise_results("/tmp/RtmpfZ3bSx/dry-run-193a269e5ae0/studies/t_interval.R")
 ```

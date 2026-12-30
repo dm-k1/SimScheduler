@@ -48,7 +48,8 @@ Other running:
 [`read_study()`](https://dm-k1.github.io/SimScheduler/reference/read_study.md),
 [`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md),
 [`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md),
-[`studies`](https://dm-k1.github.io/SimScheduler/reference/studies.md)
+[`studies`](https://dm-k1.github.io/SimScheduler/reference/studies.md),
+[`watch_progress()`](https://dm-k1.github.io/SimScheduler/reference/watch_progress.md)
 
 ## Examples
 

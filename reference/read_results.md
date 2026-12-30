@@ -86,17 +86,28 @@ Other results:
 ``` r
 study <- example_study()
 run_simulations(study, workers = 0, budget = 1)
-#> t_interval/sample_of_normal_n10: done, 300 datasets
-#> t_interval/sample_of_skewed_n10: done, 600 datasets
-#> t_interval/sample_of_normal_n50: done, 250 datasets
-#> t_interval/sample_of_skewed_n50: done, 300 datasets
-#> 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450 back, 0 running.
-#>   Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 1
-#>   worker).
+#> 19:29:20 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+#> datasets
+#> 19:29:20 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> datasets
+#> 19:29:20 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> datasets
+#> 19:29:20 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> datasets
+#> 19:29:20 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 19:29:21 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> datasets
+#> 19:29:21 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 19:29:21 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> datasets
+#> 19:29:21 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 19:29:21 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 19:29:21 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
+#>   Core hours: less than 0.1 spent, nothing more is needed.
 #> t_interval: all results in
-#> /tmp/RtmpoBuAzv/example-19a96f4022fe/results/per_dataset/t_interval.csv
+#> /tmp/RtmpfZ3bSx/example-193a3d33aee4/results/per_dataset/t_interval.csv
 #> t_interval: results tables in
-#> /tmp/RtmpoBuAzv/example-19a96f4022fe/results/tables/t_interval: table.csv
+#> /tmp/RtmpfZ3bSx/example-193a3d33aee4/results/tables/t_interval: table.csv
 head(read_results(study))
 #>   covered       lower    upper dataset  shape  n                 task
 #> 1    TRUE  0.98124063 1.953736       1 normal 10 sample_of_normal_n10
