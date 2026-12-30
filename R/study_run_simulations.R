@@ -70,6 +70,18 @@
 #' for one run, and leave it out after that. Otherwise delete the folder of the
 #' task in `batches/`, and it runs again.
 #'
+#' @section When a study goes on:
+#' Results can also depend on something that the code does not show, such as a
+#' data file or a program outside R. So before anything new runs, the last saved
+#' dataset that did not fail runs again, for each task that still has something
+#' to run. A message says that the results are the same, or a warning says which
+#' task and dataset are not. The run goes on in both cases: a difference can be
+#' meant, and another kind of processor can give small ones.
+#'
+#' Only `measured` decides: what is in `other`, such as a time, may change. It
+#' costs one dataset per task, on the workers, and that is not in the core
+#' hours. `check_saved = FALSE` turns it off.
+#'
 #' @param ... The studies: their files `studies/<study>.R`, or names as in
 #'   [run_one()]. How to write one is in [studies].
 #' @param mode What kind of run: `"full"`, `"estimate"`, `"smoke"` or `"dry"`.
@@ -113,6 +125,8 @@
 #' @param log_folder Folder for what the workers print. `NULL`: not kept.
 #' @param report_minutes How often there is a summary in the messages, in
 #'   minutes. `Inf`: only at the end.
+#' @param check_saved When a study goes on: first run the last saved dataset of
+#'   each task again, and compare? See below.
 #' @returns The progress table, invisibly: a row per task (and method) with its
 #'   status, how many datasets it was given, how many failed or gave a warning,
 #'   how precise it is, the median time of a dataset (`seconds_per_dataset`),
@@ -147,7 +161,8 @@ run_simulations <- function(
   max_minutes = Inf,
   retry_failed = FALSE,
   log_folder = NULL,
-  report_minutes = 1
+  report_minutes = 1,
+  check_saved = TRUE
 ) {
   progress <- schedule(list(
     studies = list(...),
@@ -166,7 +181,8 @@ run_simulations <- function(
     max_minutes = max_minutes,
     retry_failed = retry_failed,
     log_folder = log_folder,
-    report_minutes = report_minutes
+    report_minutes = report_minutes,
+    check_saved = check_saved
   ))
   invisible(progress)
 }

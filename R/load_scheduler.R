@@ -1,7 +1,8 @@
 ## =====================================================================
 ##  Starts each manager of a run and passes its result on to the next. A manager
 ##  does not call another one: initialise_run(), track_tasks(),
-##  create_batches(), save_batches(), report_progress() and finalise_study()
+##  repeat_saved(), create_batches(), save_batches(), report_progress() and
+##  finalise_study()
 ## =====================================================================
 
 ## `arguments`: those of run_simulations(). Gives the progress table
@@ -61,6 +62,7 @@ work <- function(run) {
   on.exit(save_all(run), add = TRUE)
   needed <- track_tasks(run)
   report_progress(run)
+  repeat_saved(run, needed)
   repeat {
     results <- create_batches(run, needed)
     saved <- save_batches(run, results)

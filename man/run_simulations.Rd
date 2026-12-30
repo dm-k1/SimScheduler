@@ -20,7 +20,8 @@ run_simulations(
   max_minutes = Inf,
   retry_failed = FALSE,
   log_folder = NULL,
-  report_minutes = 1
+  report_minutes = 1,
+  check_saved = TRUE
 )
 }
 \arguments{
@@ -82,6 +83,9 @@ needs: a dataset that is only slow should not be left out. Not used with
 
 \item{report_minutes}{How often there is a summary in the messages, in
 minutes. \code{Inf}: only at the end.}
+
+\item{check_saved}{When a study goes on: first run the last saved dataset of
+each task again, and compare? See below.}
 }
 \value{
 The progress table, invisibly: a row per task (and method) with its
@@ -168,6 +172,20 @@ message, name it in \code{accept}, as the error does: \code{accept = "draw"}. Th
 batches are then kept, and count as made with the code you have now. Use it
 for one run, and leave it out after that. Otherwise delete the folder of the
 task in \verb{batches/}, and it runs again.
+}
+
+\section{When a study goes on}{
+
+Results can also depend on something that the code does not show, such as a
+data file or a program outside R. So before anything new runs, the last saved
+dataset that did not fail runs again, for each task that still has something
+to run. A message says that the results are the same, or a warning says which
+task and dataset are not. The run goes on in both cases: a difference can be
+meant, and another kind of processor can give small ones.
+
+Only \code{measured} decides: what is in \code{other}, such as a time, may change. It
+costs one dataset per task, on the workers, and that is not in the core
+hours. \code{check_saved = FALSE} turns it off.
 }
 
 \examples{
