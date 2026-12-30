@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">SimScheduler</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,12 +34,58 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="simscheduler-020">SimScheduler 0.2.0<a class="anchor" aria-label="anchor" href="#simscheduler-020"></a></h2>
+<div class="section level3">
+<h3 id="a-study-is-one-file-0-2-0">A study is one file<a class="anchor" aria-label="anchor" href="#a-study-is-one-file-0-2-0"></a></h3>
+<ul><li>Breaking change: a study is now one R file that ends with <code><a href="../reference/simulation.html">simulation()</a></code>: the design, the functions, and when to stop. There is no plan any more: <code>create_plan()</code>, <code>write_plan()</code> and the folder <code>plan/</code> are gone. A wrong name or an argument that no function has is an error as soon as the file is read.</li>
+<li>To change a study of version 0.1.0:
+<ul><li>the columns <code>arg_...</code> become <code><a href="../reference/create_design.html">create_design()</a></code>, without <code>arg_</code>, and the columns <code>label_...</code> stay as they are;</li>
+<li>
+<code>generate</code>, <code>analyse</code> and <code>methods</code> are the functions themselves, and not their names as text;</li>
+<li>
+<code>target_type</code> is <code>stop_rule</code>, the function itself; <code>first</code> is <code>first_datasets</code>; <code>target</code> and <code>batch</code> stay;</li>
+<li>your own function for the precision takes <code>(results)</code> and returns only the precision. It can also take <code>target</code>, and return a data frame with <code>precision</code> and <code>target</code>, but no <code>needed</code> any more;</li>
+<li>
+<code>target_type</code> <code>mcse</code> is <code>stop_rule = mcse_of_means</code>, and <code>count</code> is a fixed number, <code>datasets_needed = 500</code>;</li>
+<li>the function <code>summarise_study()</code> can have any name: <code>summarise =</code>.</li>
+</ul>
+With the same names of the file, the <code>generate</code> function, its arguments and the methods, all random numbers stay the same, and saved batches of 0.1.0 still count.</li>
+<li>Breaking change: <code><a href="../reference/run_simulations.html">run_simulations()</a></code> replaces <code>run_plans()</code>, and <code><a href="../reference/read_results.html">summarise_results()</a></code> replaces <code>summarise_plan()</code>. <code><a href="../reference/read_study.html">read_study()</a></code> gives <code>tasks</code> in place of <code>plan</code>.</li>
+<li>Breaking change: <code>measured_together</code> is gone. The methods of a row are still measured together.</li>
+<li>Breaking change: the column <code>target_type</code> of the progress table is called <code>stop_rule</code>.</li>
+<li>Breaking change: <code>datasets_needed()</code> is called <code><a href="../reference/needed_for_mcse.html">needed_for_mcse()</a></code>. SimScheduler uses it itself, unless you give <code><a href="../reference/simulation.html">simulation()</a></code> another function in <code>datasets_needed</code>.</li>
+<li>
+<code>small</code> in <code><a href="../reference/simulation.html">simulation()</a></code> is a small design, for <code>mode = "smoke"</code> and <code>"dry"</code>.</li>
+<li>
+<code>accept</code> in <code><a href="../reference/run_simulations.html">run_simulations()</a></code> keeps the saved batches after a change in the code that cannot affect them.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="other-changes-0-2-0">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-0-2-0"></a></h3>
+<ul><li>The results never replace what the design says. A result with the name of an argument, a label, <code>method</code>, <code>task</code>, <code>dataset</code> or <code>master_seed</code> is an error now, that names it.</li>
+<li>A result called <code>target</code>, <code>first</code>, <code>batch</code>, <code>methods</code> or <code>target_type</code> is no longer left out of <code>results/per_dataset/</code>.</li>
+<li>An argument of the design is an error when R would take it for another one: <code>n</code> for <code>n_draws</code>, in a function that also has <code>...</code>.</li>
+<li>A design with a formula, a fitted model, a function or a date is an error. It became text.</li>
+<li>
+<code><a href="../reference/run_one.html">run_one()</a></code> refuses more than one dataset or task, and a number that is not whole.</li>
+<li>
+<code><a href="../reference/read_results.html">read_results()</a></code>, <code><a href="../reference/read_results.html">summarise_results()</a></code> and <code><a href="../reference/read_results.html">save_results()</a></code> warn when the code has changed since the results were made. They gave the old numbers without saying so.</li>
+<li>A run that ends before a study is done, or that refuses changed code, says that the files in <code>results/</code> are older ones.</li>
+<li>A dataset for which <code>measured</code> has no rows was silently not in the results. Now a warning counts them.</li>
+<li>The code of a study is compared with <code><a href="https://dm-k1.github.io/cached/reference/cached_changed.html" class="external-link">cached::cached_changed()</a></code>, so cached 0.3.0 or newer is needed.</li>
+<li>The progress message also counts datasets, so it moves while a group is busy. It says “at least” when more can be needed than is known now, and how many tasks have nothing back yet.</li>
+<li>A task that is set aside says how many datasets failed, and how many may.</li>
+<li>Messages and warnings are made with cli too. In an interactive session, messages go to the output and not to the error stream, as in other packages that use cli.</li>
+<li>An argument whose name only begins with <code>method</code> no longer changes the seeds of the analysis, or stops the run when it is a number.</li>
+<li>Errors are made with cli and name the function that you called. Errors and warnings of a study’s functions are saved whole, without colors or line breaks for the width of the console.</li>
+</ul></div>
+</div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="simscheduler-010">SimScheduler 0.1.0<a class="anchor" aria-label="anchor" href="#simscheduler-010"></a></h2>
 <ul><li>First version, moved out of the flatcor simulation studies.</li>
 <li>A plan names two functions, <code>generate</code> and <code>analyse</code>, and a list of <code>methods</code> that each run on a worker of their own with the same data.</li>
-<li>A target function says how precise the results are and how many datasets they need. It can use <code><a href="../reference/datasets_needed.html">datasets_needed()</a></code>.</li>
+<li>A target function says how precise the results are and how many datasets they need. It can use <code>datasets_needed()</code>.</li>
 <li>
-<code>mode</code> in <code><a href="../reference/run_plans.html">run_plans()</a></code> says what kind of run it is. <code>"dry"</code> tries whole studies in seconds, with quick stand-ins for their slow functions, and <code>"smoke"</code> tries them with the real ones. <code>"estimate"</code> says how long the full run will take. These replace <code>dry_run()</code> and <code>first_round_only</code>.</li>
+<code>mode</code> in <code>run_plans()</code> says what kind of run it is. <code>"dry"</code> tries whole studies in seconds, with quick stand-ins for their slow functions, and <code>"smoke"</code> tries them with the real ones. <code>"estimate"</code> says how long the full run will take. These replace <code>dry_run()</code> and <code>first_round_only</code>.</li>
 <li>
 <code>"dry"</code> and <code>"smoke"</code> warn about results tables that are empty or have <code>NaN</code> or <code>Inf</code>.</li>
 <li>The run time that is reported is also given in hours on your workers and per task (<code>core_hours_left</code>), and tasks of which none has run yet are no longer counted as 0.</li>
@@ -50,20 +96,20 @@
 <li>
 <code>TRUE</code> and <code>FALSE</code> in a plan are passed to the study’s functions as logical values.</li>
 <li>
-<code><a href="../reference/run_plans.html">run_plans()</a></code> also takes the name of a study, and workers use the libraries of your session, also when a startup file such as <code>.Rprofile</code> sets others.</li>
+<code>run_plans()</code> also takes the name of a study, and workers use the libraries of your session, also when a startup file such as <code>.Rprofile</code> sets others.</li>
 <li>Seeds are made with MD5. Before, a task with many datasets could have several with the same seed and so the same data. All random numbers are other ones now. Results of an older version can be read, but such a study is not continued: run it from the start.</li>
 <li>A target function and <code>summarise_study()</code> give the same random numbers whatever <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">RNGkind()</a></code> is.</li>
-<li>Warnings of a study’s functions are saved per dataset, and <code><a href="../reference/run_plans.html">run_plans()</a></code> counts them.</li>
+<li>Warnings of a study’s functions are saved per dataset, and <code>run_plans()</code> counts them.</li>
 <li>
-<code>max_minutes</code> in <code><a href="../reference/run_plans.html">run_plans()</a></code> stops a batch that takes too long.</li>
+<code>max_minutes</code> in <code>run_plans()</code> stops a batch that takes too long.</li>
 <li>A missing label in <code>measured</code> is measured like any other. Before, its rows were left out.</li>
 <li>
-<code><a href="../reference/run_plans.html">run_plans()</a></code> stops when another run is working on the same study. After a crash a new run goes on as usual.</li>
+<code>run_plans()</code> stops when another run is working on the same study. After a crash a new run goes on as usual.</li>
 <li>
-<code>cores_per_worker</code> in <code><a href="../reference/run_plans.html">run_plans()</a></code> replaces <code>cores_per_batch</code>. It also lets the code in a worker use that many cores (the option <code>mc.cores</code>), and you get a warning when all workers together need more cores than there are.</li>
+<code>cores_per_worker</code> in <code>run_plans()</code> replaces <code>cores_per_batch</code>. It also lets the code in a worker use that many cores (the option <code>mc.cores</code>), and you get a warning when all workers together need more cores than there are.</li>
 <li>All batches of a task are in one file, <code>batches.rds</code>, and no longer in a file each.</li>
 <li>A target function gets only the columns of <code>measured</code>, with <code>task</code>, <code>method</code>, <code>dataset</code> and the plan’s arguments. Using another column, such as one of <code>other</code>, is an error that names it. This can break a study: put what the precision needs in <code>measured</code>.</li>
-<li>When a study is done, <code><a href="../reference/run_plans.html">run_plans()</a></code> also saves the tables of <code>summarise_study()</code>, in <code>results/tables/</code>.</li>
+<li>When a study is done, <code>run_plans()</code> also saves the tables of <code>summarise_study()</code>, in <code>results/tables/</code>.</li>
 <li>When a study is done, <code>results/versions/&lt;study&gt;.txt</code> says with which versions of R and the packages its tasks started.</li>
 <li>
 <code>"estimate"</code> also says how long the longest batches take, so you can choose <code>batch</code>.</li>
@@ -72,9 +118,10 @@
 <li>A run leaves the settings for threads in your session as they were.</li>
 <li>A study with a helper called <code>mcse()</code> that is not a target function gives a clear error.</li>
 <li>
-<code><a href="../reference/run_plans.html">run_plans()</a></code> refuses wrong settings, such as <code>workers = 1.5</code>, and misspelled arguments.</li>
+<code>run_plans()</code> refuses wrong settings, such as <code>workers = 1.5</code>, and misspelled arguments.</li>
 </ul></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

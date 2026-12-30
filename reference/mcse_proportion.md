@@ -1,9 +1,8 @@
 # Monte Carlo standard error of a proportion
 
-For a proportion, such as coverage, power or a type I error rate. A plan
-with `target_type` `mcse` uses it for every column of `TRUE` and
-`FALSE`, or 1 and 0; see
-[plans](https://dm-k1.github.io/SimScheduler/reference/plans.md).
+For a proportion, such as coverage, power or a type I error rate.
+[`mcse_of_means()`](https://dm-k1.github.io/SimScheduler/reference/mcse_of_means.md)
+uses it for every column of `TRUE` and `FALSE`, or 1 and 0.
 
 ## Usage
 
@@ -42,12 +41,14 @@ Statistician, 52*(2), 119-126.
 ## See also
 
 Other running:
-[`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md),
-[`datasets_needed()`](https://dm-k1.github.io/SimScheduler/reference/datasets_needed.md),
+[`create_design()`](https://dm-k1.github.io/SimScheduler/reference/create_design.md),
 [`example_study()`](https://dm-k1.github.io/SimScheduler/reference/example_study.md),
-[`plans`](https://dm-k1.github.io/SimScheduler/reference/plans.md),
+[`mcse_of_means()`](https://dm-k1.github.io/SimScheduler/reference/mcse_of_means.md),
+[`needed_for_mcse()`](https://dm-k1.github.io/SimScheduler/reference/needed_for_mcse.md),
 [`read_study()`](https://dm-k1.github.io/SimScheduler/reference/read_study.md),
-[`run_plans()`](https://dm-k1.github.io/SimScheduler/reference/run_plans.md)
+[`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md),
+[`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md),
+[`studies`](https://dm-k1.github.io/SimScheduler/reference/studies.md)
 
 ## Examples
 

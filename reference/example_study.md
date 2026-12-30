@@ -19,32 +19,29 @@ example_study(folder = tempfile("example-"))
 
 ## Value
 
-The plan file, for
-[`run_plans()`](https://dm-k1.github.io/SimScheduler/reference/run_plans.md).
-The study's functions are in `studies/t_interval.R` in the same folder.
+The study's file, `studies/t_interval.R` in that folder, for
+[`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md).
 
 ## See also
 
 Other running:
-[`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md),
-[`datasets_needed()`](https://dm-k1.github.io/SimScheduler/reference/datasets_needed.md),
+[`create_design()`](https://dm-k1.github.io/SimScheduler/reference/create_design.md),
+[`mcse_of_means()`](https://dm-k1.github.io/SimScheduler/reference/mcse_of_means.md),
 [`mcse_proportion()`](https://dm-k1.github.io/SimScheduler/reference/mcse_proportion.md),
-[`plans`](https://dm-k1.github.io/SimScheduler/reference/plans.md),
+[`needed_for_mcse()`](https://dm-k1.github.io/SimScheduler/reference/needed_for_mcse.md),
 [`read_study()`](https://dm-k1.github.io/SimScheduler/reference/read_study.md),
-[`run_plans()`](https://dm-k1.github.io/SimScheduler/reference/run_plans.md)
+[`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md),
+[`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md),
+[`studies`](https://dm-k1.github.io/SimScheduler/reference/studies.md)
 
 ## Examples
 
 ``` r
-plan <- example_study()
-read.csv(plan)
-#>    generate    analyse arg_shape arg_n target_type target first batch
-#> 1 sample_of t_interval    normal    10        mcse  0.015   100    50
-#> 2 sample_of t_interval    normal    50        mcse  0.015   100    50
-#> 3 sample_of t_interval    skewed    10        mcse  0.015   100    50
-#> 4 sample_of t_interval    skewed    50        mcse  0.015   100    50
-cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")), sep = "\n")
+study <- example_study()
+cat(readLines(study), sep = "\n")
 #> ## How often does the 95% t interval of a mean contain the true mean?
+#> 
+#> library(SimScheduler)
 #> 
 #> ## One dataset. Both shapes have mean 1
 #> sample_of <- function(shape, n) {
@@ -61,7 +58,7 @@ cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")), sep
 #> }
 #> 
 #> ## The results table
-#> summarise_study <- function(results) {
+#> coverage_table <- function(results) {
 #>   tasks <- unname(split(results, results$task))
 #>   do.call(
 #>     rbind,
@@ -71,9 +68,20 @@ cat(readLines(file.path(dirname(dirname(plan)), "studies", "t_interval.R")), sep
 #>         n = one$n[1],
 #>         datasets = nrow(one),
 #>         coverage = mean(one$covered),
-#>         mcse = SimScheduler::mcse_proportion(one$covered)
+#>         mcse = mcse_proportion(one$covered)
 #>       )
 #>     })
 #>   )
 #> }
+#> 
+#> simulation(
+#>   design = create_design(shape = c("normal", "skewed"), n = c(10, 50)),
+#>   generate = sample_of,
+#>   analyse = t_interval,
+#>   stop_rule = mcse_of_means,
+#>   target = 0.015,
+#>   first_datasets = 100,
+#>   batch = 50,
+#>   summarise = coverage_table
+#> )
 ```

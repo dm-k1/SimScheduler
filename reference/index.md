@@ -2,21 +2,24 @@
 
 ## Running a study
 
-- [`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md)
-  [`write_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md)
-  : Make a plan in R
-- [`datasets_needed()`](https://dm-k1.github.io/SimScheduler/reference/datasets_needed.md)
-  : How many datasets would reach a target?
+- [`create_design()`](https://dm-k1.github.io/SimScheduler/reference/create_design.md)
+  : What a study varies
 - [`example_study()`](https://dm-k1.github.io/SimScheduler/reference/example_study.md)
   : A small example study
+- [`mcse_of_means()`](https://dm-k1.github.io/SimScheduler/reference/mcse_of_means.md)
+  : Monte Carlo standard error of every mean
 - [`mcse_proportion()`](https://dm-k1.github.io/SimScheduler/reference/mcse_proportion.md)
   : Monte Carlo standard error of a proportion
-- [`plans`](https://dm-k1.github.io/SimScheduler/reference/plans.md) :
-  Plans and studies
+- [`needed_for_mcse()`](https://dm-k1.github.io/SimScheduler/reference/needed_for_mcse.md)
+  : How many datasets would reach a target?
 - [`read_study()`](https://dm-k1.github.io/SimScheduler/reference/read_study.md)
-  : Read a plan and its study
-- [`run_plans()`](https://dm-k1.github.io/SimScheduler/reference/run_plans.md)
+  : Read a study without running it
+- [`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md)
   : Run simulation studies until they are precise enough
+- [`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md)
+  : Describe a simulation study
+- [`studies`](https://dm-k1.github.io/SimScheduler/reference/studies.md)
+  : How to write a study
 
 ## Looking at results
 
@@ -25,7 +28,7 @@
   : Read a saved batch, or run it again
 - [`read_results()`](https://dm-k1.github.io/SimScheduler/reference/read_results.md)
   [`save_results()`](https://dm-k1.github.io/SimScheduler/reference/read_results.md)
-  [`summarise_plan()`](https://dm-k1.github.io/SimScheduler/reference/read_results.md)
+  [`summarise_results()`](https://dm-k1.github.io/SimScheduler/reference/read_results.md)
   : Read the results of a study
 - [`run_one()`](https://dm-k1.github.io/SimScheduler/reference/run_one.md)
   : Run one dataset again

@@ -15,20 +15,20 @@ run_one(study, task, dataset, method = NULL)
 - study:
 
   The study's name, when the working folder is its project or the folder
-  around it, or else its plan file.
+  around it, or else its file.
 
 - task, dataset:
 
-  Which one, as in the columns of the results.
+  Which one: one task and one number, as in the columns of the results.
 
 - method:
 
-  For a plan with `methods`: one of them. `NULL`: all.
+  For a study with `methods`: one of them. `NULL`: all.
 
 ## Value
 
-A list with `data`, what the function in `generate` made, and `results`,
-its `measured` and `other` in one table.
+A list with `data`, what `generate` made, and `results`, its `measured`
+and `other` in one table.
 
 ## See also
 
@@ -39,8 +39,8 @@ Other results:
 ## Examples
 
 ``` r
-plan <- example_study()
-one <- run_one(plan, "sample_of_skewed_n10", 7)
+study <- example_study()
+one <- run_one(study, "sample_of_skewed_n10", 7)
 one$data
 #>  [1] 0.25635442 2.18955380 0.62254875 0.15051882 0.40430442 0.76588685
 #>  [7] 1.88298213 2.85555746 0.08187675 0.03131204

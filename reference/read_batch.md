@@ -16,7 +16,7 @@ rerun_batch(study, task, number, method = NULL)
 - study:
 
   The study's name, when the working folder is its project or the folder
-  around it, or else its plan file.
+  around it, or else its file.
 
 - task:
 
@@ -28,7 +28,7 @@ rerun_batch(study, task, number, method = NULL)
 
 - method:
 
-  For a plan with `methods`: which of them.
+  For a study with `methods`: which of them.
 
 ## Value
 
@@ -46,16 +46,21 @@ Other results:
 ## Examples
 
 ``` r
-plan <- example_study()
-run_plans(plan, workers = 0, budget = 1)
+study <- example_study()
+run_simulations(study, workers = 0, budget = 1)
 #> t_interval/sample_of_normal_n10: done, 300 datasets
 #> t_interval/sample_of_skewed_n10: done, 600 datasets
 #> t_interval/sample_of_normal_n50: done, 250 datasets
 #> t_interval/sample_of_skewed_n50: done, 300 datasets
-#> 4 of 4 groups done, 0 set aside. Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 1 worker).
-#> t_interval: all results in /tmp/RtmpPAGIlq/example-196073ecf4a/results/per_dataset/t_interval.csv
-#> t_interval: results tables in /tmp/RtmpPAGIlq/example-196073ecf4a/results/tables/t_interval: table.csv
-batch <- read_batch(plan, "sample_of_skewed_n10", 1)
-identical(batch$results, rerun_batch(plan, "sample_of_skewed_n10", 1)$results)
+#> 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450 back, 0 running.
+#>   Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 1
+#>   worker).
+#> t_interval: all results in
+#> /tmp/RtmpU2ECA5/example-190b422cca4a/results/per_dataset/t_interval.csv
+#> t_interval: results tables in
+#> /tmp/RtmpU2ECA5/example-190b422cca4a/results/tables/t_interval: table.csv
+batch <- read_batch(study, "sample_of_skewed_n10", 1)
+identical(batch$results, rerun_batch(study, "sample_of_skewed_n10",
+1)$results)
 #> [1] TRUE
 ```

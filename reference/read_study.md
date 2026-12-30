@@ -1,9 +1,9 @@
-# Read a plan and its study
+# Read a study without running it
 
-Checks the two files as
-[`run_plans()`](https://dm-k1.github.io/SimScheduler/reference/run_plans.md)
-does, and gives what is in them. Useful to try or test a study's
-functions on their own.
+Checks the file as
+[`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md)
+does, and gives what is in it. Useful to try or test a study's functions
+on their own.
 
 ## Usage
 
@@ -16,7 +16,7 @@ read_study(study, seed = 0)
 - study:
 
   The study's name, when the working folder is its project or the folder
-  around it, or else its plan file.
+  around it, or else its file.
 
 - seed:
 
@@ -24,29 +24,34 @@ read_study(study, seed = 0)
 
 ## Value
 
-A list with `plan`, a data frame with the name of each `task`;
-`arguments`, per task what its function gets (with `methods`: per
-method, as `<task>/<method>`); and `functions`, an environment with the
-study's functions.
+A list with `tasks`, a data frame with the name of each task, its
+arguments and labels, and how much runs; `arguments`, per task what its
+functions get (with `methods`: per method, as `<task>/<method>`); and
+`functions`, an environment with all that the file makes.
 
 ## See also
 
 Other running:
-[`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md),
-[`datasets_needed()`](https://dm-k1.github.io/SimScheduler/reference/datasets_needed.md),
+[`create_design()`](https://dm-k1.github.io/SimScheduler/reference/create_design.md),
 [`example_study()`](https://dm-k1.github.io/SimScheduler/reference/example_study.md),
+[`mcse_of_means()`](https://dm-k1.github.io/SimScheduler/reference/mcse_of_means.md),
 [`mcse_proportion()`](https://dm-k1.github.io/SimScheduler/reference/mcse_proportion.md),
-[`plans`](https://dm-k1.github.io/SimScheduler/reference/plans.md),
-[`run_plans()`](https://dm-k1.github.io/SimScheduler/reference/run_plans.md)
+[`needed_for_mcse()`](https://dm-k1.github.io/SimScheduler/reference/needed_for_mcse.md),
+[`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md),
+[`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md),
+[`studies`](https://dm-k1.github.io/SimScheduler/reference/studies.md)
 
 ## Examples
 
 ``` r
 study <- read_study(example_study())
-names(study$arguments)
-#> [1] "sample_of_normal_n10" "sample_of_normal_n50" "sample_of_skewed_n10"
-#> [4] "sample_of_skewed_n50"
+study$tasks
+#>                   task  shape  n target first_datasets batch
+#> 1 sample_of_normal_n10 normal 10  0.015            100    50
+#> 2 sample_of_normal_n50 normal 50  0.015            100    50
+#> 3 sample_of_skewed_n10 skewed 10  0.015            100    50
+#> 4 sample_of_skewed_n50 skewed 50  0.015            100    50
 study$functions$sample_of(shape = "normal", n = 10)
-#>  [1] -0.4000435  1.2553171 -1.4372636  0.9944287  1.6215527  2.1484116
-#>  [7] -0.8218177  0.7526747  0.7558004  0.7172946
+#>  [1]  1.0700349  0.3608767  0.9500351  0.7485166  1.4447971  3.7554176
+#>  [7]  1.0465314  1.5777091  1.1181949 -0.9117205
 ```
