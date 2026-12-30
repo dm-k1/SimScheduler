@@ -100,8 +100,9 @@ check_simulation <- function(simulation) {
 ## `name`: that of the argument. Also the functions must take its columns
 check_design <- function(design, name, simulation) {
   wrong <- function(text) {
+    text[1] <- paste0("{.arg {name}}: ", text[1])
     cli::cli_abort(
-      paste0("{.arg {name}}: ", text),
+      text,
       call = called_function(),
       .envir = parent.frame()
     )
@@ -110,6 +111,17 @@ check_design <- function(design, name, simulation) {
     wrong("must be a data frame with one or more rows.")
   }
   check_plain_columns(design)
+  for (column in names(design)) {
+    almost <- almost_whole(design[[column]])
+    if (length(almost) > 0) {
+      # nolint next: object_usage_linter. In the message.
+      number <- format(almost[1], digits = 17)
+      wrong(c(
+        "{.code {column}} has {number}, which is almost {round(almost[1])}. Then a function such as {.fn rnorm} can take a number less.",
+        i = "It comes from a calculation: put {.fn round} around it."
+      ))
+    }
+  }
   empty <- vapply(design, function(column) any(column %in% ""), NA)
   if (any(empty)) {
     wrong(
@@ -146,6 +158,17 @@ check_design <- function(design, name, simulation) {
     fns <- functions_of(each[i, ], simulation)
     check_task_arguments(fns, names(arguments_of(each, i)), each$task[i])
   }
+}
+
+## The numbers that a calculation was meant to give as whole, such as 0.29 *
+## 100, which is 28.999999999999996. Not those near 0
+almost_whole <- function(x) {
+  if (!is.numeric(x)) {
+    return(numeric())
+  }
+  x <- x[is.finite(x)]
+  off <- abs(x - round(x))
+  x[off > 0 & off < pmin(1e-6, 1e-12 * abs(x)) & round(x) != 0]
 }
 
 ## What the function of a row gets. Without the blank cells, so a new column for

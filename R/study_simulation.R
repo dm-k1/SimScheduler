@@ -185,7 +185,10 @@ NULL
 #' data frame will do.
 #'
 #' A design holds only text, numbers, `TRUE` and `FALSE`. A formula, a model or
-#' a function is an error: make it in the study's file, and give its name.
+#' a function is an error: make it in the study's file, and give its name. So is
+#' a number that is almost whole, because a calculation such as `0.29 * 100`
+#' gives 28.999999999999996, and [rnorm()] then makes 28 numbers: use
+#' `round(0.29 * 100)`.
 #'
 #' @param ... The arguments of the study's functions, each with one or more
 #'   values, such as `n = c(50, 200)` for two rows, and columns `label_...` for
