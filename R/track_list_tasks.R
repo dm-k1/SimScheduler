@@ -7,9 +7,11 @@
 ##  seed is made from the name of the row.
 ##
 ##  A task's datasets are numbered 1, 2, 3, ... It uses the first ones that
-##  succeed (with every method), as many as its target needs. So its results do
-##  not depend on the order of the batches, their size, or whether the run was
-##  interrupted.
+##  succeed (with every method), as many as its target needs. All datasets up to
+##  the last of these run with every method, also with one when another failed.
+##  What ran after that one counts for nothing. So the results and what failed
+##  do not depend on the order of the batches, their size, or whether the run
+##  was interrupted.
 ## =====================================================================
 
 ## ---- The list ---------------------------------------------------------------
@@ -49,8 +51,29 @@ datasets_used <- function(task, tasks) {
   )
 }
 
+## The number of the last dataset it uses, and so how many must run
+last_dataset <- function(task, tasks) max(0, datasets_used(task, tasks))
+
 datasets_missing <- function(task, tasks) {
-  setdiff(datasets_used(task, tasks), task$datasets$dataset)
+  setdiff(seq_len(last_dataset(task, tasks)), task$datasets$dataset)
+}
+
+## How many it still needs. At most what it must have: with methods more can be
+## missing, because those that failed with another method run too
+datasets_short <- function(task, tasks) {
+  min(task$wanted, length(datasets_missing(task, tasks)))
+}
+
+## Those it uses that are back
+datasets_back <- function(task, tasks) {
+  intersect(datasets_used(task, tasks), task$datasets$dataset)
+}
+
+## Those that failed, only up to the last one it uses. What ran early and failed
+## after that one may never be needed, and in another run it does not run
+failed_so_far <- function(task, tasks) {
+  failed <- failed_datasets(task)
+  failed[failed <= last_dataset(task, tasks)]
 }
 
 

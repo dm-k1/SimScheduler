@@ -287,7 +287,7 @@ citation("SimScheduler")
 To cite package 'SimScheduler' in publications use:
 
   Kloppenburg D (2026). _SimScheduler: Run Simulation Studies Until
-  They Are Precise Enough_. R package version 0.3.0,
+  They Are Precise Enough_. R package version 0.3.0.9000,
   <https://github.com/dm-k1/SimScheduler>.
 
 A BibTeX entry for LaTeX users is
@@ -296,7 +296,7 @@ A BibTeX entry for LaTeX users is
     title = {SimScheduler: Run Simulation Studies Until They Are Precise Enough},
     author = {D.M. Kloppenburg},
     year = {2026},
-    note = {R package version 0.3.0},
+    note = {R package version 0.3.0.9000},
     url = {https://github.com/dm-k1/SimScheduler},
   }
 ```
