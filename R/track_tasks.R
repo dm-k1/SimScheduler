@@ -16,6 +16,7 @@ track_tasks <- function(run, saved = NULL, gave_up = NULL) {
   } else {
     for (id in names(saved)) {
       add_datasets(run, id, saved[[id]])
+      tell_failed(run, id, saved[[id]]$error)
     }
     changed <- unique(vapply(run$tasks[names(saved)], `[[`, "", "group"))
   }
@@ -27,6 +28,18 @@ track_tasks <- function(run, saved = NULL, gave_up = NULL) {
     if (!is_over(run, group)) next_step(run, group)
   }
   what_is_needed(run, changed)
+}
+
+## `errors`: of the datasets that were saved just now, NA for one that is fine
+tell_failed <- function(run, id, errors) {
+  errors <- errors[!is.na(errors)]
+  if (length(errors) > 0) {
+    datasets <- if (length(errors) == 1) "dataset" else "datasets"
+    first <- sub("\n.*", "", errors[[1]])
+    text <- sprintf("%d %s failed: %s", length(errors), datasets, first)
+    note <- paste0(datasets, ": ", first)
+    tell(run, id, "failed", text, note, length(errors))
+  }
 }
 
 ## list(tasks, hours). `tasks`: what each task of the changed groups needs now:

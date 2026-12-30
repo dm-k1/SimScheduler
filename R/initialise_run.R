@@ -2,7 +2,8 @@
 ##  What do we run, and may we? A manager: load_scheduler.R starts it first
 ## =====================================================================
 
-## Once per call of run_simulations(): gives the settings, with what their mode asks
+## Once per call of run_simulations(): gives the settings, with what their mode
+## asks
 initialise_settings <- function(arguments) {
   pick_mode(complete_arguments(arguments))
 }
@@ -59,6 +60,11 @@ new_run <- function(study_files, settings, locks) {
   run$to_save <- list() # batches waiting to be saved, by their task
   # when those of a task were last saved, and how many seconds it took
   run$saved <- list()
-  run$reported <- Sys.time()
+  # for the messages and the files in progress/
+  run$id <- basename(tempfile("run"))
+  run$started <- Sys.time()
+  run$reported <- run$started # the last summary
+  run$busy <- 0 # workers with a batch
+  run$back <- list() # per task: how many batches came back, and the last when
   run
 }

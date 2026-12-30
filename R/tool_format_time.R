@@ -22,6 +22,17 @@ time_in_words <- function(hours, workers, cores_per_worker) {
   )
 }
 
+## As a clock: hours, minutes and seconds
+as_clock <- function(seconds) {
+  seconds <- round(max(0, seconds))
+  sprintf(
+    "%.0f:%02.0f:%02.0f",
+    seconds %/% 3600,
+    (seconds %/% 60) %% 60,
+    seconds %% 60
+  )
+}
+
 seconds_in_words <- function(seconds) {
   if (seconds < 1) {
     "less than a second"

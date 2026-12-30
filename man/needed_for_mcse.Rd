@@ -22,9 +22,9 @@ divided by the square root of the number of datasets, and the spread stays
 about the same. So half the MCSE takes four times the datasets.
 }
 \details{
-It is an estimate, because the spread is one too. That is why \code{\link[=run_simulations]{run_simulations()}}
-measures again when the new datasets are back. A precision that shrinks in
-another way needs a calculation of its own.
+It is an estimate, because the spread is one too. That is why
+\code{\link[=run_simulations]{run_simulations()}} measures again when the new datasets are back. A
+precision that shrinks in another way needs a calculation of its own.
 }
 \examples{
 needed_for_mcse(0.10, 0.05, datasets_now = 50)
@@ -38,6 +38,7 @@ Other running:
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
-\code{\link{studies}}
+\code{\link{studies}},
+\code{\link[=watch_progress]{watch_progress()}}
 }
 \concept{running}

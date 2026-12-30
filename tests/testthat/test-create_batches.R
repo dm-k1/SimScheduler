@@ -41,6 +41,7 @@ two_workers <- function(back) {
   run$queue <- run$running <- run$in_batches <- run$new_batches <- list()
   run$over_budget <- FALSE
   run$started <- character()
+  run$reported <- Sys.time()
   run$pool <- list(
     size = 2,
     start = function(batch) run$started <- c(run$started, basename(batch$id)),
@@ -60,25 +61,28 @@ needs <- function(datasets, over = FALSE, hours = 0, this_round = NULL) {
 nothing <- list(tasks = list(), hours = 0)
 
 test_that("the others go on while a batch is on its way, and a result is given back at once", {
-  run <- two_workers(function() NULL)
+  run <- two_workers(function(wait) NULL)
   expect_identical(
     create_batches(run, needs(1:3)),
     list(on_their_way = "a", idle = FALSE)
   )
   expect_identical(run$started, c("batch_001", "batch_002"))
-  run$pool$next_back <- function() list(id = "f/batch_002", result = "results")
+  run$pool$next_back <- function(wait) {
+    list(id = "f/batch_002", result = "results")
+  }
   given <- create_batches(run, nothing)
   expect_identical(given$result, "results")
   expect_identical(given$batch$number, 2L)
   expect_named(run$running, "f/batch_001")
   # what a worker has already does not join the queue again
+  run$pool$next_back <- function(wait) NULL
   create_batches(run, needs(c(1, 3)))
   expect_length(run$started, 3)
   expect_length(run$queue, 0)
 })
 
 test_that("a lost batch goes first, until it was lost too often", {
-  run <- two_workers(function() list(id = "f/batch_001", lost = "crash"))
+  run <- two_workers(function(wait) list(id = "f/batch_001", lost = "crash"))
   expect_message(create_batches(run, needs(1:4)), "batch_001: lost, crash")
   expect_equal(vapply(run$queue, `[[`, 1L, "number"), c(1, 3, 4))
   given <- suppressMessages(create_batches(run, nothing))
@@ -88,7 +92,7 @@ test_that("a lost batch goes first, until it was lost too often", {
   )
   # one of a group that is over does not run again, and what waits leaves the
   # queue
-  run$pool$next_back <- function() list(id = "f/batch_002", lost = "crash")
+  run$pool$next_back <- function(wait) list(id = "f/batch_002", lost = "crash")
   suppressMessages(given <- create_batches(run, needs(NULL, over = TRUE)))
   expect_length(run$queue, 0)
   expect_null(given$gave_up)
@@ -96,7 +100,7 @@ test_that("a lost batch goes first, until it was lost too often", {
 })
 
 test_that("over the budget nothing new starts, and what was asked for early is not waited for", {
-  run <- two_workers(function() NULL)
+  run <- two_workers(function(wait) NULL)
   create_batches(run, needs(1:4))
   expect_identical(
     create_batches(run, needs(5:6, this_round = 9))$on_their_way,

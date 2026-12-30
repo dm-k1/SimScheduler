@@ -19,7 +19,8 @@ run_simulations(
   max_lost = 3,
   max_minutes = Inf,
   retry_failed = FALSE,
-  log_folder = NULL
+  log_folder = NULL,
+  report_minutes = 1
 )
 }
 \arguments{
@@ -77,6 +78,9 @@ needs: a dataset that is only slow should not be left out. Not used with
 \item{retry_failed}{Run the datasets that failed in earlier runs again?}
 
 \item{log_folder}{Folder for what the workers print. \code{NULL}: not kept.}
+
+\item{report_minutes}{How often there is a summary in the messages, in
+minutes. \code{Inf}: only at the end.}
 }
 \value{
 The progress table, invisibly: a row per task (and method) with its
@@ -89,10 +93,10 @@ of the stand-ins. \code{\link[=read_batch]{read_batch()}} has the errors and war
 \description{
 Runs the tasks of one or more studies on several workers. A task is a row of
 the design, and a batch some of its datasets. With \code{methods}, every method is
-a task of its own, and those of a row are a group: they are measured together.
-When the last batch of a row is back, its precision is measured. If that is
-not enough, the datasets it still lacks join the queue, where the longest
-batch goes first. No row waits for another.
+a task of its own, and those of a row are a group: they are measured
+together. When the last batch of a row is back, its precision is measured. If
+that is not enough, the datasets it still lacks join the queue, where the
+longest batch goes first. No row waits for another.
 }
 \details{
 When you change \code{target}, the next run measures again from \code{first_datasets}
@@ -101,11 +105,11 @@ on. It uses the saved batches, so nothing runs twice.
 Batches are saved in \verb{batches/} in the project folder, in one file per task
 and method. That is at once, or within a minute or so when they are short and
 many. So a run that stopped goes on where it was when you call
-\code{run_simulations()} again. Two runs cannot work on the same study at the same time: the second
-one stops with an error. \verb{progress/} shows how far each task is, and a study
-whose tasks are all done gets its final table in \verb{results/per_dataset/} and
-its results tables in \verb{results/tables/}, and the versions of R and the
-packages in \verb{results/versions/} (see \code{\link[=save_results]{save_results()}}).
+\code{run_simulations()} again. Two runs cannot work on the same study at the same
+time: the second one stops with an error. \verb{progress/} shows how far each task
+is, and a study whose tasks are all done gets its final table in
+\verb{results/per_dataset/} and its results tables in \verb{results/tables/}, and the
+versions of R and the packages in \verb{results/versions/} (see \code{\link[=save_results]{save_results()}}).
 }
 \section{Before the full run}{
 
@@ -130,13 +134,24 @@ tasks were slowest.
 }
 
 \code{"dry"} and \code{"smoke"} work in a temporary folder, so nothing in your project
-changes. The numbers mean nothing. They check that no dataset fails, that the precision can be measured, that
-\code{summarise} makes its tables, and that a dataset gives the same
-results when it is run again. The folder stays until you close R, and they
-say how to look at the tables in it. It is an error when a study has a
-problem; the other studies are tried first. You get a warning when a results
-table is empty or has \code{NaN} or \code{Inf}; with so few datasets that is not always
-a mistake.
+changes. The numbers mean nothing. They check that no dataset fails, that the
+precision can be measured, that \code{summarise} makes its tables, and that a
+dataset gives the same results when it is run again. The folder stays until
+you close R, and they say how to look at the tables in it. It is an error
+when a study has a problem; the other studies are tried first. You get a
+warning when a results table is empty or has \code{NaN} or \code{Inf}; with so few
+datasets that is not always a mistake.
+}
+
+\section{How far is it}{
+
+A message says when a group is done, needs more datasets, is set aside or has
+a dataset that failed. Every minute (\code{report_minutes}) there is a summary
+with the time that is left. That is "not known yet" until every task is
+timed, and "at least" while a group can still need more once it is measured.
+An estimate gives two times: its own, and that of the full run after it.
+
+To see every task while it runs, use \code{\link[=watch_progress]{watch_progress()}} in a second terminal.
 }
 
 \section{When the code changes}{
@@ -174,6 +189,7 @@ Other running:
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=read_study]{read_study()}},
 \code{\link[=simulation]{simulation()}},
-\code{\link{studies}}
+\code{\link{studies}},
+\code{\link[=watch_progress]{watch_progress()}}
 }
 \concept{running}

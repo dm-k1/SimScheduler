@@ -79,6 +79,10 @@ with names. \code{\link[=run_simulations]{run_simulations()}} saves them when th
 
 \section{Several methods}{
 
+To compare methods fairly, everything must be the same except the method: the
+same rows of the design, the same data and as many datasets. That is why
+methods have an argument of their own, and are not a column of the design.
+
 \code{methods} in \code{\link[=simulation]{simulation()}} is a list with a function per method, and
 \code{analyse} gets one of them as \code{method}:
 
@@ -134,9 +138,9 @@ and the arguments, and nothing else. Using another column, such as one of
 \code{other}, is an error: put it in \code{measured} if the precision needs it.
 
 If the quantities need different targets, give the function an argument
-\code{target} too. It gets the \code{target} of \code{simulation()}, and returns a data frame
-with the columns \code{precision} and \code{target}, and a row per quantity. Here a mean
-is precise enough when its MCSE is at most \code{target} times the mean:
+\code{target} too. It gets the \code{target} of \code{simulation()}, and returns a data
+frame with the columns \code{precision} and \code{target}, and a row per quantity. Here
+a mean is precise enough when its MCSE is at most \code{target} times the mean:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{relative_mcse <- function(results, target) \{
   by_method <- split(results$value, results$method)
@@ -155,7 +159,8 @@ would be, and the largest number counts. They run in whole batches, at least
 one, and then it is measured again. You can normally leave this argument out:
 \code{\link[=needed_for_mcse]{needed_for_mcse()}} is right for every precision that halves with four times
 the datasets, as an MCSE does. For another one, give a function of
-\verb{(mcse_now, mcse_target, datasets_now)}. It is called for each quantity apart.
+\verb{(mcse_now, mcse_target, datasets_now)}. It is called for each quantity
+apart.
 
 For a fixed number of datasets, give that number, and no stopping rule:
 \code{datasets_needed = 500}.
@@ -167,18 +172,18 @@ estimate of the SD.
 
 \section{Seeds}{
 
-Every dataset has one seed, made from the master seed of \code{\link[=run_simulations]{run_simulations()}}, the
-study, the task and the dataset's number. R's generator starts there, so
+Every dataset has one seed, made from the master seed of \code{\link[=run_simulations]{run_simulations()}},
+the study, the task and the dataset's number. R's generator starts there, so
 everything random in the dataset follows from it, whatever the size of the
 batches. So the same dataset always gives the same numbers, and can be made
-again on its own with \code{\link[=run_one]{run_one()}}. The name of a task is made from the names of
-the \code{generate} function and its arguments, with their values. So renaming the
-file, that function or an argument gives other random numbers. A program outside R, such as Stan, needs a
-seed of its own: draw it in the function, as in \code{seed <- sample.int(1e9, 1)}.
-Random numbers drawn inside \code{\link[parallel:mclapply]{parallel::mclapply()}} on several cores do not
-follow from the seed either. The analysis starts at a seed of its own, made
-from the dataset's and the method's name. The functions can also use
-\code{master_seed}.
+again on its own with \code{\link[=run_one]{run_one()}}. The name of a task is made from the names
+of the \code{generate} function and its arguments, with their values. So renaming
+the file, that function or an argument gives other random numbers. A program
+outside R, such as Stan, needs a seed of its own: draw it in the function, as
+in \code{seed <- sample.int(1e9, 1)}. Random numbers drawn inside
+\code{\link[parallel:mclapply]{parallel::mclapply()}} on several cores do not follow from the seed either.
+The analysis starts at a seed of its own, made from the dataset's and the
+method's name. The functions can also use \code{master_seed}.
 }
 
 \references{
@@ -195,6 +200,7 @@ Other running:
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},
-\code{\link[=simulation]{simulation()}}
+\code{\link[=simulation]{simulation()}},
+\code{\link[=watch_progress]{watch_progress()}}
 }
 \concept{running}

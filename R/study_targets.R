@@ -1,7 +1,7 @@
 #' Monte Carlo standard error of a proportion
 #'
-#' For a proportion, such as coverage, power or a type I error rate. [mcse_of_means()]
-#' uses it for every column of `TRUE` and `FALSE`, or 1 and 0.
+#' For a proportion, such as coverage, power or a type I error rate.
+#' [mcse_of_means()] uses it for every column of `TRUE` and `FALSE`, or 1 and 0.
 #'
 #' The usual formula, `sqrt(p * (1 - p) / n)`, is 0 when all datasets agree. A
 #' study would then stop as if it knew the proportion exactly: with a true
@@ -39,9 +39,9 @@ mcse_proportion <- function(x) {
 #' divided by the square root of the number of datasets, and the spread stays
 #' about the same. So half the MCSE takes four times the datasets.
 #'
-#' It is an estimate, because the spread is one too. That is why [run_simulations()]
-#' measures again when the new datasets are back. A precision that shrinks in
-#' another way needs a calculation of its own.
+#' It is an estimate, because the spread is one too. That is why
+#' [run_simulations()] measures again when the new datasets are back. A
+#' precision that shrinks in another way needs a calculation of its own.
 #'
 #' @param mcse_now The Monte Carlo standard error now. One number per quantity.
 #' @param mcse_target What it should be at most.
@@ -59,10 +59,10 @@ needed_for_mcse <- function(mcse_now, mcse_target, datasets_now) {
 
 #' Monte Carlo standard error of every mean
 #'
-#' For `stop_rule` in [simulation()]: with `target = 0.015`, a task runs until the
-#' MCSE of every mean is at most 0.015. For a mean that is
-#' `sd(x) / sqrt(length(x))`, and for a column of `TRUE` and `FALSE`, or 1 and
-#' 0, [mcse_proportion()]. It is measured for every numeric column of `measured`,
+#' For `stop_rule` in [simulation()]: with `target = 0.015`, a task runs until
+#' the MCSE of every mean is at most 0.015. For a mean that is `sd(x) /
+#' sqrt(length(x))`, and for a column of `TRUE` and `FALSE`, or 1 and 0,
+#' [mcse_proportion()]. It is measured for every numeric column of `measured`,
 #' apart for every combination of its other columns.
 #'
 #' @param results A data frame, with a column `dataset`.

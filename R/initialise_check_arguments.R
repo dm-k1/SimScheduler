@@ -1,9 +1,9 @@
 ## =====================================================================
-##  The arguments of run_simulations(): a wrong one is an error before anything runs
-## =====================================================================
+##  The arguments of run_simulations(): a wrong one is an error before anything
+## runs =====================================================================
 
-## `arguments`: those of run_simulations(), NULL when `workers` or `budget` was not
-## given. Gives them complete
+## `arguments`: those of run_simulations(), NULL when `workers` or `budget` was
+## not given. Gives them complete
 complete_arguments <- function(arguments) {
   check_no_names(arguments$studies)
   with(arguments, check_mode(mode, replace, if (datasets_given) datasets))
@@ -51,6 +51,7 @@ check_settings <- function(settings) {
   )
   must("max_lost", function(x) x >= 1 && whole(x), "a whole number, 1 or more")
   must("max_minutes", function(x) x > 0, "one number above 0")
+  must("report_minutes", function(x) x > 0, "one number above 0")
   accept <- settings$accept
   if (!is.null(accept) && (!is.character(accept) || anyNA(accept))) {
     cli::cli_abort(

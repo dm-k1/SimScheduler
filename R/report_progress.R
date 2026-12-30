@@ -3,27 +3,47 @@
 ##  the end
 ## =====================================================================
 
-## During the run: now and then a message, and a new progress table every few
-## seconds. A table with every task takes a while to write, and some batches
-## take no time
+## Before anything is read or run, so that who watches sees that it began
+report_start <- function(run) {
+  run$state <- "starting"
+  run$events <- list()
+  for (opened in run$studies) {
+    unlink(log_file(opened))
+  }
+  write_run(run)
+  run$state <- "running"
+}
+
+## During the run: a summary every `report_minutes`, and new files in progress/
+## every few seconds. A table with every task takes a while to write, and some
+## batches take no time
 report_progress <- function(run) {
-  if (difftime(Sys.time(), run$reported, units = "mins") > 10) {
+  if (seconds_until_summary(run) <= 0) {
     report(run)
     run$reported <- Sys.time()
   }
-  if (
-    is.null(run$written) ||
-      difftime(Sys.time(), run$written, units = "secs") > 5
-  ) {
+  if (is.null(run$written) || seconds_since(run$written) >= seconds_per_write) {
     write_progress(run)
+    # after it: when writing takes long, it is not done more often
     run$written <- Sys.time()
   }
 }
 
+seconds_per_write <- 5
+
+seconds_since <- function(time) {
+  as.numeric(difftime(Sys.time(), time, units = "secs"))
+}
+
+seconds_until_summary <- function(run) {
+  60 * (run$settings$report_minutes %||% 1) - seconds_since(run$reported)
+}
+
 ## At the end. Gives the progress table
 report_end <- function(run) {
+  run$state <- if (run$over_budget) "over the budget" else "finished"
   write_progress(run)
-  report(run)
+  report_last(run)
   if (run$settings$only_first_round) {
     report_estimate(run)
   } else {
@@ -32,39 +52,97 @@ report_end <- function(run) {
   progress_of(run)
 }
 
+## Also after an error, or Ctrl+C: then who watches sees that it is over
+report_stopped <- function(run) {
+  if (run$state %in% c("starting", "running")) {
+    run$state <- "stopped"
+    write_run(run)
+  }
+}
+
 
 ## ---- The messages -----------------------------------------------------------
 
+## Something that happened to a task: a line in the messages, and one for who
+## watches. `name`: <study>/<task>, and also the method when it is about one.
+## `kind`: "done", "needs", "failed", "set aside" or "lost". `count` and `note`:
+## the same as `text` but short, for who watches: 5, "datasets more"
+tell <- function(run, name, kind, text, note, count = NA) {
+  now <- Sys.time()
+  cli::cli_inform("{format(now, '%H:%M:%S')} {name}: {text}")
+  event <- list(
+    at = now,
+    study = sub("/.*", "", name),
+    task = sub("^[^/]*/", "", name),
+    kind = kind,
+    count = count,
+    note = note
+  )
+  run$events <- c(run$events, list(event))
+}
+
+## A summary during the run. An estimate counts only its own round here: what
+## the full run needs after it is another number
 report <- function(run) {
+  # nolint next: object_usage_linter. In the message.
+  over <- vapply(names(run$groups), function(group) is_over(run, group), NA)
+  # nolint next: object_usage_linter. In the message.
+  aside <- sum(startsWith(vapply(run$status, `[[`, "", "state"), "set aside"))
+  # nolint next: object_usage_linter. In the message.
+  count <- count_datasets(run)
+  left <- time_left(run)
+  # nolint next: object_usage_linter. In the message.
+  at_least <- if (left$at_least) "at least "
+  # nolint next: object_usage_linter. In the message.
+  ready <- if (run$settings$only_first_round) "ready" else "done"
+  cli::cli_inform(c(
+    "{format(Sys.time(), '%H:%M:%S')} Running {as_clock(seconds_since(run$started))}. {sum(over) - aside} of {length(over)} groups {ready}, {aside} set aside. Datasets: {count$back} of {at_least}{count$needed}. {workers_in_words(run$busy, run$settings$workers)}",
+    " " = "Core hours: {hours_in_words(hours_spent(run))} spent. {left_in_words(left)}"
+  ))
+  if (run$settings$only_first_round) {
+    cli::cli_inform(c(" " = after_in_words(left)))
+  }
+}
+
+## The last one, with what is still needed
+report_last <- function(run) {
   states <- vapply(run$status, `[[`, "", "state")
   # nolint next: object_usage_linter. In the message.
   aside <- startsWith(states, "set aside")
   # nolint next: object_usage_linter. In the message.
-  count <- count_datasets(run)
+  count <- count_datasets(run, all = TRUE)
   expected <- hours_expected(run)
   # nolint next: object_usage_linter. In the message.
   at_least <- if (may_need_more(run, expected)) "at least "
+  # nolint next: object_usage_linter. In the message.
+  then <- if (run$settings$only_first_round) {
+    ". For the full run after this: "
+  } else {
+    ", "
+  }
+  # nolint next: object_usage_linter. In the message.
+  still <- if (!anyNA(expected) && sum(expected) == 0) {
+    "nothing more is needed."
+  } else {
+    expected_in_words(run, expected)
+  }
   cli::cli_inform(c(
-    "{sum(states == 'done')} of {length(states)} groups done, {sum(aside)} set aside. Datasets: {count$back} of {at_least}{count$needed} back, {count$running} running.",
-    " " = "Core hours: {hours_in_words(hours_spent(run))} spent, {expected_in_words(run, expected)}"
+    "{format(Sys.time(), '%H:%M:%S')} Ran {as_clock(seconds_since(run$started))}. {sum(states == 'done')} of {length(states)} groups done, {sum(aside)} set aside. Datasets: {count$back} of {at_least}{count$needed}.",
+    " " = "Core hours: {hours_in_words(hours_spent(run))} spent{then}{still}"
   ))
 }
 
-## The datasets that are needed so far, those of them that are back, and those
-## at a worker. With `methods` a dataset counts once per method. A task that is
-## set aside needs nothing more
-count_datasets <- function(run) {
+## The datasets that are needed so far, and those of them that are back. With
+## `methods` a dataset counts once per method. A task that is set aside needs
+## nothing more. `all`: also what an estimate leaves for the full run
+count_datasets <- function(run, all = !run$settings$only_first_round) {
   tasks <- Filter(function(task) !is_aside(run, task), run$tasks)
-  needed <- sum(vapply(tasks, `[[`, 1, "wanted"))
-  missing <- lapply(tasks, datasets_missing, run$tasks)
+  wanted <- sum(vapply(tasks, `[[`, 1, "wanted"))
+  missing <- function(task) length(datasets_missing(task, run$tasks))
+  back <- wanted - sum(vapply(tasks, missing, 1L))
   list(
-    needed = needed,
-    back = needed - sum(lengths(missing)),
-    running = sum(vapply(
-      run$running,
-      function(batch) length(batch$work$datasets),
-      1L
-    ))
+    needed = if (all) wanted else back + sum(datasets_to_run(run)),
+    back = back
   )
 }
 
@@ -140,64 +218,48 @@ longest_batches <- function(run, most = 5) {
 }
 
 
-## ---- The progress table -----------------------------------------------------
+## ---- What is still expected -------------------------------------------------
 
-progress_of <- function(run) {
-  status <- run$status[vapply(run$tasks, `[[`, "", "group")]
-  per_task <- function(value, type) unname(vapply(run$tasks, value, type))
-  data.frame(
-    study = per_task(function(task) task$study, ""),
-    task = per_task(function(task) task$name, ""),
-    method = per_task(
-      function(task) {
-        if (is.na(task$row$methods)) NA_character_ else task$arguments$method
-      },
-      ""
-    ),
-    group = per_task(function(task) sub("^[^/]*/", "", task$group), ""),
-    stop_rule = per_task(function(task) task$row$stop_rule, ""),
-    status = unname(vapply(status, `[[`, "", "state")),
-    asked_for = per_task(function(task) task$wanted, 1),
-    still_needed = per_task(
-      function(task) length(datasets_missing(task, run$tasks)),
-      1L
-    ),
-    failed = per_task(function(task) length(failed_datasets(task)), 1L),
-    warned = per_task(function(task) sum(!is.na(task$datasets$warning)), 1L),
-    precision = unname(vapply(
-      status,
-      function(one) as.numeric(one$precision %||% NA),
-      1
-    )),
-    target = unname(vapply(
-      status,
-      function(one) as.numeric(one$target %||% NA),
-      1
-    )),
-    seconds_per_dataset = per_task(seconds_per_dataset, 1),
-    core_hours = per_task(
-      function(task) in_hours(run, sum(task$datasets$seconds)),
-      1
-    ),
-    core_hours_left = unname(hours_expected(run))
+## `left`: what time_left() gives, or the same from the file of a run. The same
+## words in the messages and for who watches
+left_in_words <- function(left) {
+  if (is.na(left$seconds)) {
+    return(sprintf("Time left: not known yet (%s).", not_timed(left$not_timed)))
+  }
+  sprintf(
+    "Time left: %s %s.",
+    if (left$at_least) "at least" else "about",
+    as_clock(left$seconds)
   )
 }
 
-write_progress <- function(run) {
-  progress <- progress_of(run)
-  for (opened in run$studies) {
-    write_whole(opened$progress_file, function(partial) {
-      utils::write.csv(
-        progress[progress$study == opened$name, ],
-        partial,
-        row.names = FALSE
-      )
-    })
+after_in_words <- function(left) {
+  if (is.na(left$after)) {
+    return(sprintf(
+      "The full run after this: not known yet (%d %s not measured).",
+      left$not_measured,
+      if (left$not_measured == 1) "group" else "groups"
+    ))
   }
+  sprintf(
+    "The full run after this: %s %s.",
+    if (left$after_at_least) "at least" else "about",
+    as_clock(left$after)
+  )
 }
 
+not_timed <- function(tasks) {
+  sprintf("%d %s not timed", tasks, if (tasks == 1) "task" else "tasks")
+}
 
-## ---- What is still expected -------------------------------------------------
+## With 0 workers the batches run in the session itself
+workers_in_words <- function(busy, workers) {
+  if (workers == 0) {
+    "No workers: one batch at a time."
+  } else {
+    sprintf("%.0f of %.0f workers busy.", busy, workers)
+  }
+}
 
 ## `expected`: the hours of some tasks, by their names, NA when none of its
 ## datasets is back

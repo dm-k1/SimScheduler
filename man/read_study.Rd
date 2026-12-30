@@ -36,6 +36,7 @@ Other running:
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
-\code{\link{studies}}
+\code{\link{studies}},
+\code{\link[=watch_progress]{watch_progress()}}
 }
 \concept{running}

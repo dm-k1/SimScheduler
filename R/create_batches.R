@@ -4,17 +4,16 @@
 ## =====================================================================
 
 ## `needed`: what track_tasks() gives. Hands batches to the free workers and
-## waits until one is back, at most a minute: the others go on. Gives a list
-## with
-##   batch, result   the one that is back, if there is one
-##   gave_up         list(group, reason) when a batch was lost too often
-##   on_their_way    the tasks of which other batches of this round wait or run
-##   idle            TRUE: no worker had anything to do
+## waits until one is back, at most a few seconds: the others go on. Gives a
+## list with batch, result the one that is back, if there is one gave_up
+## list(group, reason) when a batch was lost too often on_their_way the tasks of
+## which other batches of this round wait or run idle TRUE: no worker had
+## anything to do
 create_batches <- function(run, needed) {
   queue_needed(run, needed$tasks)
-  # over the budget nothing new starts; what is running comes back. Not only when
-  # more is needed: a fast dataset can take 0 seconds by the clock, and with a
-  # budget of 0 it may not start either
+  # over the budget nothing new starts; what is running comes back. Not only
+  # when more is needed: a fast dataset can take 0 seconds by the clock, and
+  # with a budget of 0 it may not start either
   if (length(run$queue) > 0 && needed$hours >= run$settings$budget) {
     run$over_budget <- TRUE
   }
@@ -22,10 +21,15 @@ create_batches <- function(run, needed) {
     run$queue <- list()
   }
   hand_out(run)
+  run$busy <- length(run$running)
   if (length(run$running) == 0) {
     return(list(idle = TRUE))
   }
-  back <- run$pool$next_back()
+  # not longer than until the files in progress/ are written again
+  back <- run$pool$next_back(max(
+    0.1,
+    min(seconds_per_write, seconds_until_summary(run))
+  ))
   c(
     if (!is.null(back)) take_back(run, back),
     list(on_their_way = on_their_way(run), idle = FALSE)
@@ -103,6 +107,7 @@ hand_out <- function(run) {
     first <- first_to_start(run)
     batch <- run$queue[[first]]
     run$queue <- run$queue[-first]
+    batch$started <- Sys.time()
     run$running[[batch$id]] <- batch
     run$pool$start(batch)
   }
@@ -145,10 +150,20 @@ take_back <- function(run, back) {
   batch <- run$running[[back$id]]
   run$running[[back$id]] <- NULL
   if (is.null(back$lost)) {
+    run$back[[batch$task]] <- list(
+      count = (run$back[[batch$task]]$count %||% 0) + 1,
+      at = Sys.time()
+    )
     return(list(batch = batch, result = back$result))
   }
   batch$lost <- batch$lost + 1
-  cli::cli_inform("{batch$id}: lost, {back$lost}")
+  tell(
+    run,
+    sprintf("%s/batch_%03d", batch$task, batch$number),
+    "lost",
+    paste("lost,", back$lost),
+    note = back$lost
+  )
   if (run$needed[[batch$task]]$over) {
     return(NULL)
   }

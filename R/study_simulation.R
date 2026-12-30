@@ -68,6 +68,10 @@
 #' `measured`, `other`, `dataset`, `task` and the columns of the design.
 #'
 #' @section Several methods:
+#' To compare methods fairly, everything must be the same except the method: the
+#' same rows of the design, the same data and as many datasets. That is why
+#' methods have an argument of their own, and are not a column of the design.
+#'
 #' `methods` in [simulation()] is a list with a function per method, and
 #' `analyse` gets one of them as `method`:
 #'
@@ -122,9 +126,9 @@
 #' `other`, is an error: put it in `measured` if the precision needs it.
 #'
 #' If the quantities need different targets, give the function an argument
-#' `target` too. It gets the `target` of `simulation()`, and returns a data frame
-#' with the columns `precision` and `target`, and a row per quantity. Here a mean
-#' is precise enough when its MCSE is at most `target` times the mean:
+#' `target` too. It gets the `target` of `simulation()`, and returns a data
+#' frame with the columns `precision` and `target`, and a row per quantity. Here
+#' a mean is precise enough when its MCSE is at most `target` times the mean:
 #'
 #' ```
 #' relative_mcse <- function(results, target) {
@@ -142,7 +146,8 @@
 #' one, and then it is measured again. You can normally leave this argument out:
 #' [needed_for_mcse()] is right for every precision that halves with four times
 #' the datasets, as an MCSE does. For another one, give a function of
-#' `(mcse_now, mcse_target, datasets_now)`. It is called for each quantity apart.
+#' `(mcse_now, mcse_target, datasets_now)`. It is called for each quantity
+#' apart.
 #'
 #' For a fixed number of datasets, give that number, and no stopping rule:
 #' `datasets_needed = 500`.
@@ -152,18 +157,18 @@
 #' estimate of the SD.
 #'
 #' @section Seeds:
-#' Every dataset has one seed, made from the master seed of [run_simulations()], the
-#' study, the task and the dataset's number. R's generator starts there, so
+#' Every dataset has one seed, made from the master seed of [run_simulations()],
+#' the study, the task and the dataset's number. R's generator starts there, so
 #' everything random in the dataset follows from it, whatever the size of the
 #' batches. So the same dataset always gives the same numbers, and can be made
-#' again on its own with [run_one()]. The name of a task is made from the names of
-#' the `generate` function and its arguments, with their values. So renaming the
-#' file, that function or an argument gives other random numbers. A program outside R, such as Stan, needs a
-#' seed of its own: draw it in the function, as in `seed <- sample.int(1e9, 1)`.
-#' Random numbers drawn inside [parallel::mclapply()] on several cores do not
-#' follow from the seed either. The analysis starts at a seed of its own, made
-#' from the dataset's and the method's name. The functions can also use
-#' `master_seed`.
+#' again on its own with [run_one()]. The name of a task is made from the names
+#' of the `generate` function and its arguments, with their values. So renaming
+#' the file, that function or an argument gives other random numbers. A program
+#' outside R, such as Stan, needs a seed of its own: draw it in the function, as
+#' in `seed <- sample.int(1e9, 1)`. Random numbers drawn inside
+#' [parallel::mclapply()] on several cores do not follow from the seed either.
+#' The analysis starts at a seed of its own, made from the dataset's and the
+#' method's name. The functions can also use `master_seed`.
 #'
 #' @references Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using
 #'   simulation studies to evaluate statistical methods. *Statistics in
@@ -176,11 +181,11 @@ NULL
 #'
 #' `create_design()` makes a row for every combination of the values you give
 #' it. For rows that do not combine, make a design of each and put them together
-#' with [rbind()], or [dplyr::bind_rows()] when they have other columns. Any data
-#' frame will do.
+#' with [rbind()], or [dplyr::bind_rows()] when they have other columns. Any
+#' data frame will do.
 #'
-#' A design holds only text, numbers, `TRUE` and `FALSE`. A formula, a model or a
-#' function is an error: make it in the study's file, and give its name.
+#' A design holds only text, numbers, `TRUE` and `FALSE`. A formula, a model or
+#' a function is an error: make it in the study's file, and give its name.
 #'
 #' @param ... The arguments of the study's functions, each with one or more
 #'   values, such as `n = c(50, 200)` for two rows, and columns `label_...` for
@@ -235,8 +240,9 @@ create_design <- function(...) {
 #'   you can normally leave out, or a fixed number instead of a stopping rule.
 #'   See [studies].
 #' @param summarise A function of all results, that makes the results tables.
-#' @param methods Methods to compare on the same datasets, each on its own
-#'   worker: a list of functions with names.
+#' @param methods Methods to compare when all the rest must stay the same: a
+#'   list of functions with names. Each gets the same datasets, on its own
+#'   worker. See [studies].
 #' @param small A small design for `mode = "smoke"` and `"dry"`. Without it they
 #'   try every row of `design`.
 #'
@@ -391,7 +397,8 @@ check_numbers <- function(x, name, whole = FALSE, least = 1) {
 ## file. NULL: it reads none now
 being_loaded <- new.env(parent = emptyenv())
 
-## `sample_of` for sample_of and package::sample_of, NULL for code without a name
+## `sample_of` for sample_of and package::sample_of, NULL for code without a
+## name
 name_in_code <- function(code) {
   if (is.call(code) && as.character(code[[1]])[1] %in% c("::", ":::")) {
     code <- code[[3]]
@@ -423,8 +430,8 @@ print.simulation <- function(x, ...) {
   invisible(x)
 }
 
-## A task is named after its arguments, and compared by them in later sessions. A
-## formula, a fitted model or a function is different in every session
+## A task is named after its arguments, and compared by them in later sessions.
+## A formula, a fitted model or a function is different in every session
 check_plain_columns <- function(columns) {
   for (name in names(columns)) {
     column <- columns[[name]]

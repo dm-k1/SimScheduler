@@ -29,8 +29,8 @@ every_task_done <- function(run, progress) {
   }
 }
 
-## The function `summarise` works. Gives what is odd in its tables, and in the results
-## that they are made of
+## The function `summarise` works. Gives what is odd in its tables, and in the
+## results that they are made of
 tables_made <- function(run, progress) {
   opened <- run$studies[[1]]
   tasks <- run$tasks[names(opened$tasks)]
@@ -68,8 +68,8 @@ same_again <- function(run, progress) {
   }
 }
 
-## What the first round of the real run takes, from the time each task took here.
-## NULL when a small design was tried: that has other tasks
+## What the first round of the real run takes, from the time each task took
+## here. NULL when a small design was tried: that has other tasks
 cost_known <- function(run, progress) {
   if (!is.null(run$studies[[1]]$simulation$small)) {
     return(NULL)

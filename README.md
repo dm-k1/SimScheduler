@@ -39,6 +39,8 @@ them.
   enough. Any function can measure it.
 - **Methods run next to each other.** Methods you compare get the same
   datasets, each on its own worker, and one can be added later.
+- **You see how far it is.** `watch_progress()` shows every task live,
+  and how long it still takes at least.
 - **You can stop it at any time.** Every batch is saved, and the next
   run goes on from there. A budget in core hours stops it for you.
 - **Old and new results are not mixed.** When the code has changed since
@@ -123,26 +125,34 @@ precise enough, and `other` is only saved:
     )
 
 For a fixed number of datasets, give `datasets_needed = 500` and no
-`stop_rule`. To compare methods, give `simulation()` a list with a
-function for each: `methods = list(...)`. Every method then gets the
-same data, on its own worker, and you can add one later without running
-the others again.
+`stop_rule`.
 
 Run it, and look at how many datasets each task needed:
 
 ``` r
 progress <- run_simulations(study, workers = 2, budget = 1)
-#> t_interval/sample_of_normal_n10: done, 300 datasets
-#> t_interval/sample_of_skewed_n10: done, 600 datasets
-#> t_interval/sample_of_normal_n50: done, 250 datasets
-#> t_interval/sample_of_skewed_n50: done, 300 datasets
-#> 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450 back, 0 running.
-#>   Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 2
-#>   workers).
+#> 19:14:28 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+#> datasets
+#> 19:14:28 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> datasets
+#> 19:14:28 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> datasets
+#> 19:14:28 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> datasets
+#> 19:14:28 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 19:14:28 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 19:14:28 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> datasets
+#> 19:14:28 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> datasets
+#> 19:14:28 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 19:14:28 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 19:14:29 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
+#>   Core hours: less than 0.1 spent, nothing more is needed.
 #> t_interval: all results in
-#> '/var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpSExEQE/example-1232e74c6d8fa/results/per_dataset/t_interval.csv'
+#> '/var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpffEAds/example-1453e16c92eb6/results/per_dataset/t_interval.csv'
 #> t_interval: results tables in
-#> '/var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpSExEQE/example-1232e74c6d8fa/results/tables/t_interval':
+#> '/var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpffEAds/example-1453e16c92eb6/results/tables/t_interval':
 #> table.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
 #>                   task status asked_for  precision target
@@ -156,6 +166,14 @@ summarise_results(study)
 #> 2 normal 50      250 0.9560000 0.01382705
 #> 3 skewed 10      600 0.9133333 0.01160975
 #> 4 skewed 50      300 0.9400000 0.01421883
+```
+
+A message says when a task is done or needs more, and every minute there
+is a summary with the time that is left. To see every task while it
+runs, start this in a second terminal, also on a server:
+
+``` r
+watch_progress()
 ```
 
 When a study is done, `results/` in the project folder has everything:
@@ -177,7 +195,40 @@ run_one(study, "sample_of_skewed_n10", 7)
 #> 1    TRUE 0.2012907 1.646888
 ```
 
-Before a long run, `mode` tries things out, from quick to slow:
+### Comparing methods
+
+To compare methods fairly, everything must be the same except the
+method. So methods are not a column of the design, but have an argument
+of their own: a list with a name and a function for each. `analyse` gets
+one of them as `method`:
+
+``` r
+estimate <- function(data, method) {
+  list(measured = data.frame(error = method(data) - 1))
+}
+
+simulation(
+  design = create_design(shape = c("normal", "skewed"), n = c(10, 50)),
+  generate = sample_of,
+  analyse = estimate,
+  methods = list(
+    mean = function(x) mean(x),
+    trimmed_mean = function(x) mean(x, trim = 0.1)
+  ),
+  stop_rule = mcse_of_means,
+  target = 0.02,
+  first_datasets = 100,
+  batch = 50
+)
+```
+
+Every method gets the same data and as many datasets, on its own worker.
+The results have a column `method` with these names, and you can add a
+method later without running the others again.
+
+### Before a long run
+
+`mode` tries things out, from quick to slow:
 
 - `mode = "dry"`: does your own code work? Four datasets per task, with
   quick stand-ins for the slow functions, in a temporary folder.
@@ -236,7 +287,7 @@ citation("SimScheduler")
 To cite package 'SimScheduler' in publications use:
 
   Kloppenburg D (2026). _SimScheduler: Run Simulation Studies Until
-  They Are Precise Enough_. R package version 0.2.1,
+  They Are Precise Enough_. R package version 0.2.1.9000,
   <https://github.com/dm-k1/SimScheduler>.
 
 A BibTeX entry for LaTeX users is
@@ -245,7 +296,7 @@ A BibTeX entry for LaTeX users is
     title = {SimScheduler: Run Simulation Studies Until They Are Precise Enough},
     author = {D.M. Kloppenburg},
     year = {2026},
-    note = {R package version 0.2.1},
+    note = {R package version 0.2.1.9000},
     url = {https://github.com/dm-k1/SimScheduler},
   }
 ```

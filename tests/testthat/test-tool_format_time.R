@@ -14,3 +14,10 @@ test_that("hours and seconds are given in words", {
   expect_identical(seconds_in_words(600), "about 10 minutes")
   expect_identical(seconds_in_words(9000), "about 2.5 hours")
 })
+
+test_that("a clock has hours, minutes and seconds", {
+  expect_identical(as_clock(3723.4), "1:02:03")
+  expect_identical(as_clock(59.6), "0:01:00")
+  expect_identical(as_clock(-3), "0:00:00")
+  expect_identical(as_clock(100 * 3600), "100:00:00")
+})

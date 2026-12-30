@@ -91,6 +91,17 @@ test_that("the report does not promise less than it can take", {
   )
 })
 
+test_that("an estimate also tells of a fixed number of datasets what it still needs", {
+  study <- local_study("n = 1", "datasets_needed = 9, batch = 4")
+  said <- capture_messages(run_simulations(
+    study,
+    mode = "estimate",
+    workers = 0,
+    budget = 1
+  ))
+  expect_match(said, "first batch is back, 5 more datasets", all = FALSE)
+})
+
 test_that("an estimate says per study what is left", {
   plans <- c(local_study(name = "a"), local_study(name = "b"))
   said <- capture_messages(run_simulations(
@@ -133,29 +144,129 @@ test_that("the progress table has the median time of a dataset", {
   expect_equal(progress$seconds_per_dataset, median(seconds))
 })
 
-test_that("the report counts groups and datasets, so it moves while a group is busy", {
-  run <- part_of_a_run()
-  run$settings <- list(workers = 1)
-  one <- c(run$tasks$a, target = list(list(measured = FALSE)))
-  other <- function(id, wanted) {
-    replace(one, c("same_datasets", "wanted", "group"), list(id, wanted, id))
-  }
-  run$tasks <- list(a = one, done = other("done", 3), aside = other("aside", 9))
-  run$status <- lapply(
-    c(g = "running", done = "done", aside = "set aside: why"),
-    function(state) list(state = state)
+## A run with these tasks, each a group of its own: a list of changes per task.
+## Datasets take 20 seconds, and 3 of 5 are back
+busy_run <- function(tasks, states, only_first_round = FALSE, workers = 2) {
+  part <- part_of_a_run(seconds = c(20, 20, 20))
+  run <- list2env(part)
+  run$settings <- list(workers = workers, only_first_round = only_first_round)
+  run$tasks <- Map(
+    function(change, id) {
+      task <- part$tasks$a
+      task$target <- list(measured = FALSE, first_round = function(row) 5)
+      task$same_datasets <- id
+      task$group <- id
+      task$batch <- 2
+      utils::modifyList(task, change)
+    },
+    tasks,
+    names(tasks)
   )
-  run$running <- list(
-    list(work = list(datasets = 4)),
-    list(work = list(datasets = 5:6))
-  )
+  run$groups <- as.list(stats::setNames(nm = names(tasks)))
+  run$status <- lapply(states, function(state) list(state = state))
+  names(run$status) <- names(tasks)
+  run$running <- list()
+  run$busy <- 2
+  run$over_budget <- FALSE
+  run$started <- run$reported <- Sys.time() - 60
+  run
+}
+measured <- list(target = list(measured = TRUE))
+test_that("the summary counts groups and datasets, so it moves while a group is busy", {
+  tasks <- list(a = list(), done = list(wanted = 3), aside = list(wanted = 9))
+  states <- c("running", "done", "set aside: why")
   # 3 of 5, and 3 of 3; those of a task that is set aside are not needed
   expect_message(
-    report(run),
-    "^1 of 3 groups done, 1 set aside. Datasets: 6 of 8 back, 3 running.\n.*Core hours: "
+    report(busy_run(tasks, states)),
+    "Running 0:01:0.*1 of 3 groups done, 1 set aside. Datasets: 6 of 8. 2 of 2 workers busy.*Core hours: 0.2 spent. Time left: about 0:00:40"
   )
-  run$tasks$a$target$measured <- TRUE
-  expect_message(report(run), "Datasets: 6 of at least 8 back")
+  tasks$a <- measured
+  expect_message(
+    report(busy_run(tasks, states)),
+    "Datasets: 6 of at least 8.*Time left: at least 0:00:40"
+  )
+})
+
+test_that("the time left is not known until every task is timed", {
+  run <- busy_run(list(a = list(), b = list()), c("running", "running"))
+  run$tasks$b$datasets <- run$tasks$b$datasets[0, ]
+  expect_identical(
+    left_in_words(time_left(run)),
+    "Time left: not known yet (1 task not timed)."
+  )
+  # a task that is over needs no time
+  run$status$b$state <- "set aside: why"
+  expect_identical(left_in_words(time_left(run)), "Time left: about 0:00:40.")
+})
+
+test_that("the time left counts what runs already, and is as long as the longest batch", {
+  run <- busy_run(list(a = list(wanted = 9)), "running", workers = 3)
+  # 6 datasets of 20 seconds on 3 workers
+  expect_equal(time_left(run)$seconds, 40)
+  batch <- function(ago) {
+    list(task = "a", started = Sys.time() - ago, work = list(datasets = 1:2))
+  }
+  run$running <- list(batch(30), batch(100))
+  # 10 seconds left of one, nothing of the other, and one batch more
+  expect_equal(time_left(run)$seconds, 40, tolerance = 0.01)
+  run$settings$workers <- 1
+  expect_equal(time_left(run)$seconds, 50, tolerance = 0.01)
+  # over the budget nothing new starts
+  run$over_budget <- TRUE
+  expect_equal(time_left(run)$seconds, 10, tolerance = 0.05)
+})
+
+test_that("an estimate gives its own time and that of the full run apart", {
+  # `a` still runs its first round, and `b` knows that it needs 13 more
+  tasks <- list(
+    a = measured,
+    b = utils::modifyList(measured, list(wanted = 16))
+  )
+  run <- busy_run(tasks, c("running", "needs more"), only_first_round = TRUE)
+  left <- time_left(run)
+  expect_identical(left_in_words(left), "Time left: about 0:00:40.")
+  expect_identical(
+    after_in_words(left),
+    "The full run after this: not known yet (1 group not measured)."
+  )
+  said <- paste(capture_messages(report(run)), collapse = "")
+  expect_match(said, "1 of 2 groups ready.*Datasets: 6 of 8[.]")
+
+  run$status$a$state <- "done"
+  run$tasks$a$wanted <- 3
+  left <- time_left(run)
+  expect_equal(left$seconds, 0)
+  expect_identical(
+    after_in_words(left),
+    "The full run after this: at least 0:02:10."
+  )
+})
+
+test_that("a summary comes when it is time, also when nothing was done", {
+  run <- busy_run(list(a = list()), "running")
+  run$written <- Sys.time()
+  run$settings$report_minutes <- 2
+  expect_no_message(report_progress(run))
+  run$settings$report_minutes <- 1
+  expect_message(report_progress(run), "Time left")
+  expect_no_message(report_progress(run))
+})
+
+test_that("a run tells when a task needs more, is done or has a failed dataset", {
+  study <- local_study(
+    "n = 1",
+    "stop_rule = mcse, target = 0.2, first_datasets = 5, batch = 5",
+    failing("dataset == 2")
+  )
+  said <- capture_messages(run_simulations(study, workers = 0, budget = 1))
+  time <- "^[0-9]{2}:[0-9]{2}:[0-9]{2} fake/number_n1: "
+  expect_match(said, paste0(time, "1 dataset failed: .*no fit"), all = FALSE)
+  expect_match(
+    said,
+    paste0(time, "not precise enough yet, [0-9]+ more datasets?"),
+    all = FALSE
+  )
+  expect_match(said, paste0(time, "done, .*, precise enough"), all = FALSE)
 })
 
 test_that("messages and warnings show names as they are, also with braces", {

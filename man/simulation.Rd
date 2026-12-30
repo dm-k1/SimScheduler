@@ -40,8 +40,9 @@ See \link{studies}.}
 
 \item{summarise}{A function of all results, that makes the results tables.}
 
-\item{methods}{Methods to compare on the same datasets, each on its own
-worker: a list of functions with names.}
+\item{methods}{Methods to compare when all the rest must stay the same: a
+list of functions with names. Each gets the same datasets, on its own
+worker. See \link{studies}.}
 
 \item{small}{A small design for \code{mode = "smoke"} and \code{"dry"}. Without it they
 try every row of \code{design}.
@@ -88,6 +89,7 @@ Other running:
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},
-\code{\link{studies}}
+\code{\link{studies}},
+\code{\link[=watch_progress]{watch_progress()}}
 }
 \concept{running}

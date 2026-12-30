@@ -179,8 +179,9 @@ check_not_shortened <- function(fn, given, task) {
   }
 }
 
-## Reads a study's file: its simulation(), with `functions`, the environment that
-## the file ran in. The functions find the master seed there as `master_seed`.
+## Reads a study's file: its simulation(), with `functions`, the environment
+## that the file ran in. The functions find the master seed there as
+## `master_seed`.
 load_study <- function(study_file, seed = 0) {
   functions <- new.env(parent = globalenv())
   functions$master_seed <- as.integer(seed)

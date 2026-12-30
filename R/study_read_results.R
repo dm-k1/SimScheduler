@@ -2,9 +2,9 @@
 #'
 #' `read_results()` gives every result so far, with a warning when some tasks do
 #' not have all their datasets yet. `save_results()` writes them to
-#' `results/per_dataset/<study>.csv` in the project folder: [run_simulations()] does
-#' that itself when a study is done. `summarise_results()` gives them to the
-#' study's own function `summarise`, which makes the results tables.
+#' `results/per_dataset/<study>.csv` in the project folder: [run_simulations()]
+#' does that itself when a study is done. `summarise_results()` gives them to
+#' the study's own function `summarise`, which makes the results tables.
 #'
 #' How many datasets a task uses follows from the study and what is saved, as in
 #' a run. So after a change of the target, the results are those for the new
@@ -13,8 +13,9 @@
 #'
 #' You get a warning when the code of the study has changed since its batches
 #' were saved, because the results are those of the old code. What is compared
-#' is in the help of [run_simulations()], without its `extra`. The files in `results/`
-#' cannot warn you: they are of the last time that the study was done.
+#' is in the help of [run_simulations()], without its `extra`. The files in
+#' `results/` cannot warn you: they are of the last time that the study was
+#' done.
 #'
 #' A dataset for which `measured` has no rows is not in the results. A warning
 #' says how many there are.

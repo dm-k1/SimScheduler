@@ -5,10 +5,9 @@
 ##    size           how many batches can run at once
 ##    start(batch)   starts a batch: list(id, work), `work` run_batch()'s
 ##                   arguments
-##    next_back()    waits for a batch: list(id, result), or list(id, lost) with
-##                   the reason when its worker stopped. NULL: none was back
-##                   within a minute
-##    stop()         ends the workers
+##    next_back(wait) waits for a batch: list(id, result), or list(id, lost)
+##                   with the reason when its worker stopped. NULL: none was
+##                   back within `wait` seconds stop() ends the workers
 ##
 ##  A batch that takes longer than `max_minutes` is cancelled and comes back as
 ##  lost. crew has a time limit of its own, but in version 1.3.3 that gives an
@@ -33,7 +32,7 @@ start_workers <- function(
           )
         )
       },
-      next_back = function() back,
+      next_back = function(wait) back,
       stop = function() invisible()
     ))
   }
@@ -73,13 +72,13 @@ start_workers <- function(
         name = batch$id
       )
     },
-    next_back = function() {
+    next_back = function(wait) {
       finished <- controller$pop()
       if (is.null(finished)) {
         left <- max_minutes - max(vapply(names(started), minutes, 1))
         controller$wait(
           mode = "one",
-          seconds_timeout = min(60, max(0.1, 60 * left))
+          seconds_timeout = min(wait, max(0.1, 60 * left))
         )
         late <- Filter(function(id) minutes(id) >= max_minutes, names(started))
         if (length(late) > 0) {

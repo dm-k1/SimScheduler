@@ -95,7 +95,7 @@ test_that("the order in which batches come back, lost batches and stops change n
         size = 3,
         stop = function() NULL,
         start = function(batch) out[[length(out) + 1]] <<- batch,
-        next_back = function() {
+        next_back = function(wait) {
           if (runif(1) < 0.15) {
             stop("halted")
           }
@@ -106,7 +106,7 @@ test_that("the order in which batches come back, lost batches and stops change n
             return(list(id = batch$id, lost = "crash"))
           }
           here$start(batch)
-          here$next_back()
+          here$next_back(wait)
         }
       )
     }

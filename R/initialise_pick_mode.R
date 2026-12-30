@@ -23,8 +23,8 @@ modes <- list(
 )
 
 ## Adds to the settings what their mode says, and `runs`: the files of each run.
-## The studies of a full run share their workers. Small ones run one by one, so a
-## mistake in one of them does not stop the others
+## The studies of a full run share their workers. Small ones run one by one, so
+## a mistake in one of them does not stop the others
 pick_mode <- function(settings) {
   settings <- c(settings, modes[[settings$mode]])
   if (length(settings$studies) == 0) {
@@ -73,9 +73,9 @@ read_small_run <- function(study_file) {
   if (file.exists(file)) readRDS(file)
 }
 
-## The simulation with the stand-ins, its small design when it has one, and a few
-## datasets per task. The stand-ins come among the study's `functions`, before
-## those of a package. Only for functions that this study can call
+## The simulation with the stand-ins, its small design when it has one, and a
+## few datasets per task. The stand-ins come among the study's `functions`,
+## before those of a package. Only for functions that this study can call
 small_simulation <- function(simulation, small, functions) {
   for (name in names(small$replace)) {
     if (exists(name, functions, mode = "function")) {

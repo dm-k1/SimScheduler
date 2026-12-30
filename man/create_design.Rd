@@ -17,12 +17,12 @@ A data frame. The first column changes slowest.
 \description{
 \code{create_design()} makes a row for every combination of the values you give
 it. For rows that do not combine, make a design of each and put them together
-with \code{\link[=rbind]{rbind()}}, or \code{\link[dplyr:bind_rows]{dplyr::bind_rows()}} when they have other columns. Any data
-frame will do.
+with \code{\link[=rbind]{rbind()}}, or \code{\link[dplyr:bind_rows]{dplyr::bind_rows()}} when they have other columns. Any
+data frame will do.
 }
 \details{
-A design holds only text, numbers, \code{TRUE} and \code{FALSE}. A formula, a model or a
-function is an error: make it in the study's file, and give its name.
+A design holds only text, numbers, \code{TRUE} and \code{FALSE}. A formula, a model or
+a function is an error: make it in the study's file, and give its name.
 }
 \examples{
 create_design(shape = c("normal", "skewed"), n = c(10, 50))
@@ -41,6 +41,7 @@ Other running:
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
-\code{\link{studies}}
+\code{\link{studies}},
+\code{\link[=watch_progress]{watch_progress()}}
 }
 \concept{running}

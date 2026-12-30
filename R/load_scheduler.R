@@ -22,6 +22,9 @@ schedule <- function(arguments) {
 run_managers <- function(study_files, settings) {
   run <- initialise_run(study_files, settings)
   on.exit(unlock_studies(run$locks))
+  # before the locks are gone: after that another run can write the same files
+  report_start(run)
+  on.exit(report_stopped(run), add = TRUE, after = FALSE)
   work(run)
   progress <- report_end(run)
   finalise_study(run, progress)
@@ -57,6 +60,7 @@ work <- function(run) {
   on.exit(if (!is.null(run$pool)) run$pool$stop(), add = TRUE)
   on.exit(save_all(run), add = TRUE)
   needed <- track_tasks(run)
+  report_progress(run)
   repeat {
     results <- create_batches(run, needed)
     saved <- save_batches(run, results)

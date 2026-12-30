@@ -20,10 +20,14 @@ next_step <- function(run, group) {
       )
     ))
   }
+  needs_more <- FALSE
   repeat {
     tasks <- lapply(run$tasks[ids], in_this_round)
     back <- vapply(tasks, round_is_back, NA, run$tasks)
     if (!all(back)) {
+      if (needs_more) {
+        tell_more(run, group, tasks)
+      }
       return(wait_for_round(run, group, tasks, back))
     }
     if (!tasks[[1]]$target$measured) {
@@ -40,7 +44,22 @@ next_step <- function(run, group) {
       return(finish(run, group))
     }
     begin_round(run, group, tasks, now$needed)
+    needs_more <- TRUE
   }
+}
+
+## `tasks`: with the datasets of the new round
+tell_more <- function(run, group, tasks, why = "not precise enough yet") {
+  more <- max(lengths(lapply(tasks, datasets_missing, run$tasks)))
+  unit <- if (more == 1) "dataset" else "datasets"
+  text <- sprintf(
+    "%s, %d more %s%s",
+    why,
+    more,
+    unit,
+    if (length(tasks) > 1) " with each method" else ""
+  )
+  tell(run, group, "needs", text, paste(unit, "more"), more)
 }
 
 failed_too_often <- function(tasks, max_failed) {
@@ -61,6 +80,10 @@ wait_for_round <- function(run, group, tasks, back) {
   to_run <- lapply(run$tasks[run$groups[[group]]], to_run_now, run)
   if (all(lengths(to_run) == 0)) {
     run$status[[group]]$state <- "needs more"
+    # of the others it is told when they are measured
+    if (!tasks[[1]]$target$measured) {
+      tell_more(run, group, tasks, "first batch is back")
+    }
   }
 }
 
@@ -135,12 +158,10 @@ finish <- function(run, group) {
   tasks <- run$tasks[run$groups[[group]]]
   # methods share their datasets
   once <- !duplicated(vapply(tasks, `[[`, "", "name"))
-  # nolint next: object_usage_linter. In the message.
   datasets <- sum(vapply(tasks[once], `[[`, 1, "wanted"))
   warned <- stats::na.omit(unlist(lapply(tasks, function(task) {
     task$datasets$warning
   })))
-  # nolint next: object_usage_linter. In the message.
   with_warning <- if (length(warned) > 0) {
     paste0(
       "; ",
@@ -149,7 +170,17 @@ finish <- function(run, group) {
       sub("\n.*", "", warned[[1]])
     )
   }
-  cli::cli_inform("{group}: done, {datasets} dataset{?s}{with_warning}")
+  unit <- if (datasets == 1) "dataset" else "datasets"
+  text <- sprintf(
+    "done, %.0f %s%s%s",
+    datasets,
+    unit,
+    if (tasks[[1]]$target$measured) ", precise enough" else "",
+    with_warning %||% ""
+  )
+  # that it is precise enough is what "done" says
+  note <- paste0(unit, with_warning)
+  tell(run, group, "done", text, note, datasets)
 }
 
 ## With the first line of the first error, so it is clear at once what to look
@@ -170,7 +201,7 @@ too_many_failed <- function(tasks, max_failed) {
 ## The other groups go on
 set_aside <- function(run, group, reason) {
   run$status[[group]]$state <- paste("set aside:", reason)
-  cli::cli_inform("{group}: set aside, {reason}")
+  tell(run, group, "set aside", paste("set aside,", reason), note = reason)
 }
 
 is_aside <- function(run, task) {

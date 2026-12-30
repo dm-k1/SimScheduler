@@ -19,10 +19,9 @@ mcse_of_means(
 A number per mean.
 }
 \description{
-For \code{stop_rule} in \code{\link[=simulation]{simulation()}}: with \code{target = 0.015}, a task runs until the
-MCSE of every mean is at most 0.015. For a mean that is
-\code{sd(x) / sqrt(length(x))}, and for a column of \code{TRUE} and \code{FALSE}, or 1 and
-0, \code{\link[=mcse_proportion]{mcse_proportion()}}. It is measured for every numeric column of \code{measured},
+For \code{stop_rule} in \code{\link[=simulation]{simulation()}}: with \code{target = 0.015}, a task runs until
+the MCSE of every mean is at most 0.015. For a mean that is \code{sd(x) / sqrt(length(x))}, and for a column of \code{TRUE} and \code{FALSE}, or 1 and 0,
+\code{\link[=mcse_proportion]{mcse_proportion()}}. It is measured for every numeric column of \code{measured},
 apart for every combination of its other columns.
 }
 \examples{
@@ -42,6 +41,7 @@ Other running:
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
-\code{\link{studies}}
+\code{\link{studies}},
+\code{\link[=watch_progress]{watch_progress()}}
 }
 \concept{running}

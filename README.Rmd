@@ -42,6 +42,8 @@ datasets than you need is then expensive, and so is losing them.
   Any function can measure it.
 - **Methods run next to each other.** Methods you compare get the same
   datasets, each on its own worker, and one can be added later.
+- **You see how far it is.** `watch_progress()` shows every task live, and how
+  long it still takes at least.
 - **You can stop it at any time.** Every batch is saved, and the next run goes
   on from there. A budget in core hours stops it for you.
 - **Old and new results are not mixed.** When the code has changed since the
@@ -82,9 +84,7 @@ analysis returns, `measured` must become precise enough, and `other` is only sav
 cat(readLines(study), sep = "\n")
 ```
 
-For a fixed number of datasets, give `datasets_needed = 500` and no `stop_rule`. To compare methods, give
-`simulation()` a list with a function for each: `methods = list(...)`. Every method then gets
-the same data, on its own worker, and you can add one later without running the others again.
+For a fixed number of datasets, give `datasets_needed = 500` and no `stop_rule`.
 
 Run it, and look at how many datasets each task needed:
 
@@ -92,6 +92,13 @@ Run it, and look at how many datasets each task needed:
 progress <- run_simulations(study, workers = 2, budget = 1)
 progress[c("task", "status", "asked_for", "precision", "target")]
 summarise_results(study)
+```
+
+A message says when a task is done or needs more, and every minute there is a summary with the time that is left. To see
+every task while it runs, start this in a second terminal, also on a server:
+
+```{r watch, eval = FALSE}
+watch_progress()
 ```
 
 When a study is done, `results/` in the project folder has everything: all results in
@@ -105,7 +112,37 @@ earlier. One dataset again, with its results:
 run_one(study, "sample_of_skewed_n10", 7)
 ```
 
-Before a long run, `mode` tries things out, from quick to slow:
+### Comparing methods
+
+To compare methods fairly, everything must be the same except the method. So methods are not a column of the design, but have an
+argument of their own: a list with a name and a function for each. `analyse` gets one of them as `method`:
+
+```{r methods, eval = FALSE}
+estimate <- function(data, method) {
+  list(measured = data.frame(error = method(data) - 1))
+}
+
+simulation(
+  design = create_design(shape = c("normal", "skewed"), n = c(10, 50)),
+  generate = sample_of,
+  analyse = estimate,
+  methods = list(
+    mean = function(x) mean(x),
+    trimmed_mean = function(x) mean(x, trim = 0.1)
+  ),
+  stop_rule = mcse_of_means,
+  target = 0.02,
+  first_datasets = 100,
+  batch = 50
+)
+```
+
+Every method gets the same data and as many datasets, on its own worker. The results have a column `method` with these names, and you
+can add a method later without running the others again.
+
+### Before a long run
+
+`mode` tries things out, from quick to slow:
 
 - `mode = "dry"`: does your own code work? Four datasets per task, with quick stand-ins
   for the slow functions, in a temporary folder.

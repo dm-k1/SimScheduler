@@ -1,7 +1,7 @@
 ## =====================================================================
 ##  The plan: what a simulation() asks, as a table with a row per task. The
-##  engine works with it. A task's name, its folder and its seeds follow from the
-##  row, so what is made here must stay the same for saved work
+##  engine works with it. A task's name, its folder and its seeds follow from
+##  the row, so what is made here must stay the same for saved work
 ##
 ##    generate, analyse            the names of the functions
 ##    arg_<name>                   the arguments

@@ -2,10 +2,10 @@
 #'
 #' Runs the tasks of one or more studies on several workers. A task is a row of
 #' the design, and a batch some of its datasets. With `methods`, every method is
-#' a task of its own, and those of a row are a group: they are measured together.
-#' When the last batch of a row is back, its precision is measured. If that is
-#' not enough, the datasets it still lacks join the queue, where the longest
-#' batch goes first. No row waits for another.
+#' a task of its own, and those of a row are a group: they are measured
+#' together. When the last batch of a row is back, its precision is measured. If
+#' that is not enough, the datasets it still lacks join the queue, where the
+#' longest batch goes first. No row waits for another.
 #'
 #' When you change `target`, the next run measures again from `first_datasets`
 #' on. It uses the saved batches, so nothing runs twice.
@@ -13,11 +13,11 @@
 #' Batches are saved in `batches/` in the project folder, in one file per task
 #' and method. That is at once, or within a minute or so when they are short and
 #' many. So a run that stopped goes on where it was when you call
-#' `run_simulations()` again. Two runs cannot work on the same study at the same time: the second
-#' one stops with an error. `progress/` shows how far each task is, and a study
-#' whose tasks are all done gets its final table in `results/per_dataset/` and
-#' its results tables in `results/tables/`, and the versions of R and the
-#' packages in `results/versions/` (see [save_results()]).
+#' `run_simulations()` again. Two runs cannot work on the same study at the same
+#' time: the second one stops with an error. `progress/` shows how far each task
+#' is, and a study whose tasks are all done gets its final table in
+#' `results/per_dataset/` and its results tables in `results/tables/`, and the
+#' versions of R and the packages in `results/versions/` (see [save_results()]).
 #'
 #' @section Before the full run:
 #' `mode` says what kind of run it is. From quick to slow:
@@ -40,13 +40,22 @@
 #'   tasks were slowest.
 #'
 #' `"dry"` and `"smoke"` work in a temporary folder, so nothing in your project
-#' changes. The numbers mean nothing. They check that no dataset fails, that the precision can be measured, that
-#' `summarise` makes its tables, and that a dataset gives the same
-#' results when it is run again. The folder stays until you close R, and they
-#' say how to look at the tables in it. It is an error when a study has a
-#' problem; the other studies are tried first. You get a warning when a results
-#' table is empty or has `NaN` or `Inf`; with so few datasets that is not always
-#' a mistake.
+#' changes. The numbers mean nothing. They check that no dataset fails, that the
+#' precision can be measured, that `summarise` makes its tables, and that a
+#' dataset gives the same results when it is run again. The folder stays until
+#' you close R, and they say how to look at the tables in it. It is an error
+#' when a study has a problem; the other studies are tried first. You get a
+#' warning when a results table is empty or has `NaN` or `Inf`; with so few
+#' datasets that is not always a mistake.
+#'
+#' @section How far is it:
+#' A message says when a group is done, needs more datasets, is set aside or has
+#' a dataset that failed. Every minute (`report_minutes`) there is a summary
+#' with the time that is left. That is "not known yet" until every task is
+#' timed, and "at least" while a group can still need more once it is measured.
+#' An estimate gives two times: its own, and that of the full run after it.
+#'
+#' To see every task while it runs, use [watch_progress()] in a second terminal.
 #'
 #' @section When the code changes:
 #' Before anything runs, the code of each task, its arguments and the versions
@@ -101,6 +110,8 @@
 #'   `workers = 0`.
 #' @param retry_failed Run the datasets that failed in earlier runs again?
 #' @param log_folder Folder for what the workers print. `NULL`: not kept.
+#' @param report_minutes How often there is a summary in the messages, in
+#'   minutes. `Inf`: only at the end.
 #' @returns The progress table, invisibly: a row per task (and method) with its
 #'   status, how many datasets it was given, how many failed or gave a warning,
 #'   how precise it is, the median time of a dataset (`seconds_per_dataset`),
@@ -134,7 +145,8 @@ run_simulations <- function(
   max_lost = 3,
   max_minutes = Inf,
   retry_failed = FALSE,
-  log_folder = NULL
+  log_folder = NULL,
+  report_minutes = 1
 ) {
   progress <- schedule(list(
     studies = list(...),
@@ -152,7 +164,8 @@ run_simulations <- function(
     max_lost = max_lost,
     max_minutes = max_minutes,
     retry_failed = retry_failed,
-    log_folder = log_folder
+    log_folder = log_folder,
+    report_minutes = report_minutes
   ))
   invisible(progress)
 }

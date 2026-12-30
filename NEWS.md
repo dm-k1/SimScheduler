@@ -1,3 +1,18 @@
+# SimScheduler (development version)
+
+* New `watch_progress()`: a live view of a run, in a second terminal. At the top is the whole run, and below it a line for
+  each task that is running and what happened, newest first. It only reads small files, so the run does not notice it. It
+  also works on a server.
+* The messages of a run are clearer. Each has the time. There is one when a group is done, needs more or has a dataset
+  that failed, and a summary every minute, also when nothing finished. `report_minutes` in `run_simulations()` says how often.
+* The time that is left is "not known yet" until every task is timed, and "at least" while a group can still need more. It
+  was far too short before. An estimate gives two times: its own, and that of the full run after it.
+* `progress/` has two more files per study, for `watch_progress()`: `<study>.dcf` about the run and `<study>.log` with what
+  happened. The table `<study>.csv` has six more columns at the end, with what each task does now. What
+  `run_simulations()` returns is the same.
+* A run no longer stops when a file in `progress/` cannot be written.
+* Saved batches are the same as in 0.2.1, and still count.
+
 # SimScheduler 0.2.1
 
 * A global variable of the session no longer counts as code of a study. With a column of the same name, as in

@@ -14,8 +14,8 @@ value per dataset.}
 One number.
 }
 \description{
-For a proportion, such as coverage, power or a type I error rate. \code{\link[=mcse_of_means]{mcse_of_means()}}
-uses it for every column of \code{TRUE} and \code{FALSE}, or 1 and 0.
+For a proportion, such as coverage, power or a type I error rate.
+\code{\link[=mcse_of_means]{mcse_of_means()}} uses it for every column of \code{TRUE} and \code{FALSE}, or 1 and 0.
 }
 \details{
 The usual formula, \code{sqrt(p * (1 - p) / n)}, is 0 when all datasets agree. A
@@ -44,6 +44,7 @@ Other running:
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
-\code{\link{studies}}
+\code{\link{studies}},
+\code{\link[=watch_progress]{watch_progress()}}
 }
 \concept{running}
