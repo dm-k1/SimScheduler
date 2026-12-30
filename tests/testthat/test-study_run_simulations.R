@@ -137,6 +137,26 @@ test_that("a group whose last batches come back during a budget stop is still me
   expect_identical(quiet_run(study, budget = 0.01 / 3600)$status, "done")
 })
 
+test_that("with a budget of 0 nothing new starts, also when the clock says 0 seconds; NULL is no limit", {
+  try_for_real <- try_dataset
+  local_mocked_bindings(try_dataset = function(...) {
+    one <- try_for_real(...)
+    one$info$seconds <- 0
+    one
+  })
+  study <- local_study()
+  expect_length(saved_files(study), 0)
+  quiet_run(study, budget = 0)
+  expect_length(saved_batches(study), 0)
+  expect_identical(quiet_run(study, budget = NULL)$status, c("done", "done"))
+  before <- saved_batches(study)
+  change_study(study, "0.4", "0.1") # needs more datasets
+  progress <- suppressWarnings(quiet_run(study, budget = 0))
+  expect_identical(progress$status, c("done", "stopped"))
+  expect_identical(saved_batches(study), before)
+  expect_error(suppressMessages(run_simulations(study, workers = 0)), "budget")
+})
+
 test_that("over its budget the run stops, keeps its batches, and goes on with a larger one", {
   code <- sub(
     "rnorm(1, sd = n)",

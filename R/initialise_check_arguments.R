@@ -34,7 +34,11 @@ check_settings <- function(settings) {
     function(x) x >= 0 && x < Inf && whole(x),
     "a whole number, 0 or more"
   )
-  must("budget", function(x) x >= 0, "one number of core hours, 0 or more")
+  must(
+    "budget",
+    function(x) x >= 0,
+    "one number of core hours, 0 or more, or NULL for no limit"
+  )
   must(
     "cores_per_worker",
     function(x) x >= 1 && x < Inf && whole(x),

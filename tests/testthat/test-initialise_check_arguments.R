@@ -9,7 +9,7 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   for (wrong in list(-1, 1.5, "a", NA, 1:2, Inf, NULL)) {
     refused("`workers` must be a whole number", workers = wrong)
   }
-  for (wrong in list(-1, "1", NA, NULL)) {
+  for (wrong in list(-1, "1", NA)) {
     refused("`budget` must be one number", budget = wrong)
   }
   refused("`cores_per_worker` must be", cores_per_worker = 0)

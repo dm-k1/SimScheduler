@@ -80,8 +80,8 @@
 #'   `"dry"` and `"smoke"` do if you do not give it.
 #' @param budget Core hours, over all runs so far. The run stops when what it
 #'   has spent and still expects is more; what is running is finished and saved.
-#'   For `"estimate"` only the first round counts. `"dry"` and `"smoke"` do not
-#'   need it.
+#'   For `"estimate"` only the first round counts. `0`: nothing new starts.
+#'   `NULL`: no limit. `"dry"` and `"smoke"` do not need it.
 #' @param cores_per_worker How many cores the code of one batch may use, such as
 #'   4 for a fit with four chains. It is the option `mc.cores` while a batch
 #'   runs, which brms, rstan, cmdstanr and [parallel::mclapply()] use if the
@@ -144,7 +144,7 @@ run_simulations <- function(
     datasets_given = !missing(datasets),
     seed = seed,
     workers = if (!missing(workers)) workers,
-    budget = if (!missing(budget)) budget,
+    budget = if (!missing(budget)) budget %||% Inf,
     cores_per_worker = cores_per_worker,
     accept = accept,
     extra = extra,

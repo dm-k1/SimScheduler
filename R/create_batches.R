@@ -12,8 +12,10 @@
 ##   idle            TRUE: no worker had anything to do
 create_batches <- function(run, needed) {
   queue_needed(run, needed$tasks)
-  # over the budget nothing new starts; what is running comes back
-  if (length(run$queue) > 0 && needed$hours > run$settings$budget) {
+  # over the budget nothing new starts; what is running comes back. Not only when
+  # more is needed: a fast dataset can take 0 seconds by the clock, and with a
+  # budget of 0 it may not start either
+  if (length(run$queue) > 0 && needed$hours >= run$settings$budget) {
     run$over_budget <- TRUE
   }
   if (run$over_budget) {

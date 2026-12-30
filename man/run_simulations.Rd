@@ -48,8 +48,8 @@ its own. \code{0}: one by one in this process, for finding an error, and what
 
 \item{budget}{Core hours, over all runs so far. The run stops when what it
 has spent and still expects is more; what is running is finished and saved.
-For \code{"estimate"} only the first round counts. \code{"dry"} and \code{"smoke"} do not
-need it.}
+For \code{"estimate"} only the first round counts. \code{0}: nothing new starts.
+\code{NULL}: no limit. \code{"dry"} and \code{"smoke"} do not need it.}
 
 \item{cores_per_worker}{How many cores the code of one batch may use, such as
 4 for a fit with four chains. It is the option \code{mc.cores} while a batch

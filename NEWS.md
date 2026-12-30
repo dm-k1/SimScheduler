@@ -5,6 +5,9 @@
 * With `workers = 0`, `run_one()` and `rerun_batch()`, a study no longer finds the global variables of the session, as it
   already was on workers. What a study uses must be in its file.
 * Batches that were saved while there was such a variable can report it once more. Name it in `accept` to keep them.
+* With `budget = 0` nothing new starts, also when the datasets are so fast that the clock says 0 seconds. Then the whole
+  study could run.
+* `budget = NULL` is no limit, as `Inf` was already. Leaving `budget` out is still an error.
 
 # SimScheduler 0.2.0
 
