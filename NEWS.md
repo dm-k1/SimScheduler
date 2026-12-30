@@ -1,4 +1,4 @@
-# SimScheduler (development version)
+# SimScheduler 0.3.0
 
 * New `watch_progress()`: a live view of a run, in a second terminal. At the top is the whole run, and below it a line for
   each task that is running and what happened, newest first. It only reads small files, so the run does not notice it. It
