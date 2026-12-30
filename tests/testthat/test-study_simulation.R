@@ -166,3 +166,22 @@ test_that("a simulation shows what it would run", {
     )
   })
 })
+
+test_that("a number that is almost whole is refused, and says what to do", {
+  design <- function(...) {
+    simulation(
+      design = create_design(...),
+      generate = rnorm,
+      analyse = function(data) data,
+      datasets_needed = 5
+    )
+  }
+  expect_error(design(n = 0.29 * 100), "28.999999999999996, which is almost 29")
+  expect_error(design(n = c(5, 0.29 * 100)), "put `round\\(\\)` around it")
+  expect_error(design(n = 5, label_size = 0.29 * 100), "`label_size`")
+  # these are what they should be
+  for (n in list(29, 29L, round(0.29 * 100), 0.5, 1.0001, 1e15 + 0.5)) {
+    expect_s3_class(design(n = c(n, 3)), "simulation")
+  }
+  expect_s3_class(design(n = 5, mean = 0.1 * 3 - 0.3), "simulation") # near 0
+})

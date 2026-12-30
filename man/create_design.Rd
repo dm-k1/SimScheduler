@@ -22,7 +22,10 @@ data frame will do.
 }
 \details{
 A design holds only text, numbers, \code{TRUE} and \code{FALSE}. A formula, a model or
-a function is an error: make it in the study's file, and give its name.
+a function is an error: make it in the study's file, and give its name. So is
+a number that is almost whole, because a calculation such as \code{0.29 * 100}
+gives 28.999999999999996, and \code{\link[=rnorm]{rnorm()}} then makes 28 numbers: use
+\code{round(0.29 * 100)}.
 }
 \examples{
 create_design(shape = c("normal", "skewed"), n = c(10, 50))
