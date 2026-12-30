@@ -94,9 +94,9 @@ run_simulations(study, workers = 0, budget = 1)
 #>   Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 1
 #>   worker).
 #> t_interval: all results in
-#> /tmp/Rtmpp26MZP/example-185a539bff3/results/per_dataset/t_interval.csv
+#> /tmp/RtmpoBuAzv/example-19a96f4022fe/results/per_dataset/t_interval.csv
 #> t_interval: results tables in
-#> /tmp/Rtmpp26MZP/example-185a539bff3/results/tables/t_interval: table.csv
+#> /tmp/RtmpoBuAzv/example-19a96f4022fe/results/tables/t_interval: table.csv
 head(read_results(study))
 #>   covered       lower    upper dataset  shape  n                 task
 #> 1    TRUE  0.98124063 1.953736       1 normal 10 sample_of_normal_n10

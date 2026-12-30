@@ -48,17 +48,17 @@ Other results:
 ``` r
 study <- example_study()
 run_simulations(study, workers = 0, budget = 1)
+#> t_interval/sample_of_normal_n50: done, 250 datasets
 #> t_interval/sample_of_normal_n10: done, 300 datasets
 #> t_interval/sample_of_skewed_n10: done, 600 datasets
-#> t_interval/sample_of_normal_n50: done, 250 datasets
 #> t_interval/sample_of_skewed_n50: done, 300 datasets
 #> 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450 back, 0 running.
 #>   Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 1
 #>   worker).
 #> t_interval: all results in
-#> /tmp/Rtmpp26MZP/example-185a4a3ae919/results/per_dataset/t_interval.csv
+#> /tmp/RtmpoBuAzv/example-19a95aecd88c/results/per_dataset/t_interval.csv
 #> t_interval: results tables in
-#> /tmp/Rtmpp26MZP/example-185a4a3ae919/results/tables/t_interval: table.csv
+#> /tmp/RtmpoBuAzv/example-19a95aecd88c/results/tables/t_interval: table.csv
 batch <- read_batch(study, "sample_of_skewed_n10", 1)
 identical(batch$results, rerun_batch(study, "sample_of_skewed_n10",
 1)$results)
