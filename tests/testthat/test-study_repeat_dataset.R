@@ -8,7 +8,10 @@ test_that("one dataset can be run again, from the final table's task and dataset
     "fake.csv"
   ))
   expect_equal(table$value, read_results(study)$value)
-  expect_named(table, c("master_seed", "task", "dataset", "n", "value"))
+  expect_named(
+    table,
+    c("master_seed", "task", "dataset", "n", "value", "error")
+  )
   row <- table[nrow(table) - 1, ]
   one <- run_one(study, row$task, row$dataset)
   expect_equal(one$results$value, row$value)

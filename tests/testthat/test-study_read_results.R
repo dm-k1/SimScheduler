@@ -151,7 +151,7 @@ test_that("a result with the name of a column on how much to run is in the final
   quiet_run(study)
   expect_named(
     saved_table(study),
-    c("master_seed", "task", "dataset", "n", "first", "target")
+    c("master_seed", "task", "dataset", "n", "first", "target", "error")
   )
 })
 

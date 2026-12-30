@@ -10,13 +10,17 @@
 
 has_summary <- function(opened) is.function(opened$simulation$summarise)
 
-## From a seed, for a study that draws random numbers here (a bootstrap)
+## From a seed, for a study that draws random numbers here (a bootstrap).
+## `results`: with the datasets that failed
 make_tables <- function(opened, results, ...) {
   if (!has_summary(opened)) {
     cli::cli_abort(
       "The {.fn simulation} of {opened$name} has no {.arg summarise}.",
       call = called_function()
     )
+  }
+  if (opened$simulation$drop_failed) {
+    results <- without_failed(results)
   }
   from_seed(
     summary_seed(opened$seed, opened$name),

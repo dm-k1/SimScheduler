@@ -46,6 +46,7 @@ save_finished <- function(opened, results) {
   # nolint next: object_usage_linter. In the message.
   file <- write_results(opened, results)
   cli::cli_inform("{opened$name}: all results in {.file {file}}")
+  tell_about_failed(opened, results)
   if (!has_summary(opened)) {
     return(invisible())
   }

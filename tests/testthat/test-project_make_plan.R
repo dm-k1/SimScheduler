@@ -103,6 +103,6 @@ test_that("the results have no other column with a name that is taken", {
   )
   expect_setequal(
     taken_columns(row),
-    c("task", "dataset", "master_seed", "n", "size", "method")
+    c("task", "dataset", "master_seed", "error", "n", "size", "method")
   )
 })

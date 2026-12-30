@@ -75,6 +75,9 @@ check_simulation <- function(simulation) {
   if (!is.null(simulation$summarise) && !is.function(simulation$summarise)) {
     wrong("{.arg summarise} must be a function.")
   }
+  if (!isTRUE(simulation$drop_failed) && !isFALSE(simulation$drop_failed)) {
+    wrong("{.arg drop_failed} must be TRUE or FALSE.")
+  }
   check_methods(simulation$methods)
   check_design(simulation$design, "design", simulation)
   if (!is.null(simulation$small)) {
@@ -133,6 +136,7 @@ check_design <- function(design, name, simulation) {
     "task",
     "dataset",
     "master_seed",
+    "error",
     "data",
     if (!is.null(simulation$methods)) "method"
   )
@@ -208,6 +212,7 @@ taken_columns <- function(row) {
     "task",
     "dataset",
     "master_seed",
+    "error",
     names(from_plan)[filled]
   )
 }

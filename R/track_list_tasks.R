@@ -79,15 +79,37 @@ failed_so_far <- function(task, tasks) {
 
 ## ---- A task's results -------------------------------------------------------
 
-## A task's results: the rows of its datasets, with its arguments and labels,
-## its target and its name
-results_of_task <- function(task, tasks, batches = read_batches(task$folder)) {
+## A task's results: the rows of the datasets it uses, with its arguments and
+## labels, and its name. `all`: of every dataset up to the last of these, also
+## what one method gave where another failed. A dataset that failed is a row
+## without results, and the column `error` says why
+results_of_task <- function(
+  task,
+  tasks,
+  batches = read_batches(task$folder),
+  all = FALSE
+) {
   results <- dplyr::bind_rows(unname(lapply(batches, `[[`, "results")))
+  if (nrow(results) > 0) {
+    check_not_taken(setdiff(names(results), "dataset"), task$taken)
+  }
+  if (all) {
+    failed <- task$datasets$dataset %in% failed_so_far(task, tasks)
+    results <- dplyr::bind_rows(
+      results,
+      data.frame(error = character()),
+      task$datasets[failed, c("dataset", "error")]
+    )
+  }
   if (nrow(results) == 0) {
     return(NULL)
   }
-  check_not_taken(setdiff(names(results), "dataset"), task$taken)
-  results <- results[results$dataset %in% datasets_used(task, tasks), ]
+  datasets <- if (all) {
+    seq_len(last_dataset(task, tasks))
+  } else {
+    datasets_used(task, tasks)
+  }
+  results <- results[results$dataset %in% datasets, ]
   results <- results[order(results$dataset), ]
   from_plan <- cbind(for_results(task$row), task$row["task"])
   # what is NA in the design can be a column of the results
@@ -97,4 +119,14 @@ results_of_task <- function(task, tasks, batches = read_batches(task$folder)) {
     from_plan[rep(1, nrow(results)), , drop = FALSE],
     row.names = NULL
   )
+}
+
+## Without the datasets that failed. One that failed with one method is left out
+## for all, so every method has the same ones. `results`: with all of them
+without_failed <- function(results) {
+  dataset <- paste(results$task, results$dataset)
+  failed <- unique(dataset[!is.na(results$error)])
+  results <- results[!dataset %in% failed, names(results) != "error"]
+  rownames(results) <- NULL
+  results
 }
