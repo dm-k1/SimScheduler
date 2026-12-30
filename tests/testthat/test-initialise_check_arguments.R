@@ -18,6 +18,7 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   refused("`max_lost` must be", max_lost = 0)
   refused("`max_minutes` must be", max_minutes = 0)
   refused("`retry_failed` must be TRUE or FALSE", retry_failed = NA)
+  refused("`check_saved` must be TRUE or FALSE", check_saved = "no")
   refused("`mode` must be one of", mode = NULL)
   refused("`replace` is only for", replace = list(draw = function(n) 1))
   refused(

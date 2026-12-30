@@ -59,11 +59,13 @@ check_settings <- function(settings) {
       call = called_function()
     )
   }
-  if (!isTRUE(settings$retry_failed) && !isFALSE(settings$retry_failed)) {
-    cli::cli_abort(
-      "{.arg retry_failed} must be TRUE or FALSE.",
-      call = called_function()
-    )
+  for (name in c("retry_failed", "check_saved")) {
+    if (!isTRUE(settings[[name]]) && !isFALSE(settings[[name]])) {
+      cli::cli_abort(
+        "{.arg {name}} must be TRUE or FALSE.",
+        call = called_function()
+      )
+    }
   }
 }
 
