@@ -1,4 +1,4 @@
-# SimScheduler (development version)
+# SimScheduler 0.2.1
 
 * A global variable of the session no longer counts as code of a study. With a column of the same name, as in
   `dplyr::select(data, seed)`, reading results warned that the code had changed, and a run stopped.

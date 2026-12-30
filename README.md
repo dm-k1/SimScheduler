@@ -132,17 +132,17 @@ Run it, and look at how many datasets each task needed:
 
 ``` r
 progress <- run_simulations(study, workers = 2, budget = 1)
-#> t_interval/sample_of_normal_n50: done, 250 datasets
-#> t_interval/sample_of_skewed_n50: done, 300 datasets
 #> t_interval/sample_of_normal_n10: done, 300 datasets
 #> t_interval/sample_of_skewed_n10: done, 600 datasets
+#> t_interval/sample_of_normal_n50: done, 250 datasets
+#> t_interval/sample_of_skewed_n50: done, 300 datasets
 #> 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450 back, 0 running.
 #>   Core hours: less than 0.1 spent, about 0.0 more expected (0.0 hours on 2
 #>   workers).
 #> t_interval: all results in
-#> '/var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpSPE9aM/example-1742a2c83972b/results/per_dataset/t_interval.csv'
+#> '/var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpSExEQE/example-1232e74c6d8fa/results/per_dataset/t_interval.csv'
 #> t_interval: results tables in
-#> '/var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpSPE9aM/example-1742a2c83972b/results/tables/t_interval':
+#> '/var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpSExEQE/example-1232e74c6d8fa/results/tables/t_interval':
 #> table.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
 #>                   task status asked_for  precision target
@@ -236,7 +236,7 @@ citation("SimScheduler")
 To cite package 'SimScheduler' in publications use:
 
   Kloppenburg D (2026). _SimScheduler: Run Simulation Studies Until
-  They Are Precise Enough_. R package version 0.2.0,
+  They Are Precise Enough_. R package version 0.2.1,
   <https://github.com/dm-k1/SimScheduler>.
 
 A BibTeX entry for LaTeX users is
@@ -245,7 +245,7 @@ A BibTeX entry for LaTeX users is
     title = {SimScheduler: Run Simulation Studies Until They Are Precise Enough},
     author = {D.M. Kloppenburg},
     year = {2026},
-    note = {R package version 0.2.0},
+    note = {R package version 0.2.1},
     url = {https://github.com/dm-k1/SimScheduler},
   }
 ```

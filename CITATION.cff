@@ -8,7 +8,7 @@ message: 'To cite package "SimScheduler" in publications use:'
 type: software
 license: MIT
 title: 'SimScheduler: Run Simulation Studies Until They Are Precise Enough'
-version: 0.2.0
+version: 0.2.1
 abstract: 'Runs simulation studies that you describe in one R file: what to vary,
   how to make and analyse one dataset, and how precise is enough. Each task gets more
   datasets until its measured precision, such as a Monte Carlo standard error, reaches
