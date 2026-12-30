@@ -1,8 +1,8 @@
-# SimScheduler (development version)
+# SimScheduler 0.2.0
 
 ## A study is one file
 
-* A study is now one R file that ends with `simulation()`: the design, the functions, and when to stop.
+* Breaking change: a study is now one R file that ends with `simulation()`: the design, the functions, and when to stop.
   There is no plan any more: `create_plan()`, `write_plan()` and the folder `plan/` are gone. A wrong name or an
   argument that no function has is an error as soon as the file is read.
 * To change a study of version 0.1.0:
@@ -16,11 +16,11 @@
 
   With the same names of the file, the `generate` function, its arguments and the methods, all random numbers
   stay the same, and saved batches of 0.1.0 still count.
-* `run_simulations()` replaces `run_plans()`, and `summarise_results()` replaces `summarise_plan()`. `read_study()`
+* Breaking change: `run_simulations()` replaces `run_plans()`, and `summarise_results()` replaces `summarise_plan()`. `read_study()`
   gives `tasks` in place of `plan`.
-* `measured_together` is gone. The methods of a row are still measured together.
-* The column `target_type` of the progress table is called `stop_rule`.
-* `datasets_needed()` is called `needed_for_mcse()`. SimScheduler uses it itself, unless you give `simulation()`
+* Breaking change: `measured_together` is gone. The methods of a row are still measured together.
+* Breaking change: the column `target_type` of the progress table is called `stop_rule`.
+* Breaking change: `datasets_needed()` is called `needed_for_mcse()`. SimScheduler uses it itself, unless you give `simulation()`
   another function in `datasets_needed`.
 * `small` in `simulation()` is a small design, for `mode = "smoke"` and `"dry"`.
 * `accept` in `run_simulations()` keeps the saved batches after a change in the code that cannot affect them.
@@ -40,7 +40,7 @@
 * A run that ends before a study is done, or that refuses changed code, says that the files in `results/` are
   older ones.
 * A dataset for which `measured` has no rows was silently not in the results. Now a warning counts them.
-* The code of a study is compared with `cached::cached_changed()`, so cached 0.2.0.9000 or newer is needed.
+* The code of a study is compared with `cached::cached_changed()`, so cached 0.3.0 or newer is needed.
 * The progress message also counts datasets, so it moves while a group is busy. It says "at least" when more can be
   needed than is known now, and how many tasks have nothing back yet.
 * A task that is set aside says how many datasets failed, and how many may.

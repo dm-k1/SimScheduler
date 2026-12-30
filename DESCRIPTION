@@ -1,7 +1,7 @@
 Package: SimScheduler
 Title: Run Simulation Studies Until They Are Precise Enough
-Version: 0.1.0.9000
-Date: 2026-12-26
+Version: 0.2.0
+Date: 2026-12-30
 Authors@R: 
     person("D.M.", "Kloppenburg", , "dm.kloppenburg@outlook.com", role = c("aut", "cre"))
 Description: Runs simulation studies that you describe in one R file: what to
@@ -17,7 +17,7 @@ BugReports: https://github.com/dm-k1/SimScheduler/issues
 Depends: 
     R (>= 4.1.0)
 Imports: 
-    cached (>= 0.2.0.9000),
+    cached (>= 0.3.0),
     cli,
     codetools,
     crew,
