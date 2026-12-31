@@ -9,6 +9,8 @@
   message says that the whole task is set aside, and because of which method. In
   the progress table that method has the reason, and the others have `set aside
   with <method>`.
+* The dashboard keeps the names of long methods apart. It leaves out what they
+  share, uses the room there is, and names the method that set a task aside.
 * A `generate` with `...` no longer gets the name of the method. A dataset could
   be another one for each method if the function used it. Saved batches stay
   usable.

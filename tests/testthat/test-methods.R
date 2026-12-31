@@ -86,6 +86,12 @@ test_that("the message and the table say which method sets the whole task aside"
     progress$status,
     c(paste("set aside:", reason), "set aside with mean")
   )
+  log <- readLines(file.path(project_of(study), "progress", "fake.log"))
+  expect_match(
+    grep("set aside", log, value = TRUE),
+    paste0("sample_of_n5/mean\t\twhole task: ", reason),
+    fixed = TRUE
+  )
 
   one <- function(name) list(arguments = list(method = name))
   tasks <- lapply(c("a", "b", "c"), one)

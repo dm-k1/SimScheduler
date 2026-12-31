@@ -295,7 +295,7 @@ lines_of_events <- function(events, run, wide) {
   lines <- paste(
     format(events$at, "%H:%M:%S", tz = ""),
     left_aligned(names[events$study]),
-    left_aligned(short_names(
+    left_aligned(short_event_names(
       events$task,
       max(16, room),
       events$study,
@@ -317,16 +317,42 @@ lines_of_events <- function(events, run, wide) {
 ## what they are. `header`: above the study
 names_of_tasks <- function(show, tasks, room, header) {
   study <- left_aligned(c(header, show$short))
-  method <- ifelse(is.na(show$method), "", cut_middle(show$method, 22))
-  method <- if (any(nzchar(method))) {
-    left_aligned(c("method", method))
+  room <- room - nchar(study[1]) - 2
+  task <- show$task
+  if (all(is.na(show$method))) {
+    task <- short_names(task, max(16, room), show$study, tasks)
+    return(paste(study, left_aligned(c("task", task)), sep = "  "))
   }
-  taken <- nchar(study[1]) +
-    2 +
-    if (is.null(method)) 0 else nchar(method[1]) + 2
-  task <- short_names(show$task, max(16, room - taken), show$study, tasks)
-  columns <- list(study, left_aligned(c("task", task)), method)
-  do.call(paste, c(Filter(Negate(is.null), columns), sep = "  "))
+  method <- ifelse(is.na(show$method), "", show$method)
+  fitted <- fit_both(task, method, room - 2, show$study, tasks)
+  paste(
+    study,
+    left_aligned(c("task", fitted$task)),
+    left_aligned(c("method", fitted$method)),
+    sep = "  "
+  )
+}
+
+## The names of the tasks and those of their methods, together in `room`
+## characters. First what they share goes, and only then a part of the middle:
+## that can be what tells two methods apart
+fit_both <- function(task, method, room, studies, tasks) {
+  widest <- function(names) max(nchar(names), 0)
+  if (widest(task) + widest(method) > room) {
+    method <- without_shared(method, studies, methods_as_names(tasks))
+    # at least 22 stay for a method
+    needs <- widest(without_shared(task, studies, tasks))
+    for_task <- max(16, room - widest(method), min(needs, room - 22))
+    task <- short_names(task, for_task, studies, tasks)
+    method <- cut_middle(method, max(22, room - widest(task)))
+  }
+  list(task = task, method = method)
+}
+
+## The methods in the place of the tasks, for without_shared()
+methods_as_names <- function(tasks) {
+  known <- tasks[!is.na(tasks$method), ]
+  data.frame(study = known$study, task = known$method)
 }
 
 ## The beginning of a study's name that no other study has: 3b_fixed and
@@ -350,24 +376,29 @@ short_studies <- function(studies) {
   stats::setNames(short, studies)
 }
 
-## Names of tasks that fit. First the parts go that all tasks of the study with
-## the same beginning have, because they do not tell those apart. Then the
-## middle. `studies`: of each name. `tasks`: all there are, with study and task
+## Names of tasks that fit. First the parts go that they share. Then the middle
 short_names <- function(names, wide, studies, tasks) {
   if (max(nchar(names), 0) <= wide) {
     return(names)
   }
+  cut_middle(without_shared(names, studies, tasks), wide)
+}
+
+## Without the parts that all tasks of the study with the same beginning have,
+## because they do not tell those apart. `studies`: of each name. `tasks`: all
+## there are, with study and task
+without_shared <- function(names, studies, tasks) {
   parts <- strsplit(names, "_", fixed = TRUE)
   known <- unique(tasks[c("study", "task")])
   known_parts <- strsplit(as.character(known$task), "_", fixed = TRUE)
   begins <- vapply(known_parts, `[`, "", 1)
-  names <- vapply(
+  vapply(
     seq_along(names),
     function(i) {
       own <- parts[[i]]
       like_it <- known_parts[known$study == studies[i] & begins == own[1]]
       if (length(like_it) < 2) {
-        return(paste(own, collapse = "_"))
+        return(names[[i]])
       }
       same <- Reduce(intersect, like_it)
       keep <- seq_along(own) == 1 | !own %in% same
@@ -375,7 +406,26 @@ short_names <- function(names, wide, studies, tasks) {
     },
     ""
   )
-  cut_middle(names, wide)
+}
+
+## The names of what happened: of a task, or <task>/<method>
+short_event_names <- function(names, wide, studies, tasks) {
+  if (max(nchar(names), 0) <= wide) {
+    return(names)
+  }
+  with_method <- grepl("/", names, fixed = TRUE)
+  short <- without_shared(sub("/.*", "", names), studies, tasks)
+  if (any(with_method)) {
+    methods <- methods_as_names(tasks)
+    methods$task <- as_file_name(methods$task) # as in the name of its folder
+    method <- without_shared(
+      sub("^[^/]*/", "", names[with_method]),
+      studies[with_method],
+      methods
+    )
+    short[with_method] <- paste0(short[with_method], "/", method)
+  }
+  cut_middle(short, wide)
 }
 
 ## The end often tells tasks apart, so what goes is in the middle

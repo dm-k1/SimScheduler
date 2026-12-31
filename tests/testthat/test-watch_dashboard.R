@@ -255,3 +255,53 @@ test_that("what happened has its numbers under each other, and fits", {
   expect_match(lines[3], "mean_n30     failed    1 dataset: no fit$")
   expect_match(lines[4], "mean_n30  set aside      why$")
 })
+
+test_that("methods with settings can be told apart, also when they are long", {
+  settings <- expand.grid(
+    c("scale0.5", "scale1"),
+    c("informed_normal", "informed_cauchy")
+  )
+  method <- c(
+    paste("bayes", settings[[2]], settings[[1]], "draws4000", sep = "_"),
+    "the t-test"
+  )
+  run <- made_up_run()
+  run$tasks <- run$tasks[rep(1, 10), ]
+  run$tasks$task <- rep(c("make_n50_beta0", "make_n50_beta0.5"), each = 5)
+  run$tasks$group <- run$tasks$task
+  run$tasks$method <- rep(method, 2)
+  run$events <- data.frame(
+    at = now - 1:3,
+    study = "a_study",
+    kind = c("set aside", "failed", "done"),
+    task = c(
+      paste0("make_n50_beta0/", method[3]),
+      "make_n50_beta0/the-t-test",
+      "make_n50_beta0.5"
+    ),
+    count = c("", "2", "50"),
+    note = c("whole task: no fit", "datasets: no fit", "datasets")
+  )
+
+  # with room for all of it, nothing is left out
+  wide <- shown(run, wide = 200)
+  for (name in method) {
+    expect_length(grep(paste0(" ", name, " "), wide, fixed = TRUE), 2)
+  }
+  # what they share goes first
+  for (size in c(90, 100)) {
+    lines <- shown(run, wide = size)
+    expect_true(all(nchar(lines) <= size))
+    for (name in c(
+      "normal_scale0.5",
+      "normal_scale1",
+      "cauchy_scale0.5",
+      "cauchy_scale1"
+    )) {
+      expect_length(grep(paste0(" bayes_", name, " "), lines, fixed = TRUE), 2)
+    }
+    expect_length(grep("the t-test", lines, fixed = TRUE), 2)
+    aside <- grep("set aside", lines, value = TRUE)
+    expect_match(aside, "make_beta0/bayes_cauchy_scale0.5 .*whole task")
+  }
+})

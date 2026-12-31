@@ -225,10 +225,18 @@ set_aside <- function(
       paste("set aside with", methods)
     )
     names(run$status[[group]]$each) <- ids
-    reason <- paste0("because of ", methods, ": ", reason)
+    text <- paste0("whole task set aside, because of ", methods, ": ", reason)
+  } else {
+    text <- paste("whole task set aside,", reason)
   }
-  text <- paste("whole task set aside,", reason)
-  tell(run, group, "set aside", text, note = paste("whole task,", reason))
+  if (length(because) == 1) {
+    # the dashboard has the method in the name, where it is not cut off
+    note <- paste("whole task:", reason)
+    tell(run, group, "set aside", text, note, about = because)
+  } else {
+    note <- sub(" set aside", "", text, fixed = TRUE)
+    tell(run, group, "set aside", text, note)
+  }
 }
 
 ## "a", "a and b", "a and 3 others" or "every method". `all`: how many there are

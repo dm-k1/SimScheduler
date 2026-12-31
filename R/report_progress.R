@@ -74,8 +74,9 @@ report_stopped <- function(run) {
 ## Something that happened to a task: a line in the messages, and one for who
 ## watches. `name`: <study>/<task>, and also the method when it is about one.
 ## `kind`: "done", "needs", "failed", "set aside" or "lost". `count` and `note`:
-## the same as `text` but short, for who watches: 5, "datasets more"
-tell <- function(run, name, kind, text, note, count = NA) {
+## the same as `text` but short, for who watches: 5, "datasets more". `about`:
+## the name that the dashboard gives it
+tell <- function(run, name, kind, text, note, count = NA, about = name) {
   now <- Sys.time()
   # the dashboard shows it too
   if (!isTRUE(run$draws)) {
@@ -83,8 +84,8 @@ tell <- function(run, name, kind, text, note, count = NA) {
   }
   event <- list(
     at = now,
-    study = sub("/.*", "", name),
-    task = sub("^[^/]*/", "", name),
+    study = sub("/.*", "", about),
+    task = sub("^[^/]*/", "", about),
     kind = kind,
     count = count,
     note = note
