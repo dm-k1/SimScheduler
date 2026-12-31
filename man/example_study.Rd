@@ -17,7 +17,8 @@ The study's file, \code{studies/t_interval.R} in that folder, for
 Copies a small study to a folder, to run, read and change: how often does the
 95\% t interval of a mean contain the true mean, with normal and with skewed
 data? Each task runs until the coverage is known to an MCSE of 0.015. It
-takes about a second.
+takes about a second. What runs is in \code{plan/t_interval.csv}, made by the R file
+next to it, and the functions are in \code{studies/t_interval.R}.
 }
 \examples{
 study <- example_study()
@@ -26,6 +27,7 @@ cat(readLines(study), sep = "\n")
 \seealso{
 Other running:
 \code{\link[=create_design]{create_design()}},
+\code{\link[=create_plan]{create_plan()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},

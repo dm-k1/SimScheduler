@@ -54,12 +54,17 @@ pick_mode <- function(settings) {
 ## ---- A small copy -----------------------------------------------------------
 
 ## The study in another project folder, with what makes it small. The working
-## folder stays the same, so the study finds the files it sources.
-copy_small <- function(study_file, folder, replace, datasets) {
+## folder stays the same, so the study finds the files it sources. Its plan
+## is the one in the project folder that it came from
+copy_small <- function(study_file, folder, replace) {
   copy <- file.path(folder, "studies", basename(study_file))
   dir.create(dirname(copy), recursive = TRUE, showWarnings = FALSE)
   file.copy(study_file, copy)
-  saveRDS(list(replace = replace, datasets = datasets), small_run_file(copy))
+  small <- list(
+    replace = replace,
+    project = normalizePath(project_of(study_file))
+  )
+  saveRDS(small, small_run_file(copy))
   copy
 }
 
@@ -73,9 +78,9 @@ read_small_run <- function(study_file) {
   if (file.exists(file)) readRDS(file)
 }
 
-## The simulation with the stand-ins, its small design when it has one, and a
-## few datasets per task. The stand-ins come among the study's `functions`,
-## before those of a package. Only for functions that this study can call
+## The simulation with the stand-ins, and only what `smoke` says. The stand-ins
+## come among the study's `functions`, before those of a package. Only for
+## functions that this study can call
 small_simulation <- function(simulation, small, functions) {
   for (name in names(small$replace)) {
     if (exists(name, functions, mode = "function")) {
@@ -85,10 +90,20 @@ small_simulation <- function(simulation, small, functions) {
   # again, because a stand-in can be one of the functions in it
   again <- attr(simulation, "again")
   simulation <- eval(again$call, again$env)
-  simulation$design <- simulation$small %||% simulation$design
+  smoke <- simulation$smoke
+  sizes <- batches_to_try(smoke, simulation$design)
+  tried <- lengths(sizes) > 0
+  sizes <- sizes[tried]
+  simulation$design <- simulation$design[tried, , drop = FALSE]
+  if (!is.null(smoke$methods)) {
+    simulation$methods <- simulation$methods[smoke$methods]
+  }
+  together <- vapply(sizes, sum, 1)
   measured <- !is.null(simulation$stopping$measure)
-  simulation$stopping$target <- if (measured) 1e6 else small$datasets
-  simulation$stopping$first <- if (measured) small$datasets else NA_real_
+  simulation$stopping$target <- if (measured) 1e6 else together
+  simulation$stopping$first <- if (measured) together else NA_real_
+  # so that the first round has exactly these; batches_of() divides them
   simulation$stopping$batch <- 1
+  simulation$batch_sizes <- sizes
   simulation
 }

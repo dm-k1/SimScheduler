@@ -19,10 +19,10 @@ experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](h
 **Keeps all your cores busy until every result is precise enough.**
 
 SimScheduler runs simulation studies until each part is precise enough.
-You write one R file: what to vary, a function that makes a dataset, a
-function that analyses it, and how precise you want it. SimScheduler
-does the rest: the workers, the seeds, saving, and working out how many
-datasets it takes.
+You write what to vary, a function that makes a dataset, a function that
+analyses it, and how precise you want it. SimScheduler does the rest:
+the workers, the seeds, saving, and working out how many datasets it
+takes.
 
 It is made for studies where one dataset takes seconds or minutes, such
 as Bayesian models fitted with Stan and other computational methods.
@@ -73,10 +73,33 @@ library(SimScheduler)
 study <- example_study("t_interval_example")
 ```
 
-A study is one file, here `studies/t_interval.R`. It has your functions,
-and ends with `simulation()`: what to vary, which functions to use, and
-when to stop. Of what the analysis returns, `measured` must become
-precise enough, and `other` is only saved:
+The plan says what runs, and until when. This is `plan/t_interval.R`:
+
+    ## What the study t_interval runs, and until when. Run this file again after a
+    ## change in it, from the folder of the project: only the CSV counts
+
+    library(SimScheduler)
+
+    plan <- create_plan(
+      create_design(shape = c("normal", "skewed"), n = c(10, 50)),
+      target = 0.015,
+      first_datasets = 100,
+      batch = 50
+    )
+    write_plan(plan, "plan/t_interval.csv")
+
+It makes `plan/t_interval.csv`, with a row per task:
+
+    shape,n,target,first_datasets,batch
+    normal,10,0.015,100,50
+    normal,50,0.015,100,50
+    skewed,10,0.015,100,50
+    skewed,50,0.015,100,50
+
+The study, `studies/t_interval.R`, has your functions, and ends with
+`simulation()`: which functions to use. It finds the plan by its name.
+Of what the analysis returns, `measured` must become precise enough, and
+`other` is only saved:
 
     ## How often does the 95% t interval of a mean contain the true mean?
 
@@ -114,41 +137,39 @@ precise enough, and `other` is only saved:
     }
 
     simulation(
-      design = create_design(shape = c("normal", "skewed"), n = c(10, 50)),
       generate = sample_of,
       analyse = t_interval,
       stop_rule = mcse_of_means,
-      target = 0.015,
-      first_datasets = 100,
-      batch = 50,
       summarise = coverage_table
     )
 
-For a fixed number of datasets, give `datasets_needed = 500` and no
-`stop_rule`.
+So a new target changes the plan, and not the study. For a small study
+you can leave out the plan, and give `design`, `target` and the others
+to `simulation()` itself. For a fixed number of datasets, give
+`datasets_needed = 500` and no `stop_rule`.
 
 Run it, and look at how many datasets each task needed:
 
 ``` r
-progress <- run_simulations(study, workers = 2, budget = 1)
-#> 13:47:11 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+progress <- run_simulations(study, workers = 2)
+#> 16:21:50 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
 #> datasets
-#> 13:47:11 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> 16:21:50 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
 #> datasets
-#> 13:47:11 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> 16:21:50 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
 #> datasets
-#> 13:47:11 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> 16:21:50 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
 #> datasets
-#> 13:47:11 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
-#> 13:47:11 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> 16:21:50 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 16:21:50 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
 #> datasets
-#> 13:47:11 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
-#> 13:47:12 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> 16:21:50 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 16:21:50 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 13:47:12 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
-#> 13:47:12 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
-#> 13:47:12 Ran 0:00:01. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
-#>   Core hours: less than 0.1 spent, nothing more is needed.
+#> 16:21:50 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 16:21:50 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 16:21:50 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
+#>   Nothing more is needed.
 #> t_interval: all results in
 #> 't_interval_example/results/per_dataset/t_interval.csv'
 #> t_interval: results tables in 't_interval_example/results/tables/t_interval':
@@ -167,9 +188,9 @@ summarise_results(study)
 #> 4 skewed 50      300 0.9400000 0.01421883
 ```
 
-A message says when a task is done or needs more, and every minute there
-is a summary with the time that is left. To see every task while it
-runs, start this in a second terminal, also on a server:
+In a terminal you see every task while it runs, and the time that is
+left. In a script or a log file there are messages, and a summary every
+minute. To look at such a run from a second terminal, also on a server:
 
 ``` r
 watch_progress()
@@ -177,8 +198,8 @@ watch_progress()
 
 When a study is done, `results/` in the project folder has everything:
 all results in `per_dataset/` and the tables of `summarise` in
-`tables/`, as CSV files, and the versions of R and the packages in
-`versions/`.
+`tables/`, as CSV files, and the plan and the versions of R and the
+packages in `versions/`.
 
 Coverage near 95% is known sooner than lower coverage, so those tasks
 stop earlier. One dataset again, with its results:
@@ -229,10 +250,11 @@ method later without running the others again.
 
 `mode` tries things out, from quick to slow:
 
-- `mode = "dry"`: does your own code work? Four datasets per task, with
+- `mode = "dry"`: does your own code work? Three datasets per task, with
   quick stand-ins for the slow functions, in a temporary folder.
 - `mode = "smoke"`: do the real functions work too? The same, without
-  stand-ins.
+  stand-ins. When that takes too long, `smoke` in the plan says what to
+  try, such as `smoke = list(rows = list(n = 10), batches = c(2, 1))`.
 - `mode = "estimate"`: how long will it take? Runs the first round of
   every task and says what is still needed, and how long the longest
   batches take. The full run goes on from there.
@@ -244,7 +266,7 @@ run_simulations(study, mode = "dry", replace = list(
 ```
 
 ``` r
-run_simulations(study, mode = "estimate", workers = 2, budget = 1)
+run_simulations(study, mode = "estimate", workers = 2)
 ```
 
 `?studies` explains the design, what the functions get and return, and
@@ -286,7 +308,7 @@ citation("SimScheduler")
 To cite package 'SimScheduler' in publications use:
 
   Kloppenburg D (2026). _SimScheduler: Run Simulation Studies Until
-  They Are Precise Enough_. R package version 0.3.0,
+  They Are Precise Enough_. R package version 0.4.0,
   <https://github.com/dm-k1/SimScheduler>.
 
 A BibTeX entry for LaTeX users is
@@ -295,7 +317,7 @@ A BibTeX entry for LaTeX users is
     title = {SimScheduler: Run Simulation Studies Until They Are Precise Enough},
     author = {D.M. Kloppenburg},
     year = {2026},
-    note = {R package version 0.3.0},
+    note = {R package version 0.4.0},
     url = {https://github.com/dm-k1/SimScheduler},
   }
 ```

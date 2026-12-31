@@ -60,7 +60,7 @@ test_that("versions that cannot be saved are only a warning", {
   study <- local_study()
   expect_warning(
     progress <- quiet_run(study),
-    "its versions are not saved. no space left"
+    "its versions and plan are not all saved. no space left"
   )
   expect_identical(progress$status, c("done", "done"))
 })

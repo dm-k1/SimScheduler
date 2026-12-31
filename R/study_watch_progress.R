@@ -6,7 +6,9 @@
 #' is running, and then what happened, newest first: what is done, needs more
 #' datasets or has a dataset that failed.
 #'
-#' Start it in a second terminal, in the folder where the run was started:
+#' A run in a terminal shows this by itself; see `show` in [run_simulations()].
+#' For any other run, start it in a second terminal, in the folder where the run
+#' was started:
 #'
 #' ```
 #' Rscript -e 'SimScheduler::watch_progress()'
@@ -26,31 +28,41 @@
 #' When there is no terminal, as in a log file or the console of RStudio, it
 #' shows once how far the run is.
 #'
+#' It has a screen of its own. When it stops you get back what was there, with
+#' the first lines of the dashboard below it.
+#'
 #' @section On another computer:
 #' For a run on a server or a cluster, start it there, for instance with
 #' `ssh -t <server>`. It also works on a copy of the folder `progress/`, if you
-#' keep that up to date.
+#' keep that up to date. Copy a file also when only its time changed and not its
+#' size: with `aws s3 sync` that is `--exact-timestamps`.
 #'
 #' @param folder The project folder, with `progress/` in it. `NULL`: the working
 #'   folder, or one in it. When there are more, the run that wrote last.
 #' @param seconds How often it looks for something new.
+#' @param core_hours Show the core hours too? They are always there when the run
+#'   has a `budget`, and for an estimate and a smoke test.
 #' @param once Show it once, and do not wait for the end?
 #' @returns Nothing. It is called for what it shows.
 #' @family running
 #' @export
 #' @examples
 #' study <- example_study()
-#' run_simulations(study, workers = 0, budget = 1)
+#' run_simulations(study, workers = 0)
 #' watch_progress(dirname(dirname(study)), once = TRUE)
 watch_progress <- function(
   folder = NULL,
   seconds = 2,
+  core_hours = FALSE,
   once = !isatty(stdout())
 ) {
   if (
     !is.numeric(seconds) || length(seconds) != 1 || !(seconds > 0) %in% TRUE
   ) {
     cli::cli_abort("{.arg seconds} must be one number above 0.")
+  }
+  if (!isTRUE(core_hours) && !isFALSE(core_hours)) {
+    cli::cli_abort("{.arg core_hours} must be TRUE or FALSE.")
   }
   run <- read_run(folder)
   if (is.null(run)) {
@@ -70,40 +82,36 @@ watch_progress <- function(
     }
   }
   if (once) {
-    writeLines(dashboard(run, high = Inf, wide = Inf, colours = FALSE))
+    writeLines(dashboard(
+      run,
+      high = Inf,
+      wide = Inf,
+      core_hours = core_hours,
+      colours = FALSE
+    ))
     return(invisible())
   }
-  # no cursor, and an empty screen
-  cat("\033[?25l\033[2J")
-  on.exit(cat("\033[?25h\n"))
+  last <- NULL
+  # it can be stopped at any time, and what it showed last stays as a summary
+  on.exit(writeLines(utils::head(last, match("", last, length(last) + 1) - 1)))
   tryCatch(
-    repeat {
-      size <- window_size()
-      show_lines(dashboard(run, high = size[1] - 1, wide = size[2] - 1))
-      if (is_over_now(run)) {
-        break
+    on_own_screen(
+      repeat {
+        last <- draw_dashboard(run, core_hours)
+        if (is_over_now(run)) {
+          break
+        }
+        Sys.sleep(seconds)
+        # NULL: the files are being replaced, or gone
+        run <- read_run(folder) %||% run
       }
-      Sys.sleep(seconds)
-      # NULL: the files are being replaced, or gone
-      run <- read_run(folder) %||% run
-    },
+    ),
     interrupt = function(e) NULL
   )
   invisible()
 }
 
 is_over_now <- function(run) !run$about$state %in% c("starting", "running")
-
-## Over the old lines, so that the screen does not flash
-show_lines <- function(lines) {
-  cat(
-    "\033[H",
-    paste0(lines, "\033[K", collapse = "\n"),
-    "\033[J",
-    sep = ""
-  )
-  flush(stdout())
-}
 
 ## Lines and columns, also after the window changed
 window_size <- function() {
@@ -132,7 +140,10 @@ window_size <- function() {
 ## yet. NULL when there is no run
 read_run <- function(folder = NULL) {
   folders <- if (is.null(folder)) c(".", "*") else folder
-  files <- Sys.glob(file.path(folders, "progress", "*.dcf"))
+  read_run_files(Sys.glob(file.path(folders, "progress", "*.dcf")))
+}
+
+read_run_files <- function(files) {
   all <- Filter(Negate(is.null), lapply(files, read_about))
   if (length(all) == 0) {
     return(NULL)

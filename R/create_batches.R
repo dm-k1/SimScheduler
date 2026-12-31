@@ -56,7 +56,13 @@ queue_needed <- function(run, tasks) {
 
 batches_of <- function(run, id, datasets) {
   task <- run$tasks[[id]]
-  parts <- unname(split(datasets, ceiling(seq_along(datasets) / task$batch)))
+  # a smoke test has batches of given sizes, for all its datasets at once
+  batch <- if (is.null(task$batch_sizes)) {
+    ceiling(seq_along(datasets) / task$batch)
+  } else {
+    rep(seq_along(task$batch_sizes), task$batch_sizes)
+  }
+  parts <- unname(split(datasets, batch))
   # the smallest numbers that no saved batch has, and none that is still to come
   taken <- c(task$batches, run$new_batches[[id]])
   numbers <- setdiff(seq_len(length(taken) + length(parts)), taken)
@@ -64,24 +70,12 @@ batches_of <- function(run, id, datasets) {
   run$new_batches[[id]] <- c(run$new_batches[[id]], numbers)
   Map(
     function(datasets, number) {
-      seeds <- dataset_seeds(run$seed, task$study, task$name, datasets)
       list(
         id = file.path(task$folder, sprintf("batch_%03d", number)),
         task = id,
         number = number,
         lost = 0,
-        work = list(
-          fns = task$fns,
-          arguments = task$arguments,
-          datasets = datasets,
-          seeds = seeds,
-          analysis_seeds = analysis_seeds(
-            seeds,
-            task$arguments[["method"]],
-            datasets
-          ),
-          taken = task$taken
-        )
+        work = work_of(run, id, datasets)
       )
     },
     parts,
@@ -90,18 +84,43 @@ batches_of <- function(run, id, datasets) {
   )
 }
 
+## What a worker gets for these datasets of a task: run_batch()'s arguments
+work_of <- function(run, id, datasets) {
+  task <- run$tasks[[id]]
+  seeds <- dataset_seeds(run$seed, task$study, task$name, datasets)
+  list(
+    fns = task$fns,
+    arguments = task$arguments,
+    datasets = datasets,
+    seeds = seeds,
+    analysis_seeds = analysis_seeds(
+      seeds,
+      task$arguments[["method"]],
+      datasets
+    ),
+    taken = task$taken
+  )
+}
+
 
 ## ---- To a worker and back ---------------------------------------------------
 
-## Every free worker gets a batch. The workers start with the first one
-hand_out <- function(run) {
-  if (length(run$queue) > 0 && is.null(run$pool)) {
+## Once per run, when there is something to do
+start_pool <- function(run) {
+  if (is.null(run$pool)) {
     run$pool <- start_workers(
       run$settings$workers,
       run$settings$log_folder,
       run$settings$max_minutes,
       run$settings$cores_per_worker
     )
+  }
+}
+
+## Every free worker gets a batch. The workers start with the first one
+hand_out <- function(run) {
+  if (length(run$queue) > 0) {
+    start_pool(run)
   }
   while (length(run$queue) > 0 && length(run$running) < run$pool$size) {
     first <- first_to_start(run)

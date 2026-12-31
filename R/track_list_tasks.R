@@ -7,12 +7,21 @@
 ##  seed is made from the name of the row.
 ##
 ##  A task's datasets are numbered 1, 2, 3, ... It uses the first ones that
-##  succeed (with every method), as many as its target needs. So its results do
-##  not depend on the order of the batches, their size, or whether the run was
-##  interrupted.
+##  succeed (with every method), as many as its target needs. All datasets up to
+##  the last of these run with every method, also with one when another failed.
+##  What ran after that one counts for nothing. So the results and what failed
+##  do not depend on the order of the batches, their size, or whether the run
+##  was interrupted.
 ## =====================================================================
 
 ## ---- The list ---------------------------------------------------------------
+
+## How many tasks are these for the user? For the user a task is a row of the
+## design, also with `methods`: then it is done when all its methods are. In the
+## code a task is one method of a row, and `group` is the row
+count_rows <- function(tasks) {
+  length(unique(vapply(tasks, `[[`, "", "group")))
+}
 
 ## At the start: all tasks of the studies that were opened, in groups that are
 ## measured together, and the status of each group
@@ -49,22 +58,65 @@ datasets_used <- function(task, tasks) {
   )
 }
 
+## The number of the last dataset it uses, and so how many must run
+last_dataset <- function(task, tasks) max(0, datasets_used(task, tasks))
+
 datasets_missing <- function(task, tasks) {
-  setdiff(datasets_used(task, tasks), task$datasets$dataset)
+  setdiff(seq_len(last_dataset(task, tasks)), task$datasets$dataset)
+}
+
+## How many it still needs. At most what it must have: with methods more can be
+## missing, because those that failed with another method run too
+datasets_short <- function(task, tasks) {
+  min(task$wanted, length(datasets_missing(task, tasks)))
+}
+
+## Those it uses that are back
+datasets_back <- function(task, tasks) {
+  intersect(datasets_used(task, tasks), task$datasets$dataset)
+}
+
+## Those that failed, only up to the last one it uses. What ran early and failed
+## after that one may never be needed, and in another run it does not run
+failed_so_far <- function(task, tasks) {
+  failed <- failed_datasets(task)
+  failed[failed <= last_dataset(task, tasks)]
 }
 
 
 ## ---- A task's results -------------------------------------------------------
 
-## A task's results: the rows of its datasets, with its arguments and labels,
-## its target and its name
-results_of_task <- function(task, tasks, batches = read_batches(task$folder)) {
+## A task's results: the rows of the datasets it uses, with its arguments and
+## labels, and its name. `all`: of every dataset up to the last of these, also
+## what one method gave where another failed. A dataset that failed is a row
+## without results, and the column `error` says why
+results_of_task <- function(
+  task,
+  tasks,
+  batches = read_batches(task$folder),
+  all = FALSE
+) {
   results <- dplyr::bind_rows(unname(lapply(batches, `[[`, "results")))
+  if (nrow(results) > 0) {
+    check_not_taken(setdiff(names(results), "dataset"), task$taken)
+  }
+  if (all) {
+    failed <- task$datasets$dataset %in% failed_so_far(task, tasks)
+    results <- dplyr::bind_rows(
+      results,
+      data.frame(error = character()),
+      task$datasets[failed, c("dataset", "error")]
+    )
+  }
   if (nrow(results) == 0) {
     return(NULL)
   }
-  check_not_taken(setdiff(names(results), "dataset"), task$taken)
-  results <- results[results$dataset %in% datasets_used(task, tasks), ]
+  datasets <- if (all) {
+    seq_len(last_dataset(task, tasks))
+  } else {
+    datasets_used(task, tasks)
+  }
+  results <- results[results$dataset %in% datasets, ]
   results <- results[order(results$dataset), ]
   from_plan <- cbind(for_results(task$row), task$row["task"])
   # what is NA in the design can be a column of the results
@@ -74,4 +126,14 @@ results_of_task <- function(task, tasks, batches = read_batches(task$folder)) {
     from_plan[rep(1, nrow(results)), , drop = FALSE],
     row.names = NULL
   )
+}
+
+## Without the datasets that failed. One that failed with one method is left out
+## for all, so every method has the same ones. `results`: with all of them
+without_failed <- function(results) {
+  dataset <- paste(results$task, results$dataset)
+  failed <- unique(dataset[!is.na(results$error)])
+  results <- results[!dataset %in% failed, names(results) != "error"]
+  rownames(results) <- NULL
+  results
 }

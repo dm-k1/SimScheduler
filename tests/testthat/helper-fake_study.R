@@ -23,7 +23,7 @@ local_study <- function(
   generate = "number",
   analyse = "as_it_is",
   methods = "NULL",
-  small = "NULL",
+  smoke = "list()",
   env = parent.frame()
 ) {
   folder <- withr::local_tempdir("project-", .local_envir = env)
@@ -44,7 +44,7 @@ local_study <- function(
         ","
       ),
       paste0("  methods = ", methods, ","),
-      paste0("  small = ", small),
+      paste0("  smoke = ", smoke),
       ")"
     ),
     file
@@ -138,6 +138,7 @@ local_compare <- function(
   code = compare_code,
   design = "n = 5",
   stopping = "stop_rule = mcse_of_means, target = 0.1, first_datasets = 10, batch = 5",
+  smoke = "list()",
   env = parent.frame()
 ) {
   local_study(
@@ -147,6 +148,7 @@ local_compare <- function(
     generate = "sample_of",
     analyse = "centre",
     methods = "compared",
+    smoke = smoke,
     env = env
   )
 }
@@ -173,4 +175,36 @@ part_of_a_run <- function(
     status = list(g = list(state = state)),
     cores_per_worker = cores
   )
+}
+
+## Runs a study with four made-up workers, that give their batches back in an
+## order that the test chooses. `first`: gets the batches at the workers, as
+## <task>/batch_<number>, and gives the one that is back
+run_in_order <- function(study, first, ...) {
+  folder <- file.path(project_of(study), "batches", study_name(study))
+  workers <- function(...) {
+    back <- list()
+    list(
+      size = 4,
+      start = function(batch) {
+        result <- run_without_globals(
+          batch$work$fns,
+          do.call(run_batch, batch$work)
+        )
+        back[[batch$id]] <<- list(id = batch$id, result = result)
+      },
+      next_back = function(wait) {
+        id <- names(back)[first(substring(names(back), nchar(folder) + 2))]
+        one <- back[[id]]
+        back[[id]] <<- NULL
+        one
+      },
+      stop = function() invisible()
+    )
+  }
+  testthat::local_mocked_bindings(
+    start_workers = workers,
+    .package = "SimScheduler"
+  )
+  quiet_run(study, ...)
 }

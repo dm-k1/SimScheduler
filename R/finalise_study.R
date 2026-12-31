@@ -10,10 +10,13 @@ finalise_study <- function(run, progress) {
     if (all(progress$status[progress$study == opened$name] == "done")) {
       save_finished(opened, results_in_run(run, opened))
       tryCatch(
-        save_versions(run$tasks[names(opened$tasks)], opened),
+        {
+          save_versions(run$tasks[names(opened$tasks)], opened)
+          save_plan(opened)
+        },
         error = function(e) {
           cli::cli_warn(
-            "{opened$name}: its versions are not saved. {condition_text(e)}"
+            "{opened$name}: its versions and plan are not all saved. {condition_text(e)}"
           )
         }
       )
@@ -46,6 +49,7 @@ save_finished <- function(opened, results) {
   # nolint next: object_usage_linter. In the message.
   file <- write_results(opened, results)
   cli::cli_inform("{opened$name}: all results in {.file {file}}")
+  tell_about_failed(opened, results)
   if (!has_summary(opened)) {
     return(invisible())
   }

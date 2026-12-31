@@ -26,10 +26,13 @@ progress_of <- function(run) {
     status = unname(vapply(status, `[[`, "", "state")),
     asked_for = per_task(function(task) task$wanted, 1),
     still_needed = per_task(
-      function(task) length(datasets_missing(task, run$tasks)),
+      function(task) as.integer(datasets_short(task, run$tasks)),
       1L
     ),
-    failed = per_task(function(task) length(failed_datasets(task)), 1L),
+    failed = per_task(
+      function(task) length(failed_so_far(task, run$tasks)),
+      1L
+    ),
     warned = per_task(function(task) sum(!is.na(task$datasets$warning)), 1L),
     precision = unname(vapply(
       status,

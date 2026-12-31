@@ -8,11 +8,11 @@ message: 'To cite package "SimScheduler" in publications use:'
 type: software
 license: MIT
 title: 'SimScheduler: Run Simulation Studies Until They Are Precise Enough'
-version: 0.3.0
-abstract: 'Runs simulation studies that you describe in one R file: what to vary,
-  how to make and analyse one dataset, and how precise is enough. Each task gets more
-  datasets until its measured precision, such as a Monte Carlo standard error, reaches
-  its own target. Batches run on parallel workers and are saved, so a run can be interrupted
+version: 0.4.0
+abstract: 'Runs simulation studies that you describe in R: what to vary, how to make
+  and analyse one dataset, and how precise is enough. Each task gets more datasets
+  until its measured precision, such as a Monte Carlo standard error, reaches its
+  own target. Batches run on parallel workers and are saved, so a run can be interrupted
   and goes on where it was. A run stops when the code has changed since the saved
   results were made, and any single dataset can be made again.'
 authors:
@@ -21,7 +21,7 @@ authors:
   email: dm.kloppenburg@outlook.com
 repository-code: https://github.com/dm-k1/SimScheduler
 url: https://dm-k1.github.io/SimScheduler/
-date-released: '2026-12-30'
+date-released: '2026-12-31'
 contact:
 - family-names: Kloppenburg
   given-names: D.M.

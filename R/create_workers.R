@@ -76,15 +76,12 @@ start_workers <- function(
       finished <- controller$pop()
       if (is.null(finished)) {
         left <- max_minutes - max(vapply(names(started), minutes, 1))
-        controller$wait(
-          mode = "one",
-          seconds_timeout = min(wait, max(0.1, 60 * left))
-        )
+        finished <- wait_for_one(controller, min(wait, max(0.1, 60 * left)))
         late <- Filter(function(id) minutes(id) >= max_minutes, names(started))
         if (length(late) > 0) {
           controller$cancel(names = late)
         }
-        finished <- controller$pop()
+        finished <- finished %||% controller$pop()
       }
       if (is.null(finished)) {
         return(NULL)
@@ -125,4 +122,24 @@ settings_for_workers <- function() {
     threads[!nzchar(Sys.getenv(names(threads)))],
     R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep)
   )
+}
+
+## Waits until a batch is back, at most `seconds`. Gives it, or NULL. In an
+## interactive session with short sleeps: the wait of crew loses a Ctrl+C that
+## comes while it waits (nanonext 1.10.4)
+wait_for_one <- function(controller, seconds, sleeps = interactive()) {
+  if (!sleeps) {
+    controller$wait(mode = "one", seconds_timeout = seconds)
+    return(controller$pop())
+  }
+  started <- Sys.time()
+  repeat {
+    finished <- controller$pop()
+    waited <- seconds_since(started)
+    if (!is.null(finished) || waited >= seconds) {
+      return(finished)
+    }
+    # shorter at first, so that fast batches do not wait for it
+    Sys.sleep(min(0.02, 0.001 + waited / 50))
+  }
 }

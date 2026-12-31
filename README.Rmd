@@ -28,9 +28,9 @@ knitr::opts_knit$set(root.dir = example_home)
 **Keeps all your cores busy until every result is precise enough.**
 
 SimScheduler runs simulation studies until each part is precise enough. You
-write one R file: what to vary, a function that makes a dataset, a function that
-analyses it, and how precise you want it. SimScheduler does the rest: the
-workers, the seeds, saving, and working out how many datasets it takes.
+write what to vary, a function that makes a dataset, a function that analyses
+it, and how precise you want it. SimScheduler does the rest: the workers, the
+seeds, saving, and working out how many datasets it takes.
 
 It is made for studies where one dataset takes seconds or minutes, such as
 Bayesian models fitted with Stan and other computational methods. Running more
@@ -80,28 +80,42 @@ library(SimScheduler)
 study <- example_study("t_interval_example")
 ```
 
-A study is one file, here `studies/t_interval.R`. It has your functions, and
-ends with `simulation()`: what to vary, which functions to use, and when to
-stop. Of what the analysis returns, `measured` must become precise enough, and
-`other` is only saved:
+The plan says what runs, and until when. This is `plan/t_interval.R`:
+
+```{r, echo = FALSE, comment = ""}
+cat(readLines("t_interval_example/plan/t_interval.R"), sep = "\n")
+```
+
+It makes `plan/t_interval.csv`, with a row per task:
+
+```{r, echo = FALSE, comment = ""}
+cat(readLines("t_interval_example/plan/t_interval.csv"), sep = "\n")
+```
+
+The study, `studies/t_interval.R`, has your functions, and ends with
+`simulation()`: which functions to use. It finds the plan by its name. Of what the analysis
+returns, `measured` must become precise enough, and `other` is only saved:
 
 ```{r, echo = FALSE, comment = ""}
 cat(readLines(study), sep = "\n")
 ```
 
-For a fixed number of datasets, give `datasets_needed = 500` and no `stop_rule`.
+So a new target changes the plan, and not the study. For a small study you can
+leave out the plan, and give `design`, `target` and the others to `simulation()`
+itself. For a fixed number of datasets, give `datasets_needed = 500` and no
+`stop_rule`.
 
 Run it, and look at how many datasets each task needed:
 
 ```{r run}
-progress <- run_simulations(study, workers = 2, budget = 1)
+progress <- run_simulations(study, workers = 2)
 progress[c("task", "status", "asked_for", "precision", "target")]
 summarise_results(study)
 ```
 
-A message says when a task is done or needs more, and every minute there is a
-summary with the time that is left. To see every task while it runs, start this
-in a second terminal, also on a server:
+In a terminal you see every task while it runs, and the time that is left. In a
+script or a log file there are messages, and a summary every minute. To look at
+such a run from a second terminal, also on a server:
 
 ```{r watch, eval = FALSE}
 watch_progress()
@@ -109,7 +123,7 @@ watch_progress()
 
 When a study is done, `results/` in the project folder has everything: all
 results in `per_dataset/` and the tables of `summarise` in `tables/`, as CSV
-files, and the versions of R and the packages in `versions/`.
+files, and the plan and the versions of R and the packages in `versions/`.
 
 Coverage near 95% is known sooner than lower coverage, so those tasks stop
 earlier. One dataset again, with its results:
@@ -153,9 +167,11 @@ without running the others again.
 
 `mode` tries things out, from quick to slow:
 
-- `mode = "dry"`: does your own code work? Four datasets per task, with quick
+- `mode = "dry"`: does your own code work? Three datasets per task, with quick
   stand-ins for the slow functions, in a temporary folder.
 - `mode = "smoke"`: do the real functions work too? The same, without stand-ins.
+  When that takes too long, `smoke` in the plan says what to try, such as
+  `smoke = list(rows = list(n = 10), batches = c(2, 1))`.
 - `mode = "estimate"`: how long will it take? Runs the first round of every task
   and says what is still needed, and how long the longest batches take. The full
   run goes on from there.
@@ -167,7 +183,7 @@ run_simulations(study, mode = "dry", replace = list(
 ```
 
 ```{r estimate, eval = FALSE}
-run_simulations(study, mode = "estimate", workers = 2, budget = 1)
+run_simulations(study, mode = "estimate", workers = 2)
 ```
 
 `?studies` explains the design, what the functions get and return, and how the

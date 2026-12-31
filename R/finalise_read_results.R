@@ -10,25 +10,29 @@ results_so_far <- function(opened) {
   results_of(tasks)
 }
 
-## The results of these tasks of a study, with a warning when some are not
-## finished, or have datasets without results
+## The results of these tasks of a study, also what failed: see
+## results_of_task(). With a warning when some are not finished, or have
+## datasets without results
 results_of <- function(tasks) {
-  short <- sum(vapply(
-    tasks,
+  short <- count_rows(Filter(
     function(task) length(datasets_missing(task, tasks)) > 0,
-    NA
+    tasks
   ))
   if (short > 0) {
     cli::cli_warn(
       "{short} task{?s} do{?es/} not have all {?its/their} datasets yet."
     )
   }
-  each <- lapply(tasks, results_of_task, tasks)
+  each <- lapply(tasks, results_of_task, tasks, all = TRUE)
   empty <- without_rows(tasks, each)
   if (length(empty) > 0) {
     cli::cli_warn(empty_in_words(empty))
   }
-  dplyr::bind_rows(each)
+  results <- dplyr::bind_rows(c(
+    list(data.frame(error = character())),
+    unname(each)
+  ))
+  results[c(setdiff(names(results), "error"), "error")]
 }
 
 ## Per task the number of datasets that succeeded and gave no results, only
@@ -36,8 +40,7 @@ results_of <- function(tasks) {
 without_rows <- function(tasks, results) {
   empty <- mapply(
     function(task, results) {
-      back <- intersect(datasets_used(task, tasks), task$datasets$dataset)
-      length(setdiff(back, results$dataset))
+      length(setdiff(datasets_back(task, tasks), results$dataset))
     },
     tasks,
     results
@@ -71,4 +74,23 @@ write_results <- function(opened, results) {
     utils::write.csv(results, partial, row.names = FALSE, na = "")
   })
   opened$results_file
+}
+
+## Says how many datasets failed, with any method, and what happens with them
+tell_about_failed <- function(opened, results) {
+  failed <- !is.na(results$error)
+  many <- length(unique(paste(results$task, results$dataset)[failed]))
+  if (many == 0) {
+    return(invisible())
+  }
+  cli::cli_inform(c(
+    "{opened$name}: {many} dataset{?s} failed. In the results {?it is/they are} without numbers, and the column {.code error} says why.",
+    i = if (!has_summary(opened)) {
+      NULL
+    } else if (opened$simulation$drop_failed) {
+      "{.code summarise} does not get {cli::qty(many)}{?it/them}."
+    } else {
+      "{.code summarise} gets {cli::qty(many)}{?it/them} too. With {.code drop_failed = TRUE} in the plan or {.fn simulation} it does not."
+    }
+  ))
 }

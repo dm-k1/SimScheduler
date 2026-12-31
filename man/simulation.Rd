@@ -15,11 +15,14 @@ simulation(
   datasets_needed = needed_for_mcse,
   summarise = NULL,
   methods = NULL,
-  small = NULL
+  smoke = list(),
+  drop_failed = FALSE,
+  plan = NULL
 )
 }
 \arguments{
-\item{design}{What you vary: a data frame, see \code{\link[=create_design]{create_design()}}.}
+\item{design}{What you vary: a data frame, see \code{\link[=create_design]{create_design()}}. Give this
+and the numbers below, or a \code{plan}.}
 
 \item{generate, analyse}{The functions that make one dataset and analyse it.
 \code{generate} needs a name of its own, because the seeds are made from it.}
@@ -44,11 +47,27 @@ See \link{studies}.}
 list of functions with names. Each gets the same datasets, on its own
 worker. See \link{studies}.}
 
-\item{small}{A small design for \code{mode = "smoke"} and \code{"dry"}. Without it they
-try every row of \code{design}.
+\item{smoke}{What \code{mode = "smoke"} and \code{"dry"} try, when that is not
+everything: a list with one or more of these. The rest stays as it is.
+\itemize{
+\item \code{rows}: which rows of the design, as a list of columns with the values to
+try, such as \code{list(n = 50)}. With several columns a row must match all.
+\item \code{methods}: the names of the methods.
+\item \code{batches}: how many datasets each batch has, \code{c(2, 1)} by default: for
+every task a batch of two and a batch of one. A spread can need a few more
+datasets than a mean.
+}}
+
+\item{drop_failed}{Leave the datasets that failed out of what \code{summarise}
+gets? They are always in the saved results. See \link{studies}.
 
 \code{target}, \code{first_datasets}, \code{batch} and a fixed number are one number for all
 rows of the design, or one per row.}
+
+\item{plan}{The design, all these numbers, \code{smoke} and \code{drop_failed} in one
+table, instead of the arguments with those names. Leave out both \code{plan} and \code{design} for the CSV
+file \verb{plan/<study>.csv} in the project folder. Or give the path of another
+CSV file, seen from the working folder, or what \code{\link[=create_plan]{create_plan()}} gives.}
 }
 \value{
 A list that describes the study.
@@ -83,6 +102,7 @@ simulation(
 \seealso{
 Other running:
 \code{\link[=create_design]{create_design()}},
+\code{\link[=create_plan]{create_plan()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},

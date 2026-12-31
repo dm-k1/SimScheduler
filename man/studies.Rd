@@ -4,9 +4,10 @@
 \alias{studies}
 \title{How to write a study}
 \description{
-A study is one R file, \verb{studies/<study>.R} in a project folder. It has the
+A study is an R file, \verb{studies/<study>.R} in a project folder. It has the
 functions of the study, and ends with \code{\link[=simulation]{simulation()}}, which says what to run
-and until when. \code{\link[=example_study]{example_study()}} makes a small one to look at and change.
+and until when. That can be in the file itself, as here, or in a plan of its
+own: see below. \code{\link[=example_study]{example_study()}} makes a small one to look at and change.
 }
 \details{
 \if{html}{\out{<div class="sourceCode">}}\preformatted{library(SimScheduler)
@@ -30,6 +31,27 @@ simulation(
 \code{\link[=run_simulations]{run_simulations()}} runs it. The folders \verb{batches/}, \verb{progress/} and
 \verb{results/} come next to \verb{studies/}.
 }
+\section{The plan}{
+
+What runs and until when can be apart from the functions, in a table with a
+row per task: the design, with a column for each setting. The functions stay in
+the study, because a table has no code. There are three ways to give it, and they give the same results:
+\itemize{
+\item \strong{In a CSV file}, for a study that lasts. \verb{plan/<study>.R} makes it with
+\code{\link[=create_plan]{create_plan()}} and \code{\link[=write_plan]{write_plan()}}. A study without a \code{design} uses that
+file; for another place, give its path: \code{simulation(plan = "...")}. Git then
+shows which rows changed, and a new target leaves the study's file as it
+was. Only the CSV counts, so run the R file again after a change in it.
+\item \strong{As a table in R:} \code{simulation(plan = create_plan(...))}.
+\item \strong{Inside \code{simulation()}}, with \code{design}, \code{target} and the others, for a
+small study in one file.
+}
+
+A change from one to another keeps the saved batches. The plan that the
+results were made with is saved next to them, in
+\verb{results/versions/<study>_plan.csv}.
+}
+
 \section{The design}{
 
 What you vary. Make it with \code{\link[=create_design]{create_design()}}: a row is one kind of dataset,
@@ -62,9 +84,9 @@ diagnostics. May be left out. It is not used to decide when a task stops.
 }
 
 Their columns need other names than the columns of the design, \code{method} (with
-\code{methods}), \code{task}, \code{dataset} and \code{master_seed}: the results get those from
-the design and from SimScheduler. A name that is taken is an error, unless it
-is of a column that is \code{NA} in that row.
+\code{methods}), \code{task}, \code{dataset}, \code{master_seed} and \code{error}: the results get
+those from the design and from SimScheduler. A name that is taken is an
+error, unless it is of a column that is \code{NA} in that row.
 
 \code{generate}, \code{analyse} and the methods find only what is in the study's file
 and in packages, not the global variables of the session that starts the run.
@@ -74,7 +96,26 @@ So put everything they use in the file. For a shared file that is
 \strong{\code{summarise}} makes the results tables: a data frame, or a list of them
 with names. \code{\link[=run_simulations]{run_simulations()}} saves them when the study is done, and
 \code{\link[=summarise_results]{summarise_results()}} gives them. It gets the rows of all datasets, with
-\code{measured}, \code{other}, \code{dataset}, \code{task} and the columns of the design.
+\code{measured}, \code{other}, \code{dataset}, \code{task} and the columns of the design, and
+also the datasets that failed: see below.
+}
+
+\section{Datasets that fail}{
+
+When \code{generate}, \code{analyse} or a method gives an error, that dataset failed.
+Others take its place, so it never counts for the stopping rule. It stays in
+the results, so that you can see it: as one row without \code{measured} and
+\code{other}, and with the error in the column \code{error}, which is empty for the
+others.
+
+\code{summarise} gets these rows too, so a plain \code{mean()} gives \code{NA} and you
+notice. Not everything does: \code{aggregate()} with a formula leaves out an \code{NA}
+silently, and \code{nrow()} counts the row. A run says how many datasets failed.
+With \code{drop_failed = TRUE} in the plan or \code{\link[=simulation]{simulation()}}, \code{summarise} gets only the
+datasets that count, without the column \code{error}.
+
+A model that ran but did not converge has not failed. Return that as a column
+in \code{other}, and decide in \code{summarise} what to do with it.
 }
 
 \section{Several methods}{
@@ -104,7 +145,8 @@ the same data. They are made again for each, not sent around.
 decides. When a method is back and not precise enough, more datasets start
 for all of them, without waiting for the others.
 \item \strong{A dataset that fails with one method} does not count for the others
-either.
+either. They do run it, so the results show what they gave there.
+\code{drop_failed = TRUE} leaves it out for all of them.
 \item \strong{A method can be added or changed} later, and only that one has to run:
 the code of the others is still the same. When \code{generate} or \code{analyse}
 changes, everything has to.
@@ -194,6 +236,7 @@ Medicine, 38}(11), 2074-2102. \doi{10.1002/sim.8086}
 \seealso{
 Other running:
 \code{\link[=create_design]{create_design()}},
+\code{\link[=create_plan]{create_plan()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},

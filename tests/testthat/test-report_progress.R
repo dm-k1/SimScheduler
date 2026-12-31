@@ -49,41 +49,48 @@ test_that("the slowest tasks come first, without those that are quick or have no
 expected_of <- function(hours, measured = FALSE, state = "running") {
   run <- part_of_a_run(state)
   run$settings <- list(workers = 5)
-  run$tasks <- lapply(hours, function(x) {
-    c(run$tasks$a, target = list(list(measured = measured)))
+  # each is a row of its own, in the same state
+  run$tasks <- lapply(stats::setNames(nm = names(hours)), function(name) {
+    task <- c(run$tasks$a, target = list(list(measured = measured)))
+    task$group <- name
+    task
   })
+  run$status <- lapply(run$tasks, function(task) list(state = state))
   expected_in_words(run, hours)
 }
 
 test_that("the report gives the time on the workers", {
   expect_identical(
     expected_of(c(a = 10, b = 30)),
-    "about 40.0 more expected (2.0 hours on 5 workers)."
+    "about 2.0 hours on 5 workers (40.0 core hours)."
   )
-  expect_match(expected_of(c(a = 0.01)), "^less than 0.1 more")
-  expect_match(expected_of(c(a = 0)), "^about 0.0 more")
+  expect_match(
+    expected_of(c(a = 0.01)),
+    "^less than 0.1 hours .*less than 0.1 core hours"
+  )
+  expect_match(expected_of(c(a = 0)), "(0.0 core hours)", fixed = TRUE)
 })
 
 test_that("the report does not promise less than it can take", {
   # it can need more after it is measured
   expect_identical(
     expected_of(c(a = 10, b = 30), measured = TRUE),
-    "at least 40.0 more expected (at least 2.0 hours on 5 workers)."
+    "at least 2.0 hours on 5 workers (at least 40.0 core hours)."
   )
-  expect_match(expected_of(c(a = 0), measured = TRUE, "done"), "^about 0.0")
-  expect_match(expected_of(c(a = 0.01), measured = TRUE), "expected so far")
+  expect_match(expected_of(c(a = 0), measured = TRUE, "done"), "^0.0 hours")
+  expect_match(expected_of(c(a = 0.01), measured = TRUE), "workers so far")
   # the time on the clock can be too short to say more
   expect_match(
     expected_of(c(a = 0.2), measured = TRUE),
-    "at least 0.2 more expected (less than 0.1 hours",
+    "less than 0.1 hours on 5 workers so far (at least 0.2 core hours)",
     fixed = TRUE
   )
   aside <- expected_of(c(a = 0), measured = TRUE, "set aside: why")
-  expect_match(aside, "^about 0.0 more expected [(]")
+  expect_match(aside, "^0.0 hours")
   # nothing is known of a task of which no dataset is back
   expect_identical(
     expected_of(c(a = 40, b = NA, c = NA)),
-    "at least 40.0 more expected (at least 2.0 hours on 5 workers), and 2 tasks not known yet."
+    "at least 2.0 hours on 5 workers (at least 40.0 core hours), and 2 tasks not known yet."
   )
   expect_identical(
     expected_of(c(a = 0.01, b = NA)),
@@ -110,8 +117,8 @@ test_that("an estimate says per study what is left", {
     workers = 0,
     budget = 1
   ))
-  expect_match(said, "^  a: .* more expected so far", all = FALSE)
-  expect_match(said, "^  b: .* more expected so far", all = FALSE)
+  expect_match(said, "^  a: .* so far", all = FALSE)
+  expect_match(said, "^  b: .* so far", all = FALSE)
   expect_match(
     said,
     "a/number_n1: .* per dataset, so a batch of 5 takes",
@@ -149,7 +156,13 @@ test_that("the progress table has the median time of a dataset", {
 busy_run <- function(tasks, states, only_first_round = FALSE, workers = 2) {
   part <- part_of_a_run(seconds = c(20, 20, 20))
   run <- list2env(part)
-  run$settings <- list(workers = workers, only_first_round = only_first_round)
+  run$settings <- list(
+    mode = if (only_first_round) "estimate" else "full",
+    workers = workers,
+    budget = 10,
+    show = "messages",
+    only_first_round = only_first_round
+  )
   run$tasks <- Map(
     function(change, id) {
       task <- part$tasks$a
@@ -178,7 +191,7 @@ test_that("the summary counts groups and datasets, so it moves while a group is 
   # 3 of 5, and 3 of 3; those of a task that is set aside are not needed
   expect_message(
     report(busy_run(tasks, states)),
-    "Running 0:01:0.*1 of 3 groups done, 1 set aside. Datasets: 6 of 8. 2 of 2 workers busy.*Core hours: 0.2 spent. Time left: about 0:00:40"
+    "Running 0:01:0.*1 of 3 tasks done, 1 set aside. Datasets: 6 of 8. 2 of 2 workers busy.*Time left: about 0:00:40. Core hours: 0.2 of 10 spent"
   )
   tasks$a <- measured
   expect_message(
@@ -227,10 +240,10 @@ test_that("an estimate gives its own time and that of the full run apart", {
   expect_identical(left_in_words(left), "Time left: about 0:00:40.")
   expect_identical(
     after_in_words(left),
-    "The full run after this: not known yet (1 group not measured)."
+    "The full run after this: not known yet (1 task not measured)."
   )
   said <- paste(capture_messages(report(run)), collapse = "")
-  expect_match(said, "1 of 2 groups ready.*Datasets: 6 of 8[.]")
+  expect_match(said, "1 of 2 tasks ready.*Datasets: 6 of 8[.]")
 
   run$status$a$state <- "done"
   run$tasks$a$wanted <- 3

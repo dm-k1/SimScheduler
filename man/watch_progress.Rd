@@ -4,13 +4,21 @@
 \alias{watch_progress}
 \title{Watch a run while it is busy}
 \usage{
-watch_progress(folder = NULL, seconds = 2, once = !isatty(stdout()))
+watch_progress(
+  folder = NULL,
+  seconds = 2,
+  core_hours = FALSE,
+  once = !isatty(stdout())
+)
 }
 \arguments{
 \item{folder}{The project folder, with \verb{progress/} in it. \code{NULL}: the working
 folder, or one in it. When there are more, the run that wrote last.}
 
 \item{seconds}{How often it looks for something new.}
+
+\item{core_hours}{Show the core hours too? They are always there when the run
+has a \code{budget}, and for an estimate and a smoke test.}
 
 \item{once}{Show it once, and do not wait for the end?}
 }
@@ -25,7 +33,9 @@ is running, and then what happened, newest first: what is done, needs more
 datasets or has a dataset that failed.
 }
 \details{
-Start it in a second terminal, in the folder where the run was started:
+A run in a terminal shows this by itself; see \code{show} in \code{\link[=run_simulations]{run_simulations()}}.
+For any other run, start it in a second terminal, in the folder where the run
+was started:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{Rscript -e 'SimScheduler::watch_progress()'
 }\if{html}{\out{</div>}}
@@ -43,22 +53,27 @@ the window loses the parts that all tasks like it have, and then its middle.
 
 When there is no terminal, as in a log file or the console of RStudio, it
 shows once how far the run is.
+
+It has a screen of its own. When it stops you get back what was there, with
+the first lines of the dashboard below it.
 }
 \section{On another computer}{
 
 For a run on a server or a cluster, start it there, for instance with
 \verb{ssh -t <server>}. It also works on a copy of the folder \verb{progress/}, if you
-keep that up to date.
+keep that up to date. Copy a file also when only its time changed and not its
+size: with \verb{aws s3 sync} that is \code{--exact-timestamps}.
 }
 
 \examples{
 study <- example_study()
-run_simulations(study, workers = 0, budget = 1)
+run_simulations(study, workers = 0)
 watch_progress(dirname(dirname(study)), once = TRUE)
 }
 \seealso{
 Other running:
 \code{\link[=create_design]{create_design()}},
+\code{\link[=create_plan]{create_plan()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},

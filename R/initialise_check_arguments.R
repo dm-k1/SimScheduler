@@ -2,17 +2,17 @@
 ##  The arguments of run_simulations(): a wrong one is an error before anything
 ## runs =====================================================================
 
-## `arguments`: those of run_simulations(), NULL when `workers` or `budget` was
-## not given. Gives them complete
+## `arguments`: those of run_simulations(). Gives them complete
 complete_arguments <- function(arguments) {
   check_no_names(arguments$studies)
-  with(arguments, check_mode(mode, replace, if (datasets_given) datasets))
-  if (arguments$mode %in% c("dry", "smoke")) {
-    arguments$workers <- arguments$workers %||% 0
-    arguments$budget <- arguments$budget %||% Inf
-  }
+  with(arguments, check_mode(mode, replace))
+  arguments$budget <- arguments$budget %||% Inf
   check_settings(arguments)
+  arguments$show <- pick_show(arguments$show, arguments$mode)
   warn_about_cores(arguments$workers, arguments$cores_per_worker)
+  if (!arguments$workers_given && arguments$mode != "dry") {
+    tell_about_workers(arguments$cores_per_worker)
+  }
   arguments
 }
 
@@ -59,11 +59,13 @@ check_settings <- function(settings) {
       call = called_function()
     )
   }
-  if (!isTRUE(settings$retry_failed) && !isFALSE(settings$retry_failed)) {
-    cli::cli_abort(
-      "{.arg retry_failed} must be TRUE or FALSE.",
-      call = called_function()
-    )
+  for (name in c("retry_failed", "check_saved")) {
+    if (!isTRUE(settings[[name]]) && !isFALSE(settings[[name]])) {
+      cli::cli_abort(
+        "{.arg {name}} must be TRUE or FALSE.",
+        call = called_function()
+      )
+    }
   }
 }
 
@@ -86,6 +88,16 @@ warn_about_cores <- function(workers, cores_per_worker, cores = cores_here()) {
   )
 }
 
+## For who did not think of it. One core is left for the rest of the computer
+tell_about_workers <- function(cores_per_worker, cores = cores_here()) {
+  fit <- (cores - 1) %/% cores_per_worker
+  if (fit > 1) {
+    cli::cli_inform(
+      "Running on 1 worker. This computer has {cores} cores: {.code workers = {fit}} can be faster."
+    )
+  }
+}
+
 ## The cores this process may use: on a cluster those of the job. The option
 ## mc.cores counts for parallelly too, but that is how many a function should
 ## use, and not how many there are
@@ -97,9 +109,8 @@ cores_here <- function() {
   unname(parallelly::availableCores(methods = setdiff(ways, "mc.cores")))
 }
 
-## `replace` and `datasets` are refused where they would do nothing. `datasets`:
-## NULL when it was not given
-check_mode <- function(mode, replace, datasets) {
+## `replace` is refused where it would do nothing
+check_mode <- function(mode, replace) {
   modes <- c("full", "estimate", "smoke", "dry")
   if (!is.character(mode) || length(mode) != 1 || !mode %in% modes) {
     cli::cli_abort(
@@ -129,26 +140,6 @@ check_mode <- function(mode, replace, datasets) {
   ) {
     cli::cli_abort(
       "{.arg replace} must be a list of functions, each with the name it replaces.",
-      call = called_function()
-    )
-  }
-  if (is.null(datasets)) {
-    return(invisible())
-  }
-  if (!mode %in% c("smoke", "dry")) {
-    cli::cli_abort(
-      c(
-        "{.arg datasets} is only for {.code mode = \"smoke\"} and {.code \"dry\"}.",
-        i = "Here the study says how many."
-      ),
-      call = called_function()
-    )
-  }
-  if (
-    !is.numeric(datasets) || length(datasets) != 1 || !(datasets %in% 2:1000)
-  ) {
-    cli::cli_abort(
-      "{.arg datasets} must be a whole number, 2 or more.",
       call = called_function()
     )
   }

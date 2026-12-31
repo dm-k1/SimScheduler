@@ -64,7 +64,7 @@ test_that("there is one number for all rows or one for each", {
   expect_identical(plan$batch, c(5, 5))
   expect_error(
     plan_of(create_design(n = 1:3), datasets_needed = c(5, 6)),
-    "`datasets_needed` has 2 numbers, but the design has 3 rows"
+    "`datasets_needed` has 2 values, but the design has 3 rows"
   )
 })
 
@@ -103,6 +103,6 @@ test_that("the results have no other column with a name that is taken", {
   )
   expect_setequal(
     taken_columns(row),
-    c("task", "dataset", "master_seed", "n", "size", "method")
+    c("task", "dataset", "master_seed", "error", "n", "size", "method")
   )
 })

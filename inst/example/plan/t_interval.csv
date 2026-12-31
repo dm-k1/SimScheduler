@@ -1,0 +1,5 @@
+shape,n,target,first_datasets,batch
+normal,10,0.015,100,50
+normal,50,0.015,100,50
+skewed,10,0.015,100,50
+skewed,50,0.015,100,50

@@ -104,3 +104,13 @@ test_that("a run can go on with another number of cores, with the same results",
   quiet_run(whole)
   expect_identical(read_results(study), read_results(whole))
 })
+
+test_that("in an interactive session it waits with short sleeps, also for nothing", {
+  gives <- list(NULL, NULL, "a batch")
+  asked <- 0
+  controller <- list(pop = function() gives[[asked <<- asked + 1]])
+  expect_identical(wait_for_one(controller, 60, sleeps = TRUE), "a batch")
+  expect_identical(asked, 3)
+  controller <- list(pop = function() NULL)
+  expect_null(wait_for_one(controller, 0.05, sleeps = TRUE))
+})

@@ -1,11 +1,19 @@
 ## =====================================================================
 ##  Starts each manager of a run and passes its result on to the next. A manager
 ##  does not call another one: initialise_run(), track_tasks(),
-##  create_batches(), save_batches(), report_progress() and finalise_study()
+##  repeat_saved(), create_batches(), save_batches(), report_progress() and
+##  finalise_study()
 ## =====================================================================
 
 ## `arguments`: those of run_simulations(). Gives the progress table
 schedule <- function(arguments) {
+  if (identical(arguments$show, "nothing")) {
+    return(suppressMessages(start_managers(arguments)))
+  }
+  start_managers(arguments)
+}
+
+start_managers <- function(arguments) {
   settings <- initialise_settings(arguments)
   outcomes <- lapply(
     settings$runs,
@@ -25,7 +33,10 @@ run_managers <- function(study_files, settings) {
   # before the locks are gone: after that another run can write the same files
   report_start(run)
   on.exit(report_stopped(run), add = TRUE, after = FALSE)
-  work(run)
+  withCallingHandlers(
+    with_live_view(run, work(run)),
+    interrupt = function(e) run$interrupted <- TRUE
+  )
   progress <- report_end(run)
   finalise_study(run, progress)
 }
@@ -61,6 +72,7 @@ work <- function(run) {
   on.exit(save_all(run), add = TRUE)
   needed <- track_tasks(run)
   report_progress(run)
+  repeat_saved(run, needed)
   repeat {
     results <- create_batches(run, needed)
     saved <- save_batches(run, results)

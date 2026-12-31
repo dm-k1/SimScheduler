@@ -19,8 +19,12 @@ test_that("a study without problems is fine, and nothing in the project changes"
   before <- list.files(project_of(study), recursive = TRUE)
   said <- says(progress <- run_simulations(study, mode = "smoke"))
   expect_identical(progress$status, c("done", "done"))
-  expect_equal(progress$asked_for, c(4, 4))
+  expect_equal(progress$asked_for, c(3, 3))
   expect_identical(list.files(project_of(study), recursive = TRUE), before)
+  # in a batch of two and one of one
+  batches <- saved_batches(tried_study(said))
+  sizes <- vapply(batches, function(batch) nrow(batch$datasets), 1L)
+  expect_identical(unname(sizes), c(2L, 1L, 2L, 1L))
   # its tables can be looked at afterwards
   expect_match(said, "fake: fine")
   expect_equal(summarise_results(tried_study(said))$n, 1:2)
@@ -51,10 +55,10 @@ test_that("a stand-in can take the place of a function that simulation() names",
   expect_equal(summarise_results(tried_study(said))$value[2], 7)
 })
 
-test_that("a small design takes the place of the design, but only to try", {
-  study <- local_study(small = "create_design(n = 3)")
+test_that("only the rows in `smoke` are tried, and a full run has all", {
+  study <- local_study(smoke = "list(rows = list(n = 2))")
   said <- says(progress <- run_simulations(study, mode = "smoke"))
-  expect_identical(progress$task, "number_n3")
+  expect_identical(progress$task, "number_n2")
   expect_match(said, "fake: fine")
   expect_no_match(said, "first round")
   expect_identical(quiet_run(study)$task, c("number_n1", "number_n2"))
@@ -71,10 +75,7 @@ test_that("every task gets the datasets asked for, whatever its stopping rule", 
     "stop_rule = mcse, target = 0.001, first_datasets = c(1000, 20), batch = 500",
     "datasets_needed = c(900, 2), batch = 300"
   )) {
-    asked <- quiet_smoke(
-      local_study("n = c(1, 1000)", stopping, code),
-      datasets = 3
-    )
+    asked <- quiet_smoke(local_study("n = c(1, 1000)", stopping, code))
     expect_equal(asked$asked_for, c(3, 3))
   }
 })
@@ -188,4 +189,20 @@ test_that("a mode says what runs, how far, and which checks there are", {
   expect_true("cost_known" %in% smoke$checks)
   expect_false("cost_known" %in% picked("dry")$checks)
   expect_true(all(unlist(lapply(modes, `[[`, "checks")) %in% names(criteria)))
+})
+
+test_that("a smoke test has the methods and the batches of `smoke`", {
+  study <- local_compare(
+    design = "n = c(5, 6)",
+    smoke = "list(methods = 'mean', batches = c(1, 3, 2))"
+  )
+  said <- says(progress <- run_simulations(study, mode = "smoke"))
+  expect_identical(progress$method, c("mean", "mean"))
+  expect_equal(progress$asked_for, c(6, 6))
+  batches <- saved_batches(tried_study(said))
+  datasets <- lapply(unname(batches), function(one) one$datasets$dataset)
+  expect_equal(datasets, rep(list(1, 2:4, 5:6), 2))
+  # a full run has every method
+  change_study(study, "target = 0.1", "target = 5")
+  expect_length(quiet_run(study)$method, 4)
 })

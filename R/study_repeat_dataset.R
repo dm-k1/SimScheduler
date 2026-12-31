@@ -59,7 +59,7 @@ run_one <- function(study, task, dataset, method = NULL) {
 #' @export
 #' @examples
 #' study <- example_study()
-#' run_simulations(study, workers = 0, budget = 1)
+#' run_simulations(study, workers = 0)
 #' batch <- read_batch(study, "sample_of_skewed_n10", 1)
 #' identical(batch$results, rerun_batch(study, "sample_of_skewed_n10",
 #' 1)$results)

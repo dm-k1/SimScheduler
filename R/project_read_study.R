@@ -185,9 +185,19 @@ check_not_shortened <- function(fn, given, task) {
 load_study <- function(study_file, seed = 0) {
   functions <- new.env(parent = globalenv())
   functions$master_seed <- as.integer(seed)
-  before <- being_loaded$found
-  on.exit(being_loaded$found <- before)
+  small <- read_small_run(study_file)
+  before <- as.list(being_loaded)
+  on.exit({
+    being_loaded$found <- before$found
+    being_loaded$plan <- before$plan
+  })
   being_loaded$found <- list()
+  # a small copy has no plan of its own
+  being_loaded$plan <- file.path(
+    small$project %||% project_of(study_file),
+    "plan",
+    paste0(study_name(study_file), ".csv")
+  )
   tryCatch(
     sys.source(study_file, functions, keep.source = FALSE),
     error = function(e) {
@@ -206,7 +216,6 @@ load_study <- function(study_file, seed = 0) {
     )
   }
   simulation <- found[[1]]
-  small <- read_small_run(study_file)
   if (!is.null(small)) {
     simulation <- small_simulation(simulation, small, functions)
   }

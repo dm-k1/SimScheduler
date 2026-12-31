@@ -75,33 +75,44 @@ check_simulation <- function(simulation) {
   if (!is.null(simulation$summarise) && !is.function(simulation$summarise)) {
     wrong("{.arg summarise} must be a function.")
   }
+  check_drop_failed(simulation$drop_failed)
   check_methods(simulation$methods)
   check_design(simulation$design, "design", simulation)
-  if (!is.null(simulation$small)) {
-    check_design(simulation$small, "small", simulation)
-  }
-  rows <- nrow(simulation$design)
+  numbers <- simulation$stopping[c("target", "first", "batch")]
   fixed <- is.null(simulation$stopping$measure)
-  arguments <- c(
-    target = if (fixed) "datasets_needed" else "target",
-    first = "first_datasets",
-    batch = "batch"
+  names(numbers) <- c(
+    if (fixed) "datasets_needed" else "target",
+    "first_datasets",
+    "batch"
   )
-  for (name in names(arguments)) {
-    given <- length(simulation$stopping[[name]])
+  check_one_or_each(numbers, nrow(simulation$design))
+  check_smoke(
+    simulation$smoke,
+    simulation$design,
+    names(simulation$methods) %||% character()
+  )
+}
+
+## `numbers`: a list with the names of the arguments
+check_one_or_each <- function(numbers, rows) {
+  for (name in names(numbers)) {
+    given <- length(numbers[[name]])
     if (!given %in% c(1, rows)) {
-      wrong(
-        "{.arg {arguments[[name]]}} has {given} numbers, but the design has {rows} row{?s}: give one, or one per row."
+      cli::cli_abort(
+        "{.arg {name}} has {given} values, but the design has {rows} row{?s}: give one, or one per row.",
+        call = called_function()
       )
     }
   }
 }
 
-## `name`: that of the argument. Also the functions must take its columns
-check_design <- function(design, name, simulation) {
+## What can be seen of a design, or a plan, without the functions. `name`: that
+## of the argument
+check_columns <- function(design, name) {
   wrong <- function(text) {
+    text[1] <- paste0("{.arg {name}}: ", text[1])
     cli::cli_abort(
-      paste0("{.arg {name}}: ", text),
+      text,
       call = called_function(),
       .envir = parent.frame()
     )
@@ -110,17 +121,42 @@ check_design <- function(design, name, simulation) {
     wrong("must be a data frame with one or more rows.")
   }
   check_plain_columns(design)
+  for (column in names(design)) {
+    almost <- almost_whole(design[[column]])
+    if (length(almost) > 0) {
+      # nolint next: object_usage_linter. In the message.
+      number <- format(almost[1], digits = 17)
+      wrong(c(
+        "{.code {column}} has {number}, which is almost {round(almost[1])}. Then a function such as {.fn rnorm} can take a number less.",
+        i = "It comes from a calculation: put {.fn round} around it."
+      ))
+    }
+  }
   empty <- vapply(design, function(column) any(column %in% ""), NA)
   if (any(empty)) {
     wrong(
       "{.code {names(design)[empty][1]}} has an empty text. Use {.code NA} for an argument that is not passed."
     )
   }
+}
+
+## Also the functions must take its columns
+check_design <- function(design, name, simulation) {
+  wrong <- function(text) {
+    text[1] <- paste0("{.arg {name}}: ", text[1])
+    cli::cli_abort(
+      text,
+      call = called_function(),
+      .envir = parent.frame()
+    )
+  }
+  check_columns(design, name)
   short <- sub("^label_", "", names(design))
   taken <- c(
     "task",
     "dataset",
     "master_seed",
+    "error",
     "data",
     if (!is.null(simulation$methods)) "method"
   )
@@ -146,6 +182,17 @@ check_design <- function(design, name, simulation) {
     fns <- functions_of(each[i, ], simulation)
     check_task_arguments(fns, names(arguments_of(each, i)), each$task[i])
   }
+}
+
+## The numbers that a calculation was meant to give as whole, such as 0.29 *
+## 100, which is 28.999999999999996. Not those near 0
+almost_whole <- function(x) {
+  if (!is.numeric(x)) {
+    return(numeric())
+  }
+  x <- x[is.finite(x)]
+  off <- abs(x - round(x))
+  x[off > 0 & off < pmin(1e-6, 1e-12 * abs(x)) & round(x) != 0]
 }
 
 ## What the function of a row gets. Without the blank cells, so a new column for
@@ -185,6 +232,7 @@ taken_columns <- function(row) {
     "task",
     "dataset",
     "master_seed",
+    "error",
     names(from_plan)[filled]
   )
 }

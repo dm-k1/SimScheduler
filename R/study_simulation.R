@@ -1,8 +1,9 @@
 #' How to write a study
 #'
-#' A study is one R file, `studies/<study>.R` in a project folder. It has the
+#' A study is an R file, `studies/<study>.R` in a project folder. It has the
 #' functions of the study, and ends with [simulation()], which says what to run
-#' and until when. [example_study()] makes a small one to look at and change.
+#' and until when. That can be in the file itself, as here, or in a plan of its
+#' own: see below. [example_study()] makes a small one to look at and change.
 #'
 #' ```
 #' library(SimScheduler)
@@ -25,6 +26,24 @@
 #'
 #' [run_simulations()] runs it. The folders `batches/`, `progress/` and
 #' `results/` come next to `studies/`.
+#'
+#' @section The plan:
+#' What runs and until when can be apart from the functions, in a table with a
+#' row per task: the design, with a column for each setting. The functions stay in
+#' the study, because a table has no code. There are three ways to give it, and they give the same results:
+#'
+#' * **In a CSV file**, for a study that lasts. `plan/<study>.R` makes it with
+#'   [create_plan()] and [write_plan()]. A study without a `design` uses that
+#'   file; for another place, give its path: `simulation(plan = "...")`. Git then
+#'   shows which rows changed, and a new target leaves the study's file as it
+#'   was. Only the CSV counts, so run the R file again after a change in it.
+#' * **As a table in R:** `simulation(plan = create_plan(...))`.
+#' * **Inside `simulation()`**, with `design`, `target` and the others, for a
+#'   small study in one file.
+#'
+#' A change from one to another keeps the saved batches. The plan that the
+#' results were made with is saved next to them, in
+#' `results/versions/<study>_plan.csv`.
 #'
 #' @section The design:
 #' What you vary. Make it with [create_design()]: a row is one kind of dataset,
@@ -53,9 +72,9 @@
 #'   diagnostics. May be left out. It is not used to decide when a task stops.
 #'
 #' Their columns need other names than the columns of the design, `method` (with
-#' `methods`), `task`, `dataset` and `master_seed`: the results get those from
-#' the design and from SimScheduler. A name that is taken is an error, unless it
-#' is of a column that is `NA` in that row.
+#' `methods`), `task`, `dataset`, `master_seed` and `error`: the results get
+#' those from the design and from SimScheduler. A name that is taken is an
+#' error, unless it is of a column that is `NA` in that row.
 #'
 #' `generate`, `analyse` and the methods find only what is in the study's file
 #' and in packages, not the global variables of the session that starts the run.
@@ -65,7 +84,24 @@
 #' **`summarise`** makes the results tables: a data frame, or a list of them
 #' with names. [run_simulations()] saves them when the study is done, and
 #' [summarise_results()] gives them. It gets the rows of all datasets, with
-#' `measured`, `other`, `dataset`, `task` and the columns of the design.
+#' `measured`, `other`, `dataset`, `task` and the columns of the design, and
+#' also the datasets that failed: see below.
+#'
+#' @section Datasets that fail:
+#' When `generate`, `analyse` or a method gives an error, that dataset failed.
+#' Others take its place, so it never counts for the stopping rule. It stays in
+#' the results, so that you can see it: as one row without `measured` and
+#' `other`, and with the error in the column `error`, which is empty for the
+#' others.
+#'
+#' `summarise` gets these rows too, so a plain `mean()` gives `NA` and you
+#' notice. Not everything does: `aggregate()` with a formula leaves out an `NA`
+#' silently, and `nrow()` counts the row. A run says how many datasets failed.
+#' With `drop_failed = TRUE` in the plan or [simulation()], `summarise` gets only the
+#' datasets that count, without the column `error`.
+#'
+#' A model that ran but did not converge has not failed. Return that as a column
+#' in `other`, and decide in `summarise` what to do with it.
 #'
 #' @section Several methods:
 #' To compare methods fairly, everything must be the same except the method: the
@@ -95,7 +131,8 @@
 #'   decides. When a method is back and not precise enough, more datasets start
 #'   for all of them, without waiting for the others.
 #' * **A dataset that fails with one method** does not count for the others
-#'   either.
+#'   either. They do run it, so the results show what they gave there.
+#'   `drop_failed = TRUE` leaves it out for all of them.
 #' * **A method can be added or changed** later, and only that one has to run:
 #'   the code of the others is still the same. When `generate` or `analyse`
 #'   changes, everything has to.
@@ -185,7 +222,10 @@ NULL
 #' data frame will do.
 #'
 #' A design holds only text, numbers, `TRUE` and `FALSE`. A formula, a model or
-#' a function is an error: make it in the study's file, and give its name.
+#' a function is an error: make it in the study's file, and give its name. So is
+#' a number that is almost whole, because a calculation such as `0.29 * 100`
+#' gives 28.999999999999996, and [rnorm()] then makes 28 numbers: use
+#' `round(0.29 * 100)`.
 #'
 #' @param ... The arguments of the study's functions, each with one or more
 #'   values, such as `n = c(50, 200)` for two rows, and columns `label_...` for
@@ -227,7 +267,8 @@ create_design <- function(...) {
 #' running, such as an argument that no function has, is an error right away.
 #' What the functions get and return is in [studies].
 #'
-#' @param design What you vary: a data frame, see [create_design()].
+#' @param design What you vary: a data frame, see [create_design()]. Give this
+#'   and the numbers below, or a `plan`.
 #' @param generate,analyse The functions that make one dataset and analyse it.
 #'   `generate` needs a name of its own, because the seeds are made from it.
 #' @param stop_rule A function that measures how precise the results are:
@@ -243,11 +284,23 @@ create_design <- function(...) {
 #' @param methods Methods to compare when all the rest must stay the same: a
 #'   list of functions with names. Each gets the same datasets, on its own
 #'   worker. See [studies].
-#' @param small A small design for `mode = "smoke"` and `"dry"`. Without it they
-#'   try every row of `design`.
+#' @param smoke What `mode = "smoke"` and `"dry"` try, when that is not
+#'   everything: a list with one or more of these. The rest stays as it is.
+#'   * `rows`: which rows of the design, as a list of columns with the values to
+#'     try, such as `list(n = 50)`. With several columns a row must match all.
+#'   * `methods`: the names of the methods.
+#'   * `batches`: how many datasets each batch has, `c(2, 1)` by default: for
+#'     every task a batch of two and a batch of one. A spread can need a few more
+#'     datasets than a mean.
+#' @param drop_failed Leave the datasets that failed out of what `summarise`
+#'   gets? They are always in the saved results. See [studies].
 #'
 #' `target`, `first_datasets`, `batch` and a fixed number are one number for all
 #' rows of the design, or one per row.
+#' @param plan The design, all these numbers, `smoke` and `drop_failed` in one
+#'   table, instead of the arguments with those names. Leave out both `plan` and `design` for the CSV
+#'   file `plan/<study>.csv` in the project folder. Or give the path of another
+#'   CSV file, seen from the working folder, or what [create_plan()] gives.
 #' @returns A list that describes the study.
 #' @family running
 #' @export
@@ -282,8 +335,37 @@ simulation <- function(
   datasets_needed = needed_for_mcse,
   summarise = NULL,
   methods = NULL,
-  small = NULL
+  smoke = list(),
+  drop_failed = FALSE,
+  plan = NULL
 ) {
+  if (missing(design) && is.null(plan)) {
+    plan <- plan_of_study()
+  }
+  if (missing(design) && is.null(plan)) {
+    cli::cli_abort(
+      "Give a {.arg design} or a {.arg plan}. Only in the file of a study can both be left out: then it is {.file plan/<study>.csv}."
+    )
+  }
+  if (!is.null(plan)) {
+    check_only_in_plan(c(
+      design = !missing(design),
+      target = !is.null(target),
+      first_datasets = !is.null(first_datasets),
+      batch = !missing(batch),
+      datasets_needed = is.numeric(datasets_needed),
+      smoke = !missing(smoke),
+      drop_failed = !missing(drop_failed)
+    ))
+    plan <- plan_given(plan)
+    design <- plan$design
+    target <- plan$target
+    first_datasets <- plan$first_datasets
+    datasets_needed <- plan$datasets_needed %||% datasets_needed
+    batch <- plan$batch %||% batch
+    smoke <- plan$smoke
+    drop_failed <- plan$drop_failed
+  }
   stopping <- stopping_rule(
     stop_rule,
     name_in_code(substitute(stop_rule)) %||% "stop_rule",
@@ -300,7 +382,8 @@ simulation <- function(
       stopping = stopping,
       summarise = summarise,
       methods = methods,
-      small = small,
+      smoke = smoke,
+      drop_failed = drop_failed,
       names = list(
         generate = name_in_code(substitute(generate)),
         analyse = name_in_code(substitute(analyse)) %||% "analyse"
@@ -324,21 +407,8 @@ stopping_rule <- function(rule, name, target, first, batch, needed) {
     cli::cli_abort(text, call = called_function(), .envir = parent.frame())
   }
   rule_parts <- list(stop_rule = rule, target = target, first_datasets = first)
-  given <- !vapply(rule_parts, is.null, NA)
   fixed <- is.numeric(needed)
-  if (fixed && any(given)) {
-    wrong(c(
-      "{.arg datasets_needed} is a fixed number of datasets, so it cannot go with {.arg {names(given)[given]}}.",
-      i = "Leave out one of the two."
-    ))
-  }
-  if (!fixed && !all(given)) {
-    wrong(c(
-      "{.arg {names(given)[!given]}} {?is/are} missing.",
-      i = "To stop when the results are precise enough, give {.arg stop_rule}, {.arg target} and {.arg first_datasets}.",
-      i = "For a fixed number of datasets, give only that: {.code datasets_needed = 500}."
-    ))
-  }
+  check_numbers_given(!vapply(rule_parts, is.null, NA), fixed)
   if (fixed) {
     check_numbers(needed, "datasets_needed", whole = TRUE)
   } else {
@@ -366,6 +436,44 @@ stopping_rule <- function(rule, name, target, first, batch, needed) {
     first = as.double(first %||% NA),
     batch = as.double(batch)
   )
+}
+
+## Either a fixed number of datasets or a whole stopping rule. `given`: which
+## parts of the rule are there, by name
+check_numbers_given <- function(given, fixed) {
+  if (fixed && any(given)) {
+    cli::cli_abort(
+      c(
+        "{.arg datasets_needed} is a fixed number of datasets, so it cannot go with {.arg {names(given)[given]}}.",
+        i = "Leave out one of the two."
+      ),
+      call = called_function()
+    )
+  }
+  if (!fixed && !all(given)) {
+    cli::cli_abort(
+      c(
+        "{.arg {names(given)[!given]}} {?is/are} missing.",
+        i = "To stop when the results are precise enough, give {.arg {names(given)}}.",
+        i = "For a fixed number of datasets, give only that: {.code datasets_needed = 500}."
+      ),
+      call = called_function()
+    )
+  }
+}
+
+## With a plan, its settings are only there. `inside`: which are given to
+## simulation() itself, by name
+check_only_in_plan <- function(inside) {
+  if (any(inside)) {
+    cli::cli_abort(
+      c(
+        "With {.arg plan}, {.fn simulation} cannot have {.arg {names(inside)[inside]}} too.",
+        i = "The plan says what runs, and until when."
+      ),
+      call = called_function()
+    )
+  }
 }
 
 ## Can `fn` be called with this many values, and with the arguments `also` by
@@ -408,9 +516,12 @@ name_in_code <- function(code) {
 
 #' @export
 print.simulation <- function(x, ...) {
+  # nolint next: object_usage_linter. In the message.
   plan <- make_plan(x)
   # nolint next: object_usage_linter. In the message.
-  tasks <- if (is.null(x$methods)) nrow(plan) else nrow(with_methods(plan, x))
+  each <- if (!is.null(x$methods)) {
+    paste(" with", length(x$methods), "methods each")
+  }
   # nolint next: object_usage_linter. In the message.
   target <- toString(unique(x$stopping$target))
   # nolint next: object_usage_linter. In the message.
@@ -421,7 +532,7 @@ print.simulation <- function(x, ...) {
   }
   cat(
     cli::format_message(c(
-      "A simulation with {tasks} task{?s}, until {until}:",
+      "A simulation with {nrow(plan)} task{?s}{each}, until {until}:",
       " " = "{x$names$generate}() and then {x$names$analyse}()",
       i = "To run it, save it in a file {.file studies/<study>.R}: see {.fn run_simulations}."
     )),
