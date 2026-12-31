@@ -26,6 +26,16 @@ test_that("every method runs on its own, on the same data, and they are measured
   expect_true("method" %in% names(read.csv(file)))
 })
 
+test_that("generate does not get the method, also with `...`", {
+  study <- local_compare(
+    change(
+      "function(n)",
+      "function(n, ...) if (...length() > 0) stop('sees it') else"
+    )
+  )
+  expect_equal(quiet_run(study)$failed, c(0, 0))
+})
+
 test_that("a dataset that fails with one method counts for none", {
   study <- local_compare(
     change("mean(x),", "if (x[1] > 1) stop('no fit') else mean(x),"),

@@ -87,9 +87,12 @@ try_dataset <- function(fns, arguments, dataset, seed, analysis_seed, taken) {
 ## `analysis_seed` for the rest. Gives list(data, returned).
 run_dataset <- function(fns, arguments, dataset, seed, analysis_seed) {
   arguments$dataset <- dataset
+  # also with `...`, generate does not see the method
+  of_method <- if (!is.null(fns$method)) "method"
+  for_data <- arguments[setdiff(names(arguments), of_method)]
   data <- from_seed(
     seed,
-    call_with(fns$generate, arguments_for(fns$generate, arguments))
+    call_with(fns$generate, arguments_for(fns$generate, for_data))
   )
   arguments <- arguments_for(fns$analyse, arguments)
   arguments$data <- data

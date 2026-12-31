@@ -1,3 +1,9 @@
+# SimScheduler (development version)
+
+* A `generate` with `...` no longer gets the name of the method. A dataset could
+  be another one for each method if the function used it. Saved batches stay
+  usable.
+
 # SimScheduler 0.4.0
 
 * What runs, and until when, can be apart from the study's functions again.
