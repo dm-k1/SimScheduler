@@ -20,6 +20,8 @@
 * `error` is now a name of SimScheduler: a column of the design, `measured` or `other` cannot be called that.
 * `max_failed` no longer depends on which batch is back first. Datasets that ran early and were not needed counted too, so the same
   study could be set aside in one run and finish in another.
+* Ctrl+C stops a run with workers at once. It could get lost before, and the
+  run went on.
 * A number in the design that is almost whole, such as `0.29 * 100`, is an error: `rnorm()` would make 28 numbers of it. Use `round()`.
 * Before a study goes on, the last saved dataset of each task runs again. A message says that the results are the same, or a
   warning says which are not, such as after a change in a data file, which the code does not show. `check_saved = FALSE` in
