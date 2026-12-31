@@ -70,7 +70,7 @@ folder of its own.
 
 ``` r
 library(SimScheduler)
-study <- example_study()
+study <- example_study("t_interval_example")
 ```
 
 A study is one file, here `studies/t_interval.R`. It has your functions,
@@ -131,28 +131,27 @@ Run it, and look at how many datasets each task needed:
 
 ``` r
 progress <- run_simulations(study, workers = 2, budget = 1)
-#> 19:14:28 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+#> 13:47:11 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
 #> datasets
-#> 19:14:28 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> 13:47:11 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
 #> datasets
-#> 19:14:28 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> 13:47:11 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
 #> datasets
-#> 19:14:28 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> 13:47:11 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
 #> datasets
-#> 19:14:28 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
-#> 19:14:28 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
-#> 19:14:28 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> 13:47:11 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 13:47:11 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
 #> datasets
-#> 19:14:28 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> 13:47:11 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 13:47:12 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 19:14:28 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
-#> 19:14:28 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
-#> 19:14:29 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
+#> 13:47:12 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 13:47:12 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 13:47:12 Ran 0:00:01. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
 #>   Core hours: less than 0.1 spent, nothing more is needed.
 #> t_interval: all results in
-#> '/var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpffEAds/example-1453e16c92eb6/results/per_dataset/t_interval.csv'
-#> t_interval: results tables in
-#> '/var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpffEAds/example-1453e16c92eb6/results/tables/t_interval':
+#> 't_interval_example/results/per_dataset/t_interval.csv'
+#> t_interval: results tables in 't_interval_example/results/tables/t_interval':
 #> table.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
 #>                   task status asked_for  precision target

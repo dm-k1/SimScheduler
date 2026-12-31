@@ -9,6 +9,10 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
+# the example makes its folder here, and not in the package
+example_home <- tempfile("readme-")
+dir.create(example_home)
+knitr::opts_knit$set(root.dir = example_home)
 ```
 
 # SimScheduler
@@ -23,8 +27,8 @@ knitr::opts_chunk$set(
 
 **Keeps all your cores busy until every result is precise enough.**
 
-SimScheduler runs simulation studies until each part is precise enough. You write
-one R file: what to vary, a function that makes a dataset, a function that
+SimScheduler runs simulation studies until each part is precise enough. You
+write one R file: what to vary, a function that makes a dataset, a function that
 analyses it, and how precise you want it. SimScheduler does the rest: the
 workers, the seeds, saving, and working out how many datasets it takes.
 
@@ -32,10 +36,10 @@ It is made for studies where one dataset takes seconds or minutes, such as
 Bayesian models fitted with Stan and other computational methods. Running more
 datasets than you need is then expensive, and so is losing them.
 
-- **Nothing waits.** A task that needs more joins the queue again while
-  the others go on, which helps when one fit takes a second and another
-  minutes. In a small test, with fits that differed up to 12 times in length and
-  targets that took a second round, four workers were busy 97% of the time, from the
+- **Nothing waits.** A task that needs more joins the queue again while the
+  others go on, which helps when one fit takes a second and another minutes. In
+  a small test, with fits that differed up to 12 times in length and targets
+  that took a second round, four workers were busy 97% of the time, from the
   first batch to the last.
 - **Every row has its own target.** A task gets more datasets until its
   measured precision, such as a Monte Carlo standard error, is good enough.
@@ -73,12 +77,13 @@ own.
 
 ```{r study}
 library(SimScheduler)
-study <- example_study()
+study <- example_study("t_interval_example")
 ```
 
-A study is one file, here `studies/t_interval.R`. It has your functions, and ends with
-`simulation()`: what to vary, which functions to use, and when to stop. Of what the
-analysis returns, `measured` must become precise enough, and `other` is only saved:
+A study is one file, here `studies/t_interval.R`. It has your functions, and
+ends with `simulation()`: what to vary, which functions to use, and when to
+stop. Of what the analysis returns, `measured` must become precise enough, and
+`other` is only saved:
 
 ```{r, echo = FALSE, comment = ""}
 cat(readLines(study), sep = "\n")
@@ -94,16 +99,17 @@ progress[c("task", "status", "asked_for", "precision", "target")]
 summarise_results(study)
 ```
 
-A message says when a task is done or needs more, and every minute there is a summary with the time that is left. To see
-every task while it runs, start this in a second terminal, also on a server:
+A message says when a task is done or needs more, and every minute there is a
+summary with the time that is left. To see every task while it runs, start this
+in a second terminal, also on a server:
 
 ```{r watch, eval = FALSE}
 watch_progress()
 ```
 
-When a study is done, `results/` in the project folder has everything: all results in
-`per_dataset/` and the tables of `summarise` in `tables/`, as CSV files, and the versions
-of R and the packages in `versions/`.
+When a study is done, `results/` in the project folder has everything: all
+results in `per_dataset/` and the tables of `summarise` in `tables/`, as CSV
+files, and the versions of R and the packages in `versions/`.
 
 Coverage near 95% is known sooner than lower coverage, so those tasks stop
 earlier. One dataset again, with its results:
@@ -114,8 +120,10 @@ run_one(study, "sample_of_skewed_n10", 7)
 
 ### Comparing methods
 
-To compare methods fairly, everything must be the same except the method. So methods are not a column of the design, but have an
-argument of their own: a list with a name and a function for each. `analyse` gets one of them as `method`:
+To compare methods fairly, everything must be the same except the method. So
+methods are not a column of the design, but have an argument of their own: a
+list with a name and a function for each. `analyse` gets one of them as
+`method`:
 
 ```{r methods, eval = FALSE}
 estimate <- function(data, method) {
@@ -137,18 +145,20 @@ simulation(
 )
 ```
 
-Every method gets the same data and as many datasets, on its own worker. The results have a column `method` with these names, and you
-can add a method later without running the others again.
+Every method gets the same data and as many datasets, on its own worker. The
+results have a column `method` with these names, and you can add a method later
+without running the others again.
 
 ### Before a long run
 
 `mode` tries things out, from quick to slow:
 
-- `mode = "dry"`: does your own code work? Four datasets per task, with quick stand-ins
-  for the slow functions, in a temporary folder.
+- `mode = "dry"`: does your own code work? Four datasets per task, with quick
+  stand-ins for the slow functions, in a temporary folder.
 - `mode = "smoke"`: do the real functions work too? The same, without stand-ins.
-- `mode = "estimate"`: how long will it take? Runs the first round of every task and says what
-  is still needed, and how long the longest batches take. The full run goes on from there.
+- `mode = "estimate"`: how long will it take? Runs the first round of every task
+  and says what is still needed, and how long the longest batches take. The full
+  run goes on from there.
 
 ```{r dry, message = FALSE}
 run_simulations(study, mode = "dry", replace = list(
@@ -160,8 +170,8 @@ run_simulations(study, mode = "dry", replace = list(
 run_simulations(study, mode = "estimate", workers = 2, budget = 1)
 ```
 
-`?studies` explains the design, what the functions get and return, and how the number of
-datasets is worked out.
+`?studies` explains the design, what the functions get and return, and how the
+number of datasets is worked out.
 
 ## What it does not do
 
