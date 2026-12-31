@@ -1,5 +1,5 @@
 ## =====================================================================
-##  A plan of the user: a table with the design, and a column for each number.
+##  A plan of the user: a table with the design, and a column for each setting.
 ##  In R, or as a CSV file, that must give the same tasks
 ## =====================================================================
 
@@ -13,11 +13,11 @@ plan_numbers <- c(
 )
 
 ## The arguments of simulation() that a plan has: the design, and the numbers
-## that are there
+## and settings that are there
 plan_parts <- function(plan) {
   numbers <- intersect(plan_numbers, names(plan))
-  design <- plan[setdiff(names(plan), numbers)]
-  c(list(design = design), as.list(plan[numbers]))
+  design <- plan[setdiff(names(plan), c(numbers, plan_settings))]
+  c(list(design = design), as.list(plan[numbers]), settings_from(plan))
 }
 
 ## `plan`: the argument of simulation(), a CSV file or a data frame
@@ -118,7 +118,9 @@ read_plan <- function(file) {
       )
     }
   )
-  plan[] <- lapply(plan, as_values)
+  # "3" is there a batch of three, and not a number
+  values <- !names(plan) %in% c("smoke", "smoke_methods")
+  plan[values] <- lapply(plan[values], as_values)
   plan
 }
 

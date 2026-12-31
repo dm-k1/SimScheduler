@@ -64,8 +64,8 @@ gets? They are always in the saved results. See \link{studies}.
 \code{target}, \code{first_datasets}, \code{batch} and a fixed number are one number for all
 rows of the design, or one per row.}
 
-\item{plan}{The design and all these numbers in one table, instead of the
-arguments with those names. Leave out both \code{plan} and \code{design} for the CSV
+\item{plan}{The design, all these numbers, \code{smoke} and \code{drop_failed} in one
+table, instead of the arguments with those names. Leave out both \code{plan} and \code{design} for the CSV
 file \verb{plan/<study>.csv} in the project folder. Or give the path of another
 CSV file, seen from the working folder, or what \code{\link[=create_plan]{create_plan()}} gives.}
 }

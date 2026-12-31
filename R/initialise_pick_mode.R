@@ -91,95 +91,19 @@ small_simulation <- function(simulation, small, functions) {
   again <- attr(simulation, "again")
   simulation <- eval(again$call, again$env)
   smoke <- simulation$smoke
-  tried <- rows_to_try(simulation$design, smoke$rows)
+  sizes <- batches_to_try(smoke, simulation$design)
+  tried <- lengths(sizes) > 0
+  sizes <- sizes[tried]
   simulation$design <- simulation$design[tried, , drop = FALSE]
   if (!is.null(smoke$methods)) {
     simulation$methods <- simulation$methods[smoke$methods]
   }
-  # a batch of two shows that a dataset does not depend on the one before it
-  sizes <- smoke$batches %||% c(2, 1)
+  together <- vapply(sizes, sum, 1)
   measured <- !is.null(simulation$stopping$measure)
-  simulation$stopping$target <- if (measured) 1e6 else sum(sizes)
-  simulation$stopping$first <- if (measured) sum(sizes) else NA_real_
+  simulation$stopping$target <- if (measured) 1e6 else together
+  simulation$stopping$first <- if (measured) together else NA_real_
   # so that the first round has exactly these; batches_of() divides them
   simulation$stopping$batch <- 1
   simulation$batch_sizes <- sizes
   simulation
-}
-
-
-## ---- What a smoke test tries: the argument `smoke` of simulation() ----------
-
-## Which rows have, in every column of `rows`, one of the values given for it
-rows_to_try <- function(design, rows) {
-  tried <- rep(TRUE, nrow(design))
-  for (name in names(rows)) {
-    tried <- tried & design[[name]] %in% rows[[name]]
-  }
-  tried
-}
-
-## Does it leave out tasks?
-tries_all <- function(simulation) {
-  is.null(simulation$smoke$rows) && is.null(simulation$smoke$methods)
-}
-
-check_smoke <- function(smoke, simulation) {
-  wrong <- function(text) {
-    cli::cli_abort(text, call = called_function(), .envir = parent.frame())
-  }
-  parts <- c("rows", "methods", "batches")
-  if (!has_names_of(smoke, parts)) {
-    wrong(
-      "{.arg smoke} must be a list with {.or {.code {parts}}}, such as {.code list(batches = c(2, 1))}."
-    )
-  }
-  rows <- smoke$rows
-  if (!is.null(rows)) {
-    design <- simulation$design
-    if (length(rows) == 0 || !has_names_of(rows, names(design))) {
-      wrong(
-        "{.code rows} in {.arg smoke} must be a list with columns of the design, such as {.code list(n = 50)}."
-      )
-    }
-    for (name in names(rows)) {
-      not_there <- setdiff(rows[[name]], design[[name]])
-      if (length(not_there) > 0 || length(rows[[name]]) == 0) {
-        wrong(
-          "{.code rows} in {.arg smoke}: no row of the design has {.code {name}} = {.val {not_there}}."
-        )
-      }
-    }
-    if (!any(rows_to_try(design, rows))) {
-      wrong("{.code rows} in {.arg smoke}: no row of the design has all these.")
-    }
-  }
-  methods <- smoke$methods
-  if (!is.null(methods)) {
-    there <- names(simulation$methods)
-    if (length(methods) == 0 || !all(methods %in% there)) {
-      wrong(c(
-        "{.code methods} in {.arg smoke} must be names of {.arg methods}.",
-        i = if (length(there) > 0) "They are {.val {there}}."
-      ))
-    }
-  }
-  sizes <- smoke$batches
-  if (!is.null(sizes)) {
-    ok <- is.numeric(sizes) && all(sizes %in% 1:1000) && sum(sizes) >= 2
-    if (!ok) {
-      wrong(
-        "{.code batches} in {.arg smoke} must be the number of datasets of each batch, together 2 or more."
-      )
-    }
-  }
-}
-
-## Is it a list in which everything has one of these names, and only once?
-has_names_of <- function(x, names) {
-  given <- names(x) %||% rep("", length(x))
-  is.list(x) &&
-    !is.data.frame(x) &&
-    all(given %in% names) &&
-    !anyDuplicated(given)
 }

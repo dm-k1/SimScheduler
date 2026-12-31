@@ -152,23 +152,23 @@ Run it, and look at how many datasets each task needed:
 
 ``` r
 progress <- run_simulations(study, workers = 2)
-#> 16:03:52 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+#> 16:13:08 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
 #> datasets
-#> 16:03:52 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> 16:13:08 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
 #> datasets
-#> 16:03:52 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> 16:13:08 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
 #> datasets
-#> 16:03:52 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> 16:13:08 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
 #> datasets
-#> 16:03:53 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
-#> 16:03:53 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> 16:13:08 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 16:13:08 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
 #> datasets
-#> 16:03:53 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
-#> 16:03:53 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> 16:13:08 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 16:13:08 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 16:03:53 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
-#> 16:03:53 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
-#> 16:03:53 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
+#> 16:13:08 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 16:13:08 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 16:13:08 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
 #>   Nothing more is needed.
 #> t_interval: all results in
 #> 't_interval_example/results/per_dataset/t_interval.csv'
@@ -253,9 +253,8 @@ method later without running the others again.
 - `mode = "dry"`: does your own code work? Three datasets per task, with
   quick stand-ins for the slow functions, in a temporary folder.
 - `mode = "smoke"`: do the real functions work too? The same, without
-  stand-ins. When that takes too long, `smoke` in `simulation()` says
-  what to try, such as
-  `smoke = list(rows = list(n = 10), batches = c(2, 1))`.
+  stand-ins. When that takes too long, `smoke` in the plan says what to
+  try, such as `smoke = list(rows = list(n = 10), batches = c(2, 1))`.
 - `mode = "estimate"`: how long will it take? Runs the first round of
   every task and says what is still needed, and how long the longest
   batches take. The full run goes on from there.

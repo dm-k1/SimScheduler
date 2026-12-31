@@ -170,7 +170,7 @@ without running the others again.
 - `mode = "dry"`: does your own code work? Three datasets per task, with quick
   stand-ins for the slow functions, in a temporary folder.
 - `mode = "smoke"`: do the real functions work too? The same, without stand-ins.
-  When that takes too long, `smoke` in `simulation()` says what to try, such as
+  When that takes too long, `smoke` in the plan says what to try, such as
   `smoke = list(rows = list(n = 10), batches = c(2, 1))`.
 - `mode = "estimate"`: how long will it take? Runs the first round of every task
   and says what is still needed, and how long the longest batches take. The full

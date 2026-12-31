@@ -29,8 +29,8 @@
 #'
 #' @section The plan:
 #' What runs and until when can be apart from the functions, in a table with a
-#' row per task: the design, with a column for each number. There are three ways
-#' to give it, and they give the same results:
+#' row per task: the design, with a column for each setting. The functions stay in
+#' the study, because a table has no code. There are three ways to give it, and they give the same results:
 #'
 #' * **In a CSV file**, for a study that lasts. `plan/<study>.R` makes it with
 #'   [create_plan()] and [write_plan()]. A study without a `design` uses that
@@ -97,7 +97,7 @@
 #' `summarise` gets these rows too, so a plain `mean()` gives `NA` and you
 #' notice. Not everything does: `aggregate()` with a formula leaves out an `NA`
 #' silently, and `nrow()` counts the row. A run says how many datasets failed.
-#' With `drop_failed = TRUE` in [simulation()], `summarise` gets only the
+#' With `drop_failed = TRUE` in the plan or [simulation()], `summarise` gets only the
 #' datasets that count, without the column `error`.
 #'
 #' A model that ran but did not converge has not failed. Return that as a column
@@ -297,8 +297,8 @@ create_design <- function(...) {
 #'
 #' `target`, `first_datasets`, `batch` and a fixed number are one number for all
 #' rows of the design, or one per row.
-#' @param plan The design and all these numbers in one table, instead of the
-#'   arguments with those names. Leave out both `plan` and `design` for the CSV
+#' @param plan The design, all these numbers, `smoke` and `drop_failed` in one
+#'   table, instead of the arguments with those names. Leave out both `plan` and `design` for the CSV
 #'   file `plan/<study>.csv` in the project folder. Or give the path of another
 #'   CSV file, seen from the working folder, or what [create_plan()] gives.
 #' @returns A list that describes the study.
@@ -353,7 +353,9 @@ simulation <- function(
       target = !is.null(target),
       first_datasets = !is.null(first_datasets),
       batch = !missing(batch),
-      datasets_needed = is.numeric(datasets_needed)
+      datasets_needed = is.numeric(datasets_needed),
+      smoke = !missing(smoke),
+      drop_failed = !missing(drop_failed)
     ))
     plan <- plan_given(plan)
     design <- plan$design
@@ -361,6 +363,8 @@ simulation <- function(
     first_datasets <- plan$first_datasets
     datasets_needed <- plan$datasets_needed %||% datasets_needed
     batch <- plan$batch %||% batch
+    smoke <- plan$smoke
+    drop_failed <- plan$drop_failed
   }
   stopping <- stopping_rule(
     stop_rule,
@@ -458,7 +462,7 @@ check_numbers_given <- function(given, fixed) {
   }
 }
 
-## With a plan, its numbers are only there. `inside`: which are given to
+## With a plan, its settings are only there. `inside`: which are given to
 ## simulation() itself, by name
 check_only_in_plan <- function(inside) {
   if (any(inside)) {

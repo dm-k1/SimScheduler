@@ -90,7 +90,7 @@ tell_about_failed <- function(opened, results) {
     } else if (opened$simulation$drop_failed) {
       "{.code summarise} does not get {cli::qty(many)}{?it/them}."
     } else {
-      "{.code summarise} gets {cli::qty(many)}{?it/them} too. With {.code drop_failed = TRUE} in {.fn simulation} it does not."
+      "{.code summarise} gets {cli::qty(many)}{?it/them} too. With {.code drop_failed = TRUE} in the plan or {.fn simulation} it does not."
     }
   ))
 }

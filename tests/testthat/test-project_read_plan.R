@@ -1,33 +1,3 @@
-## The made-up study of local_study(), with its plan in a CSV file
-planned_study <- function(
-  plan = create_plan(
-    create_design(n = c(1, 2)),
-    target = c(0.2, 0.4),
-    first_datasets = 10,
-    batch = 5
-  ),
-  env = parent.frame()
-) {
-  study <- local_study(env = env)
-  writeLines(
-    c(
-      fake_code,
-      "simulation(",
-      "  generate = number,",
-      "  analyse = as_it_is,",
-      "  stop_rule = mcse,",
-      "  summarise = summarise_study",
-      ")"
-    ),
-    study
-  )
-  write_plan(plan, its_plan(study))
-  study
-}
-its_plan <- function(study) {
-  file.path(project_of(study), "plan", "fake.csv")
-}
-
 test_that("a study with a plan is the same as one with everything inside", {
   inside <- load_study(local_study())
   planned <- load_study(planned_study())
@@ -77,7 +47,17 @@ test_that("a mistake in the plan is found when the study is read", {
   )
   refused("cannot have `datasets_needed`", plan = plan, datasets_needed = 5)
   refused("cannot go with `stop_rule`", plan = plan, stop_rule = mcse_of_means)
+  refused("cannot have `smoke`", plan = plan, smoke = list(batches = 2))
+  refused("cannot have `drop_failed`", plan = plan, drop_failed = TRUE)
   refused("must be a CSV file", plan = 5)
+  with <- function(why, ...) refused(why, plan = cbind(plan, ...))
+  with("such as \"2 1\"", smoke = "2, 1")
+  with("empty in every row", smoke = NA)
+  with("together 2 or more", smoke = "1")
+  with("names of `methods`", smoke_methods = "mean")
+  with("`drop_failed` must be TRUE or FALSE", drop_failed = "yes")
+  two <- data.frame(n = 1:2, datasets_needed = 5, drop_failed = c(TRUE, FALSE))
+  refused("same in every row", plan = two)
   refused("is not there", plan = "plan/nowhere.csv")
   refused("argument `m`", plan = data.frame(n = 1, m = 1, datasets_needed = 5))
 })
@@ -120,14 +100,13 @@ test_that("without a path it is the plan with the study's name, wherever you are
   writeLines("wrong", file.path(elsewhere, "plan", "fake.csv"))
   withr::local_dir(elsewhere)
   expect_identical(nrow(load_study(study)$design), 2L)
-  change_study(
-    study,
-    "simulation(",
-    "simulation(smoke = list(rows = list(n = 1)),"
-  )
+  plan <- read_plan(its_plan(study))
+  plan$smoke <- c("1 2", NA)
+  write_plan(plan, its_plan(study))
   smoke <- suppressMessages(run_simulations(study, mode = "smoke"))
   expect_identical(smoke$task, "number_n1")
   expect_identical(smoke$status, "done")
+  expect_equal(smoke$asked_for, 3)
 
   unlink(its_plan(study))
   expect_error(load_study(study), "plan/fake.csv.* is not there")

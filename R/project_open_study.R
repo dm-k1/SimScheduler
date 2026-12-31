@@ -94,7 +94,8 @@ task_of <- function(plan, i, simulation, folder) {
     taken = taken_columns(row),
     group = paste0(study, "/", row$task),
     batch = row$batch,
-    batch_sizes = simulation$batch_sizes
+    # only of a small copy, for each row of its design
+    batch_sizes = simulation$batch_sizes[[match(row$task, unique(plan$task))]]
   )
 }
 

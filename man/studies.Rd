@@ -34,8 +34,8 @@ simulation(
 \section{The plan}{
 
 What runs and until when can be apart from the functions, in a table with a
-row per task: the design, with a column for each number. There are three ways
-to give it, and they give the same results:
+row per task: the design, with a column for each setting. The functions stay in
+the study, because a table has no code. There are three ways to give it, and they give the same results:
 \itemize{
 \item \strong{In a CSV file}, for a study that lasts. \verb{plan/<study>.R} makes it with
 \code{\link[=create_plan]{create_plan()}} and \code{\link[=write_plan]{write_plan()}}. A study without a \code{design} uses that
@@ -111,7 +111,7 @@ others.
 \code{summarise} gets these rows too, so a plain \code{mean()} gives \code{NA} and you
 notice. Not everything does: \code{aggregate()} with a formula leaves out an \code{NA}
 silently, and \code{nrow()} counts the row. A run says how many datasets failed.
-With \code{drop_failed = TRUE} in \code{\link[=simulation]{simulation()}}, \code{summarise} gets only the
+With \code{drop_failed = TRUE} in the plan or \code{\link[=simulation]{simulation()}}, \code{summarise} gets only the
 datasets that count, without the column \code{error}.
 
 A model that ran but did not converge has not failed. Return that as a column

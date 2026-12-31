@@ -49,6 +49,7 @@ save_plan <- function(opened) {
   for (name in names(numbers)) {
     plan[[name]] <- rep_len(numbers[[name]], nrow(plan))
   }
+  plan <- add_settings(plan, simulation$smoke, simulation$drop_failed)
   write_whole(opened$plan_file, function(partial) {
     write_plan_file(plan, partial)
   })

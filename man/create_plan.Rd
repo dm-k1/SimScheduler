@@ -10,20 +10,24 @@ create_plan(
   target = NULL,
   first_datasets = NULL,
   batch = if (is.null(datasets_needed)) first_datasets else 1,
-  datasets_needed = NULL
+  datasets_needed = NULL,
+  smoke = list(),
+  drop_failed = FALSE
 )
 
 write_plan(plan, file)
 }
 \arguments{
 \item{design}{What you vary, from \code{\link[=create_design]{create_design()}} or any data frame. Its
-columns cannot have the name of one of the numbers below.}
+columns cannot have the name of a setting; see below.}
 
 \item{target, first_datasets, batch}{The numbers of the stopping rule, as in
 \code{\link[=simulation]{simulation()}}: one for all rows, or one per row.}
 
 \item{datasets_needed}{A fixed number of datasets, instead of \code{target} and
 \code{first_datasets}.}
+
+\item{smoke, drop_failed}{As in \code{\link[=simulation]{simulation()}}.}
 
 \item{plan}{What \code{create_plan()} gives.}
 
@@ -32,17 +36,18 @@ folder. The folder is made when it is not there.}
 }
 \value{
 \code{create_plan()}: a data frame, the design with a column for each
-number. Put plans together with \code{\link[=rbind]{rbind()}}, such as for rows with other
+setting. Put plans together with \code{\link[=rbind]{rbind()}}, such as for rows with other
 targets. \code{write_plan()}: the name of the file, invisibly.
 }
 \description{
-\code{create_plan()} puts the design of a study and its numbers in one table, with
-a row per task. \code{write_plan()} saves it as a CSV file. A study
+\code{create_plan()} puts the design of a study and all its settings in one table,
+with a row per task. \code{write_plan()} saves it as a CSV file. A study
 without a \code{design} uses the CSV file with its own name.
 }
 \details{
 With the plan in a file of its own, a new target does not touch the study's
-functions, and the CSV shows every row that runs, also in Git:
+functions, and the CSV shows every row that runs, also in Git. The study has
+only functions, and a run needs only its name:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{plan/<study>.R      makes the plan, and ends with write_plan()
 plan/<study>.csv    what runs
@@ -53,12 +58,27 @@ Only the CSV counts, so run the R file again after a change in it. For a small
 study, \code{design}, \code{target} and the others can be given to \code{\link[=simulation]{simulation()}}
 itself, without a plan.
 }
+\section{The columns of the settings}{
+
+What you leave out gets no column.
+\itemize{
+\item \code{target}, \code{first_datasets}, \code{datasets_needed} and \code{batch}: numbers.
+\item \code{smoke}: the batches that a smoke test runs of that row. \verb{2 1} is a batch of
+two datasets and one of one; an empty cell is a row that is not tried. You
+can change it by hand, also per row.
+\item \code{smoke_methods}: the methods it tries, with a \verb{;} in between. The same in
+every row.
+\item \code{drop_failed}: \code{TRUE} or \code{FALSE}, the same in every row.
+}
+}
+
 \examples{
 plan <- create_plan(
   create_design(shape = c("normal", "skewed"), n = c(10, 50)),
   target = 0.015,
   first_datasets = 100,
-  batch = 50
+  batch = 50,
+  smoke = list(rows = list(n = 10))
 )
 plan
 

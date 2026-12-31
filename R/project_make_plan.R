@@ -75,9 +75,7 @@ check_simulation <- function(simulation) {
   if (!is.null(simulation$summarise) && !is.function(simulation$summarise)) {
     wrong("{.arg summarise} must be a function.")
   }
-  if (!isTRUE(simulation$drop_failed) && !isFALSE(simulation$drop_failed)) {
-    wrong("{.arg drop_failed} must be TRUE or FALSE.")
-  }
+  check_drop_failed(simulation$drop_failed)
   check_methods(simulation$methods)
   check_design(simulation$design, "design", simulation)
   numbers <- simulation$stopping[c("target", "first", "batch")]
@@ -88,7 +86,11 @@ check_simulation <- function(simulation) {
     "batch"
   )
   check_one_or_each(numbers, nrow(simulation$design))
-  check_smoke(simulation$smoke, simulation)
+  check_smoke(
+    simulation$smoke,
+    simulation$design,
+    names(simulation$methods) %||% character()
+  )
 }
 
 ## `numbers`: a list with the names of the arguments
