@@ -141,6 +141,48 @@ test_that("a smoke test can try some of the combinations", {
   expect_equal(progress$failed, rep(0, 4))
 })
 
+test_that("two items can have the same name, to leave a combination out", {
+  first <- "moved = create_method(shift, by = c(0, 10), times = c(1, 2))"
+  study <- local_settings(paste0("list(", first, ")"))
+  quiet_run(study)
+  before <- snapshot(study)
+  change_study(
+    study,
+    first,
+    "moved = create_method(shift, by = 0, times = c(1, 2)),
+  moved = create_method(shift, by = 10, times = 1)"
+  )
+  progress <- quiet_run(study)
+  expect_identical(unique(progress$method), all_names[1:3])
+  expect_identical(snapshot(study), before)
+  results <- read_results(study)
+  by <- split(results$value, results$method)
+  expect_equal(by$moved_by10_times1, by$moved_by0_times1 + 10)
+})
+
+test_that("a repair for one setting can leave the batches of the others", {
+  study <- local_settings(
+    "list(moved = create_method(shift, by = c(0, 10)))",
+    sub(
+      "mean(x)",
+      "if (by == 10) stop('typo') else mean(x)",
+      settings_code,
+      fixed = TRUE
+    )
+  )
+  quiet_run(study, max_failed = 1)
+  before <- snapshot(study)
+  change_study(study, "stop('typo')", "mean(x) + 10")
+  expect_error(quiet_run(study), "moved_by0: method")
+  folders <- list.dirs(file.path(project_of(study), "batches"))
+  unlink(folders[basename(folders) == "moved_by10"], recursive = TRUE)
+  expect_identical(quiet_run(study, accept = "method")$status, rep("done", 4))
+  # what is saved of the code does change
+  kept <- grep("moved_by0/batch", names(before), value = TRUE)
+  expect_length(kept, 2)
+  expect_identical(snapshot(study)[kept], before[kept])
+})
+
 test_that("settings that do not fit the study are refused", {
   refused <- function(why, ...) {
     said <- expect_error(read_study(local_settings(...)), "cannot be read")

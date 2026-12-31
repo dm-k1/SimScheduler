@@ -4,7 +4,8 @@
 ## =====================================================================
 
 ## `saved`: the datasets that were saved just now, per task; NULL: the start of
-## the run. `gave_up`: a batch that was lost too often, list(group, reason).
+## the run. `gave_up`: a batch that was lost too often, list(group,
+## task, reason).
 ## A task has only what is saved. So when it has all of its round, that is in
 ## its file and can be measured. Gives what must be calculated, and how long all
 ## of it takes: see what_is_needed()
@@ -21,7 +22,7 @@ track_tasks <- function(run, saved = NULL, gave_up = NULL) {
     changed <- unique(vapply(run$tasks[names(saved)], `[[`, "", "group"))
   }
   if (!is.null(gave_up) && !is_over(run, gave_up$group)) {
-    set_aside(run, gave_up$group, gave_up$reason)
+    set_aside(run, gave_up$group, gave_up$reason, gave_up$task)
     changed <- union(changed, gave_up$group)
   }
   for (group in changed) {

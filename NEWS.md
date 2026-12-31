@@ -5,6 +5,10 @@
   scale = c(0.5, 1))`. Every combination is a method, `analyse` calls
   `method(data)` as before, and the results have a column for each setting. A
   list of functions works as it did, and its saved batches stay usable.
+* When one of the `methods` fails too often, or its batch is lost too often, the
+  message says that the whole task is set aside, and because of which method. In
+  the progress table that method has the reason, and the others have `set aside
+  with <method>`.
 * A `generate` with `...` no longer gets the name of the method. A dataset could
   be another one for each method if the function used it. Saved batches stay
   usable.

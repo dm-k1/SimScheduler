@@ -82,6 +82,12 @@
 #' for one run, and leave it out after that. Otherwise delete the folder of the
 #' task in `batches/`, and it runs again.
 #'
+#' The settings of a method share its function: see [create_method()]. If you
+#' repaired something that only matters for `prior = "cauchy"`, delete the folders
+#' of those combinations, such as `batches/<study>/*/bayes_cauchy_*`, and run once
+#' with `accept = "method"`. The others then keep their batches. It accepts every
+#' change in a method, so look at the list that the error gives first.
+#'
 #' @section When a study goes on:
 #' Results can also depend on something that the code does not show, such as a
 #' data file or a program outside R. So before anything new runs, the last saved
@@ -123,6 +129,8 @@
 #' @param extra What the results also depend on and the code does not show, such
 #'   as a program's version.
 #' @param max_failed A task with more failed datasets than this is set aside.
+#'   With `methods` that is the whole task when one of them has more, because the
+#'   task is the comparison. The message and the progress table name that method.
 #'   Others take the place of a failed dataset. What ran early and is not needed
 #'   does not count here.
 #' @param max_lost How often a batch may lose its worker (a crash) or take too

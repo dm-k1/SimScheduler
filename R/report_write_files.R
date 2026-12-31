@@ -23,7 +23,11 @@ progress_of <- function(run) {
     ),
     group = per_task(function(task) sub("^[^/]*/", "", task$group), ""),
     stop_rule = per_task(function(task) task$row$stop_rule, ""),
-    status = unname(vapply(status, `[[`, "", "state")),
+    status = unname(vapply(
+      names(run$tasks),
+      function(id) state_of(run, id),
+      ""
+    )),
     asked_for = per_task(function(task) task$wanted, 1),
     still_needed = per_task(
       function(task) as.integer(datasets_short(task, run$tasks)),

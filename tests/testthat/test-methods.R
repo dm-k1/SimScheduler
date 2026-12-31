@@ -70,6 +70,32 @@ test_that("a dataset that fails with one method counts for none", {
   expect_true(all(other[[2]]$first[failed] > 1))
 })
 
+test_that("the message and the table say which method sets the whole task aside", {
+  fails <- change("mean(x),", "stop('no fit'),")
+  study <- local_compare(fails)
+  said <- capture_messages(
+    progress <- run_simulations(study, workers = 0, max_failed = 3)
+  )
+  reason <- "too many datasets failed, 5 with max_failed = 3: no fit"
+  expect_match(
+    gsub("\\s+", " ", paste(said, collapse = " ")),
+    paste("whole task set aside, because of mean:", reason),
+    fixed = TRUE
+  )
+  expect_identical(
+    progress$status,
+    c(paste("set aside:", reason), "set aside with mean")
+  )
+
+  one <- function(name) list(arguments = list(method = name))
+  tasks <- lapply(c("a", "b", "c"), one)
+  expect_identical(methods_in_words(tasks[1], 4), "a")
+  expect_identical(methods_in_words(tasks[1:2], 4), "a and b")
+  expect_identical(methods_in_words(tasks, 4), "a and 2 others")
+  # then none of them is the cause, such as when generate fails
+  expect_identical(methods_in_words(tasks, 3), "every method")
+})
+
 test_that("a new or changed method says nothing about the others; other changes do", {
   study <- local_compare()
   asked <- quiet_run(study)$asked_for[1]

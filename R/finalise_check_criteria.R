@@ -17,13 +17,21 @@ check_criteria <- function(run, progress) {
 every_task_done <- function(run, progress) {
   wrong <- which(progress$status != "done")
   if (length(wrong) > 0) {
-    errors <- unlist(lapply(run$tasks[wrong], function(task) {
+    # first the ones that caused it, and not those "set aside with" them
+    status <- progress$status[wrong]
+    wrong <- wrong[order(!startsWith(status, "set aside:"))]
+    errors <- lapply(run$tasks[wrong], function(task) {
       stats::na.omit(task$datasets$error)
-    }))
+    })
+    with_error <- which(lengths(errors) > 0)
+    first <- if (length(with_error) > 0) with_error[[1]] else 1
     # nolint next: object_usage_linter. In the message.
-    why <- if (length(errors) > 0) errors[[1]] else progress$status[wrong[1]]
+    why <- c(errors[[first]], progress$status[wrong[first]])[[1]]
+    names <- c(progress$task[wrong[first]], progress$method[wrong[first]])
+    # nolint next: object_usage_linter. In the message.
+    name <- paste(stats::na.omit(names), collapse = "/")
     cli::cli_abort(
-      "{progress$task[wrong[1]]}: {why}",
+      "{name}: {why}",
       call = called_function()
     )
   }

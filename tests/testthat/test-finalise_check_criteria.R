@@ -37,6 +37,11 @@ test_that("the first error of a dataset says more than the status of its task", 
   expect_error(every_task_done(run, progress), "^b: no fit$")
   run$tasks[[2]]$datasets$error <- NA_character_
   expect_error(every_task_done(run, progress), "^b: set aside: too many$")
+  # with methods: the one that caused it
+  progress$task <- "a"
+  progress$method <- c("x", "y")
+  progress$status <- c("set aside with y", "set aside: lost")
+  expect_error(every_task_done(run, progress), "^a/y: set aside: lost$")
   progress$status <- "done"
   expect_null(every_task_done(run, progress))
 })

@@ -88,7 +88,11 @@ test_that("a lost batch goes first, until it was lost too often", {
   given <- suppressMessages(create_batches(run, nothing))
   expect_identical(
     given$gave_up,
-    list(group = "g", reason = "a batch was lost 2 times, now: crash")
+    list(
+      group = "g",
+      task = "a",
+      reason = "a batch was lost 2 times, now: crash"
+    )
   )
   # one of a group that is over does not run again, and what waits leaves the
   # queue

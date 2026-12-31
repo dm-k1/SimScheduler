@@ -9,7 +9,10 @@
 #' a column for each setting, which is `NA` for a method without it.
 #'
 #' The name of a method is its name in the list with its settings, such as
-#' `bayes_normal_scale0.5`. See [studies] for what can be added later without
+#' `bayes_normal_scale0.5`. Two items of the list may have the same name when
+#' their settings differ. That is how you leave a combination out: one item with
+#' `prior = "normal", scale = c(0.5, 1)` and one with `prior = "cauchy", scale =
+#' 0.5`. See [studies] for what can be added later without
 #' running everything again.
 #'
 #' @param .fn A function: the method. What `analyse` gives it comes first, and
@@ -93,22 +96,8 @@ expand_methods <- function(methods) {
   if (is.null(methods)) {
     return(list(methods = NULL, settings = NULL))
   }
-  each <- lapply(names(methods), function(name) {
-    method <- methods[[name]]
-    if (is.function(method)) {
-      method <- list(fn = method, settings = create_design())
-    }
-    settings <- method$settings
-    names <- vapply(
-      seq_len(nrow(settings)),
-      function(i) method_name(name, settings, i),
-      ""
-    )
-    list(
-      methods = stats::setNames(rep(list(method$fn), length(names)), names),
-      settings = settings
-    )
-  })
+  # by position: two can have the same name, with other settings
+  each <- unname(Map(expand_method, names(methods), methods))
   expanded <- do.call(c, lapply(each, `[[`, "methods"))
   check_method_names(names(expanded))
   tables <- lapply(each, `[[`, "settings")
@@ -117,6 +106,23 @@ expand_methods <- function(methods) {
   # not in the order of the list, so another one does not change saved work
   settings <- settings[sort(names(settings), method = "radix")]
   list(methods = expanded, settings = settings)
+}
+
+## One item of that list: a function, or one with settings
+expand_method <- function(name, method) {
+  if (is.function(method)) {
+    method <- list(fn = method, settings = create_design())
+  }
+  settings <- method$settings
+  names <- vapply(
+    seq_len(nrow(settings)),
+    function(i) method_name(name, settings, i),
+    ""
+  )
+  list(
+    methods = stats::setNames(rep(list(method$fn), length(names)), names),
+    settings = settings
+  )
 }
 
 ## bayes_normal_scale0.5: as the name of a task
@@ -146,7 +152,6 @@ check_methods <- function(methods) {
       call = called_function()
     )
   }
-  check_method_names(names(methods))
 }
 
 ## Each has a folder of its own

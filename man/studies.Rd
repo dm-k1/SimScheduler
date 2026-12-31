@@ -147,9 +147,12 @@ for all of them, without waiting for the others.
 \item \strong{A dataset that fails with one method} does not count for the others
 either. They do run it, so the results show what they gave there.
 \code{drop_failed = TRUE} leaves it out for all of them.
-\item \strong{A method can be added or changed} later, and only that one has to run:
-the code of the others is still the same. When \code{generate} or \code{analyse}
-changes, everything has to.
+\item \strong{A method that fails too often} sets the whole task aside, with all its
+methods: see \code{max_failed} in \code{\link[=run_simulations]{run_simulations()}}.
+\item \strong{A method can be added or changed} later, and only that one has to run.
+Every task is saved for each method apart, so a change in one method leaves
+the others as they are. When \code{generate} or \code{analyse} changes, everything has
+to run again.
 }
 
 The results have a column \code{method}, with its name in the list.
@@ -177,6 +180,9 @@ results also have a column for each setting, \code{NA} for a method without it,
 so you can plot an estimate by the design and a setting.
 \item New values can be added later, and only those run. A new setting changes the
 names, so that method runs again, except where the setting is \code{NA}.
+\item Use settings for other values in the same code, and separate methods for
+other code, such as \code{fit_normal()} and \code{fit_cauchy()}. A change in a function
+is a change for all its settings.
 \item The data are made again for every combination. When that is slow and the
 method is quick, let one method return a row for each setting in \code{measured}.
 }

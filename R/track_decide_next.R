@@ -16,7 +16,8 @@ next_step <- function(run, group) {
     # each round again: what ran early can belong to this one
     failed <- lapply(tasks, failed_so_far, run$tasks)
     if (any(lengths(failed) > most)) {
-      return(set_aside(run, group, too_many_failed(tasks, failed, most)))
+      reasons <- too_many_failed(tasks, failed, most)
+      return(set_aside(run, group, reasons[[1]], names(reasons), reasons))
     }
     back <- vapply(tasks, round_is_back, NA, run$tasks)
     if (!all(back)) {
@@ -174,27 +175,78 @@ finish <- function(run, group) {
   tell(run, group, "done", text, note, datasets)
 }
 
-## With the first line of the first error, so it is clear at once what to look
-## at. `failed`: the datasets of each task that count
+## Of each task with too many: why, by its id, and the worst one first. With the
+## first line of its first error, so it is clear at once what to look at.
+## `failed`: the datasets of each task that count
 too_many_failed <- function(tasks, failed, max_failed) {
-  worst <- which.max(lengths(failed))
-  datasets <- tasks[[worst]]$datasets
-  error <- datasets$error[match(min(failed[[worst]]), datasets$dataset)]
-  sprintf(
-    "too many datasets failed, %d with max_failed = %s: %s",
-    length(failed[[worst]]),
-    format(max_failed),
-    sub("\n.*", "", error)
+  many <- lengths(failed)
+  worst_first <- order(-many)
+  over <- names(tasks)[worst_first[many[worst_first] > max_failed]]
+  vapply(
+    over,
+    function(id) {
+      datasets <- tasks[[id]]$datasets
+      error <- datasets$error[match(min(failed[[id]]), datasets$dataset)]
+      sprintf(
+        "too many datasets failed, %d with max_failed = %s: %s",
+        length(failed[[id]]),
+        format(max_failed),
+        sub("\n.*", "", error)
+      )
+    },
+    ""
   )
 }
 
-## The other groups go on. What a method asked for early does not count
-set_aside <- function(run, group, reason) {
+## The other groups go on. What a method asked for early does not count.
+## `because`: the tasks that caused it, empty when it is about all of them.
+## `reasons`: why, for each of these
+set_aside <- function(
+  run,
+  group,
+  reason,
+  because = character(),
+  reasons = stats::setNames(rep(reason, length(because)), because)
+) {
+  ids <- run$groups[[group]]
   run$status[[group]]$state <- paste("set aside:", reason)
-  for (id in run$groups[[group]]) {
+  for (id in ids) {
     run$tasks[[id]]$wanted <- run$tasks[[id]]$round
   }
-  tell(run, group, "set aside", paste("set aside,", reason), note = reason)
+  if (length(ids) == 1) {
+    tell(run, group, "set aside", paste("set aside,", reason), note = reason)
+    return(invisible())
+  }
+  if (length(because) > 0) {
+    methods <- methods_in_words(run$tasks[because], length(ids))
+    run$status[[group]]$each <- ifelse(
+      ids %in% because,
+      paste("set aside:", reasons[ids]),
+      paste("set aside with", methods)
+    )
+    names(run$status[[group]]$each) <- ids
+    reason <- paste0("because of ", methods, ": ", reason)
+  }
+  text <- paste("whole task set aside,", reason)
+  tell(run, group, "set aside", text, note = paste("whole task,", reason))
+}
+
+## "a", "a and b", "a and 3 others" or "every method". `all`: how many there are
+methods_in_words <- function(tasks, all) {
+  names <- vapply(tasks, function(task) task$arguments[["method"]], "")
+  if (length(names) == all) {
+    "every method"
+  } else if (length(names) <= 2) {
+    paste(names, collapse = " and ")
+  } else {
+    sprintf("%s and %d others", names[[1]], length(names) - 1)
+  }
+}
+
+## What the progress table says of a task: with `methods`, which one it was
+state_of <- function(run, id) {
+  status <- run$status[[run$tasks[[id]]$group]]
+  if (is.null(status$each)) status$state else status$each[[id]]
 }
 
 is_aside <- function(run, task) {

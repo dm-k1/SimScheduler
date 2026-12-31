@@ -133,9 +133,12 @@
 #' * **A dataset that fails with one method** does not count for the others
 #'   either. They do run it, so the results show what they gave there.
 #'   `drop_failed = TRUE` leaves it out for all of them.
-#' * **A method can be added or changed** later, and only that one has to run:
-#'   the code of the others is still the same. When `generate` or `analyse`
-#'   changes, everything has to.
+#' * **A method that fails too often** sets the whole task aside, with all its
+#'   methods: see `max_failed` in [run_simulations()].
+#' * **A method can be added or changed** later, and only that one has to run.
+#'   Every task is saved for each method apart, so a change in one method leaves
+#'   the others as they are. When `generate` or `analyse` changes, everything has
+#'   to run again.
 #'
 #' The results have a column `method`, with its name in the list.
 #'
@@ -163,6 +166,9 @@
 #'   so you can plot an estimate by the design and a setting.
 #' * New values can be added later, and only those run. A new setting changes the
 #'   names, so that method runs again, except where the setting is `NA`.
+#' * Use settings for other values in the same code, and separate methods for
+#'   other code, such as `fit_normal()` and `fit_cauchy()`. A change in a function
+#'   is a change for all its settings.
 #' * The data are made again for every combination. When that is slow and the
 #'   method is quick, let one method return a row for each setting in `measured`.
 #'

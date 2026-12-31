@@ -27,7 +27,9 @@ calls every method in the same way, such as \code{method(data)}. The results hav
 a column for each setting, which is \code{NA} for a method without it.
 
 The name of a method is its name in the list with its settings, such as
-\code{bayes_normal_scale0.5}. See \link{studies} for what can be added later without
+\code{bayes_normal_scale0.5}. Two items of the list may have the same name when
+their settings differ. That is how you leave a combination out: one item with
+\verb{prior = "normal", scale = c(0.5, 1)} and one with \verb{prior = "cauchy", scale = 0.5}. See \link{studies} for what can be added later without
 running everything again.
 }
 \examples{

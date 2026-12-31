@@ -6,7 +6,7 @@
 ## `needed`: what track_tasks() gives. Hands batches to the free workers and
 ## waits until one is back, at most a few seconds: the others go on. Gives a
 ## list with batch, result the one that is back, if there is one gave_up
-## list(group, reason) when a batch was lost too often on_their_way the tasks of
+## list(group, task, reason) when a batch was lost too often on_their_way the tasks of
 ## which other batches of this round wait or run idle TRUE: no worker had
 ## anything to do
 create_batches <- function(run, needed) {
@@ -194,7 +194,11 @@ take_back <- function(run, back) {
       back$lost
     )
     return(list(
-      gave_up = list(group = run$tasks[[batch$task]]$group, reason = reason)
+      gave_up = list(
+        group = run$tasks[[batch$task]]$group,
+        task = batch$task,
+        reason = reason
+      )
     ))
   }
   run$queue <- c(list(batch), run$queue)

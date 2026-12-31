@@ -63,6 +63,8 @@ cluster: than the job has).}
 as a program's version.}
 
 \item{max_failed}{A task with more failed datasets than this is set aside.
+With \code{methods} that is the whole task when one of them has more, because the
+task is the comparison. The message and the progress table name that method.
 Others take the place of a failed dataset. What ran early and is not needed
 does not count here.}
 
@@ -185,6 +187,12 @@ message, name it in \code{accept}, as the error does: \code{accept = "draw"}. Th
 batches are then kept, and count as made with the code you have now. Use it
 for one run, and leave it out after that. Otherwise delete the folder of the
 task in \verb{batches/}, and it runs again.
+
+The settings of a method share its function: see \code{\link[=create_method]{create_method()}}. If you
+repaired something that only matters for \code{prior = "cauchy"}, delete the folders
+of those combinations, such as \verb{batches/<study>/*/bayes_cauchy_*}, and run once
+with \code{accept = "method"}. The others then keep their batches. It accepts every
+change in a method, so look at the list that the error gives first.
 }
 
 \section{When a study goes on}{
