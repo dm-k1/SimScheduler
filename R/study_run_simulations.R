@@ -76,6 +76,15 @@
 #' alone. What is compared, and what is not, is in the help of
 #' [cached::cached()].
 #'
+#' With `methods`, every task is compared and saved for each method apart. A
+#' method counts as changed when code that it uses has changed. Code that several
+#' methods share, such as a function that all of them call, counts for all of
+#' them, also when the change matters for only one.
+#'
+#' Of a package only the version counts, and its commit when it was installed
+#' from GitHub. So a change in a package without a new version goes unnoticed:
+#' give your own package a new version when you change it.
+#'
 #' If you are sure that the change cannot affect the results, such as a clearer
 #' message, name it in `accept`, as the error does: `accept = "draw"`. The saved
 #' batches are then kept, and count as made with the code you have now. Use it

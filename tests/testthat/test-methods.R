@@ -120,6 +120,34 @@ test_that("a new or changed method says nothing about the others; other changes 
   expect_equal(changed("rnorm(n)", "rexp(n)"), 3)
 })
 
+test_that("a change in code that methods share counts for all that use it", {
+  shared <- "
+shared <- function(x) mean(x)
+compared <- list(
+  a = function(x) shared(x),
+  b = function(x) shared(x) / 2,
+  alone = function(x) median(x)
+)
+"
+  own <- "compared <- list\\(.*?\n\\)\n"
+  study <- local_compare(sub(
+    paste0("(?s)", own),
+    shared,
+    compare_code,
+    perl = TRUE
+  ))
+  quiet_run(study)
+  change_study(
+    study,
+    "shared <- function(x) mean(x)",
+    "shared <- function(x) sum(x)"
+  )
+  error <- conditionMessage(tryCatch(quiet_run(study), error = identity))
+  expect_match(error, "sample_of_n5/a: ", fixed = TRUE)
+  expect_match(error, "sample_of_n5/b: ", fixed = TRUE)
+  expect_no_match(error, "sample_of_n5/alone", fixed = TRUE)
+})
+
 test_that("one dataset can be run again with all methods or one", {
   study <- local_compare()
   quiet_run(study)
