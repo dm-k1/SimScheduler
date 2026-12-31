@@ -83,12 +83,14 @@ cost_known <- function(run, progress) {
   )
   per_dataset <- progress$core_hours / progress$asked_for
   hours <- sum(per_dataset * rounds)
+  workers <- max(1, run$settings$workers)
   paste0(
     "Its first round will take ",
-    hours_in_words(hours, "about "),
-    " core hours (",
-    time_in_words(hours, run$settings$workers, run$cores_per_worker),
-    "). For the whole study: mode = \"estimate\""
+    if (hours / (workers * run$cores_per_worker) >= 0.05) "about ",
+    time_in_words(hours, workers, run$cores_per_worker),
+    " (",
+    hours_in_words(hours),
+    " core hours). For the whole study: mode = \"estimate\""
   )
 }
 

@@ -2,17 +2,17 @@
 ##  The arguments of run_simulations(): a wrong one is an error before anything
 ## runs =====================================================================
 
-## `arguments`: those of run_simulations(), NULL when `workers` or `budget` was
-## not given. Gives them complete
+## `arguments`: those of run_simulations(). Gives them complete
 complete_arguments <- function(arguments) {
   check_no_names(arguments$studies)
   with(arguments, check_mode(mode, replace))
-  if (arguments$mode %in% c("dry", "smoke")) {
-    arguments$workers <- arguments$workers %||% 0
-    arguments$budget <- arguments$budget %||% Inf
-  }
+  arguments$budget <- arguments$budget %||% Inf
   check_settings(arguments)
+  arguments$show <- pick_show(arguments$show, arguments$mode)
   warn_about_cores(arguments$workers, arguments$cores_per_worker)
+  if (!arguments$workers_given && arguments$mode != "dry") {
+    tell_about_workers(arguments$cores_per_worker)
+  }
   arguments
 }
 
@@ -86,6 +86,16 @@ warn_about_cores <- function(workers, cores_per_worker, cores = cores_here()) {
   cli::cli_warn(
     "{workers} worker{?s} x {cores_per_worker} core{?s} = {asked} cores, but there are {cores}. Use at most {at_most}."
   )
+}
+
+## For who did not think of it. One core is left for the rest of the computer
+tell_about_workers <- function(cores_per_worker, cores = cores_here()) {
+  fit <- (cores - 1) %/% cores_per_worker
+  if (fit > 1) {
+    cli::cli_inform(
+      "Running on 1 worker. This computer has {cores} cores: {.code workers = {fit}} can be faster."
+    )
+  }
 }
 
 ## The cores this process may use: on a cluster those of the job. The option

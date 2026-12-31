@@ -154,7 +154,6 @@ test_that("with a budget of 0 nothing new starts, also when the clock says 0 sec
   progress <- suppressWarnings(quiet_run(study, budget = 0))
   expect_identical(progress$status, c("done", "stopped"))
   expect_identical(saved_batches(study), before)
-  expect_error(suppressMessages(run_simulations(study, workers = 0)), "budget")
 })
 
 test_that("over its budget the run stops, keeps its batches, and goes on with a larger one", {

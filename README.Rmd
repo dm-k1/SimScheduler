@@ -108,14 +108,14 @@ itself. For a fixed number of datasets, give `datasets_needed = 500` and no
 Run it, and look at how many datasets each task needed:
 
 ```{r run}
-progress <- run_simulations(study, workers = 2, budget = 1)
+progress <- run_simulations(study, workers = 2)
 progress[c("task", "status", "asked_for", "precision", "target")]
 summarise_results(study)
 ```
 
-A message says when a task is done or needs more, and every minute there is a
-summary with the time that is left. To see every task while it runs, start this
-in a second terminal, also on a server:
+In a terminal you see every task while it runs, and the time that is left. In a
+script or a log file there are messages, and a summary every minute. To look at
+such a run from a second terminal, also on a server:
 
 ```{r watch, eval = FALSE}
 watch_progress()
@@ -183,7 +183,7 @@ run_simulations(study, mode = "dry", replace = list(
 ```
 
 ```{r estimate, eval = FALSE}
-run_simulations(study, mode = "estimate", workers = 2, budget = 1)
+run_simulations(study, mode = "estimate", workers = 2)
 ```
 
 `?studies` explains the design, what the functions get and return, and how the

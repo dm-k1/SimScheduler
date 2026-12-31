@@ -71,7 +71,7 @@ itself, with \code{library()} inside it, is not there. To have it too, put
 }
 \examples{
 study <- example_study()
-run_simulations(study, workers = 0, budget = 1)
+run_simulations(study, workers = 0)
 head(read_results(study))
 summarise_results(study)
 }

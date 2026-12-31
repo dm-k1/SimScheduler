@@ -19,11 +19,14 @@ report_start <- function(run) {
 ## batches take no time
 report_progress <- function(run) {
   if (seconds_until_summary(run) <= 0) {
-    report(run)
+    if (run$settings$show %in% c("messages", "nothing")) {
+      report(run)
+    }
     run$reported <- Sys.time()
   }
   if (is.null(run$written) || seconds_since(run$written) >= seconds_per_write) {
     write_progress(run)
+    draw_live(run)
     # after it: when writing takes long, it is not done more often
     run$written <- Sys.time()
   }
@@ -57,6 +60,11 @@ report_stopped <- function(run) {
   if (run$state %in% c("starting", "running")) {
     run$state <- "stopped"
     write_run(run)
+    if (isTRUE(run$interrupted)) {
+      cli::cli_inform(
+        "Stopped after {as_clock(seconds_since(run$started))}. What was back is saved: start it again to go on."
+      )
+    }
   }
 }
 
@@ -69,7 +77,10 @@ report_stopped <- function(run) {
 ## the same as `text` but short, for who watches: 5, "datasets more"
 tell <- function(run, name, kind, text, note, count = NA) {
   now <- Sys.time()
-  cli::cli_inform("{format(now, '%H:%M:%S')} {name}: {text}")
+  # the dashboard shows it too
+  if (!isTRUE(run$draws)) {
+    cli::cli_inform("{format(now, '%H:%M:%S')} {name}: {text}")
+  }
   event <- list(
     at = now,
     study = sub("/.*", "", name),
@@ -95,9 +106,11 @@ report <- function(run) {
   at_least <- if (left$at_least) "at least "
   # nolint next: object_usage_linter. In the message.
   ready <- if (run$settings$only_first_round) "ready" else "done"
+  # nolint next: object_usage_linter. In the message.
+  spent <- spent_in_words(run)
   cli::cli_inform(c(
     "{format(Sys.time(), '%H:%M:%S')} Running {as_clock(seconds_since(run$started))}. {sum(over) - aside} of {length(over)} tasks {ready}, {aside} set aside. Datasets: {count$back} of {at_least}{count$needed}. {workers_in_words(run$busy, run$settings$workers)}",
-    " " = "Core hours: {hours_in_words(hours_spent(run))} spent. {left_in_words(left)}"
+    " " = "{left_in_words(left)}{spent}"
   ))
   if (run$settings$only_first_round) {
     cli::cli_inform(c(" " = after_in_words(left)))
@@ -114,21 +127,24 @@ report_last <- function(run) {
   expected <- hours_expected(run)
   # nolint next: object_usage_linter. In the message.
   at_least <- if (may_need_more(run, expected)) "at least "
-  # nolint next: object_usage_linter. In the message.
-  then <- if (run$settings$only_first_round) {
-    ". For the full run after this: "
-  } else {
-    ", "
-  }
-  # nolint next: object_usage_linter. In the message.
-  still <- if (!anyNA(expected) && sum(expected) == 0) {
+  still <- if (needs_nothing(run, expected)) {
     "nothing more is needed."
   } else {
     expected_in_words(run, expected)
   }
+  # nolint next: object_usage_linter. In the message.
+  after <- if (run$settings$only_first_round) {
+    paste("The full run after this:", still)
+  } else if (needs_nothing(run, expected)) {
+    "Nothing more is needed."
+  } else {
+    paste("Time left:", still)
+  }
+  # nolint next: object_usage_linter. In the message.
+  spent <- spent_in_words(run)
   cli::cli_inform(c(
     "{format(Sys.time(), '%H:%M:%S')} Ran {as_clock(seconds_since(run$started))}. {sum(states == 'done')} of {length(states)} tasks done, {sum(aside)} set aside. Datasets: {count$back} of {at_least}{count$needed}.",
-    " " = "Core hours: {hours_in_words(hours_spent(run))} spent{then}{still}"
+    " " = "{after}{spent}"
   ))
 }
 
@@ -144,6 +160,11 @@ count_datasets <- function(run, all = !run$settings$only_first_round) {
     needed = if (all) wanted else back + sum(datasets_to_run(run)),
     back = back
   )
+}
+
+## Not when a dataset only took no time by the clock
+needs_nothing <- function(run, expected) {
+  !anyNA(expected) && sum(expected) == 0 && !may_need_more(run, expected)
 }
 
 ## After an estimate: what each study still needs, how long the batches take,
@@ -261,6 +282,23 @@ workers_in_words <- function(busy, workers) {
   }
 }
 
+## Core hours are there for who gave a budget, or wants to choose one
+hours_matter <- function(mode, budget) {
+  isTRUE(is.finite(budget)) || mode %in% c("estimate", "smoke")
+}
+
+spent_in_words <- function(run) {
+  settings <- run$settings
+  if (hours_matter(settings$mode, settings$budget)) {
+    paste0(
+      " Core hours: ",
+      hours_in_words(hours_spent(run)),
+      if (is.finite(settings$budget)) paste(" of", format(settings$budget)),
+      " spent."
+    )
+  }
+}
+
 ## `expected`: the hours of some tasks, by their names, NA when none of its
 ## datasets is back
 expected_in_words <- function(run, expected) {
@@ -276,20 +314,19 @@ expected_in_words <- function(run, expected) {
       has
     ))
   }
-  at_least <- if (more && hours >= 0.05) "at least "
   clock <- time_in_words(hours, run$settings$workers, run$cores_per_worker)
+  # also "0.0": by the clock a fast dataset can take no time
+  short <- hours / (max(1, run$settings$workers) * run$cores_per_worker) < 0.05
   paste0(
-    if (!is.null(at_least)) {
-      sprintf("at least %.1f", hours)
-    } else {
-      hours_in_words(hours, "about ")
+    if (!short) {
+      if (more) "at least " else "about "
     },
-    " more expected ",
-    if (more && is.null(at_least)) "so far ",
-    "(",
-    if (!startsWith(clock, "less than")) at_least,
     clock,
-    ")",
+    if (more && short) " so far",
+    " (",
+    if (more && hours >= 0.05) "at least ",
+    hours_in_words(hours),
+    " core hours)",
     if (unknown > 0) {
       sprintf(
         ", and %d %s not known yet",

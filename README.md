@@ -151,25 +151,25 @@ to `simulation()` itself. For a fixed number of datasets, give
 Run it, and look at how many datasets each task needed:
 
 ``` r
-progress <- run_simulations(study, workers = 2, budget = 1)
-#> 15:37:58 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+progress <- run_simulations(study, workers = 2)
+#> 16:03:52 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
 #> datasets
-#> 15:37:58 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> 16:03:52 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
 #> datasets
-#> 15:37:58 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> 16:03:52 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
 #> datasets
-#> 15:37:58 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> 16:03:52 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
 #> datasets
-#> 15:37:58 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
-#> 15:37:58 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> 16:03:53 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 16:03:53 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
 #> datasets
-#> 15:37:58 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
-#> 15:37:58 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> 16:03:53 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 16:03:53 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 15:37:58 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
-#> 15:37:58 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
-#> 15:37:59 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
-#>   Core hours: less than 0.1 spent, nothing more is needed.
+#> 16:03:53 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 16:03:53 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 16:03:53 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
+#>   Nothing more is needed.
 #> t_interval: all results in
 #> 't_interval_example/results/per_dataset/t_interval.csv'
 #> t_interval: results tables in 't_interval_example/results/tables/t_interval':
@@ -188,9 +188,9 @@ summarise_results(study)
 #> 4 skewed 50      300 0.9400000 0.01421883
 ```
 
-A message says when a task is done or needs more, and every minute there
-is a summary with the time that is left. To see every task while it
-runs, start this in a second terminal, also on a server:
+In a terminal you see every task while it runs, and the time that is
+left. In a script or a log file there are messages, and a summary every
+minute. To look at such a run from a second terminal, also on a server:
 
 ``` r
 watch_progress()
@@ -267,7 +267,7 @@ run_simulations(study, mode = "dry", replace = list(
 ```
 
 ``` r
-run_simulations(study, mode = "estimate", workers = 2, budget = 1)
+run_simulations(study, mode = "estimate", workers = 2)
 ```
 
 `?studies` explains the design, what the functions get and return, and

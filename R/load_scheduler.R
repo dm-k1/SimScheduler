@@ -7,6 +7,13 @@
 
 ## `arguments`: those of run_simulations(). Gives the progress table
 schedule <- function(arguments) {
+  if (identical(arguments$show, "nothing")) {
+    return(suppressMessages(start_managers(arguments)))
+  }
+  start_managers(arguments)
+}
+
+start_managers <- function(arguments) {
   settings <- initialise_settings(arguments)
   outcomes <- lapply(
     settings$runs,
@@ -26,7 +33,10 @@ run_managers <- function(study_files, settings) {
   # before the locks are gone: after that another run can write the same files
   report_start(run)
   on.exit(report_stopped(run), add = TRUE, after = FALSE)
-  work(run)
+  withCallingHandlers(
+    with_live_view(run, work(run)),
+    interrupt = function(e) run$interrupted <- TRUE
+  )
   progress <- report_end(run)
   finalise_study(run, progress)
 }

@@ -5,9 +5,16 @@
 
 ## `run`: what read_run() gives. `high`, `wide`: the size of the window. Gives a
 ## line of text for each line on the screen
-dashboard <- function(run, high, wide, now = Sys.time(), colours = TRUE) {
+dashboard <- function(
+  run,
+  high,
+  wide,
+  now = Sys.time(),
+  colours = TRUE,
+  core_hours = FALSE
+) {
   tasks <- run$tasks
-  top <- lines_of_run(run, now)
+  top <- lines_of_run(run, now, core_hours)
   if (!is.null(tasks) && nrow(tasks) > 0) {
     top <- c(top, lines_of_studies(tasks, run$about))
     if (is_over_now(run)) {
@@ -65,7 +72,7 @@ cut_lines <- function(lines, wide) {
 
 ## ---- The whole run ----------------------------------------------------------
 
-lines_of_run <- function(run, now) {
+lines_of_run <- function(run, now, core_hours = FALSE) {
   about <- run$about
   silent <- max(0, seconds_between(about$updated, now))
   over <- is_over_now(run)
@@ -96,7 +103,9 @@ lines_of_run <- function(run, now) {
       paste0(
         failed_in_words(sum(run$tasks$failed)),
         if (!over) paste0("     ", workers_in_words(about$busy, about$workers)),
-        sprintf("     Core hours: %.1f", about$core_hours),
+        if (core_hours || hours_matter(about$mode, about$budget)) {
+          sprintf("     Core hours: %.1f", about$core_hours)
+        },
         if (is.finite(about$budget)) sprintf(" of %s", format(about$budget))
       )
     },

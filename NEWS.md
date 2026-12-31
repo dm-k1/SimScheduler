@@ -9,6 +9,19 @@
   four, in a batch of two and a batch of one.
 * A task is a row of the design in every message and on the dashboard, also with `methods`. Those rows were called groups there, and
   some messages counted every method as a task.
+* `run_simulations(study)` is enough to start: `workers` is 1 and `budget` is no
+  limit when you leave them out. That was an error. `mode = "dry"` and
+  `"smoke"` now also use 1 worker, and not the session itself; `workers = 0`
+  still does that.
+* A run in a terminal shows the dashboard of `watch_progress()` by itself, and
+  the console of RStudio one line with the time that is left. Scripts and log
+  files keep the messages. The new argument `show` in `run_simulations()`
+  chooses.
+* The dashboard has a screen of its own. When it stops you get back what was
+  there, with a short summary.
+* Core hours are only shown with a `budget`, and for an estimate and a smoke
+  test, after the time on the clock. `watch_progress(core_hours = TRUE)` always
+  shows them.
 * The plan that the results were made with is saved in `results/versions/<study>_plan.csv`.
 * The help pages and the README are checked as British English.
 * Datasets that failed stay in the results, as a row without numbers and with the reason in a new column `error`. They still

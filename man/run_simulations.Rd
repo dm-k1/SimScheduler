@@ -9,8 +9,8 @@ run_simulations(
   mode = "full",
   replace = list(),
   seed = 0,
-  workers,
-  budget,
+  workers = 1,
+  budget = NULL,
   cores_per_worker = 1,
   accept = NULL,
   extra = NULL,
@@ -19,6 +19,7 @@ run_simulations(
   max_minutes = Inf,
   retry_failed = FALSE,
   log_folder = NULL,
+  show = NULL,
   report_minutes = 1,
   check_saved = TRUE
 )
@@ -41,13 +42,13 @@ MCSE or an SD can be 0.}
 it. Another one repeats the whole simulation with fresh random numbers.}
 
 \item{workers}{How many batches run at the same time, each in an R process of
-its own. \code{0}: one by one in this process, for finding an error, and what
-\code{"dry"} and \code{"smoke"} do if you do not give it.}
+its own. More is faster, up to the number of cores of the computer. \code{0}: one
+by one in this process, for finding an error.}
 
 \item{budget}{Core hours, over all runs so far. The run stops when what it
 has spent and still expects is more; what is running is finished and saved.
 For \code{"estimate"} only the first round counts. \code{0}: nothing new starts.
-\code{NULL}: no limit. \code{"dry"} and \code{"smoke"} do not need it.}
+\code{NULL}: no limit.}
 
 \item{cores_per_worker}{How many cores the code of one batch may use, such as
 4 for a fit with four chains. It is the option \code{mc.cores} while a batch
@@ -76,6 +77,10 @@ needs: a dataset that is only slow should not be left out. Not used with
 \item{retry_failed}{Run the datasets that failed in earlier runs again?}
 
 \item{log_folder}{Folder for what the workers print. \code{NULL}: not kept.}
+
+\item{show}{What you see while it runs: \code{"dashboard"}, \code{"messages"} or
+\code{"nothing"}, which leaves only warnings and errors. \code{NULL}: the dashboard
+when you work in a terminal, and messages elsewhere.}
 
 \item{report_minutes}{How often there is a summary in the messages, in
 minutes. \code{Inf}: only at the end.}
@@ -149,13 +154,22 @@ datasets that is not always a mistake.
 
 \section{How far is it}{
 
-A message says when a task is done, needs more datasets, is set aside or has
+In a terminal, also that of VS Code, a run shows the dashboard of
+\code{\link[=watch_progress]{watch_progress()}}, renewed every few seconds. At the end you get back what
+was on the screen, with a short summary below it. In the console of RStudio it
+is one line with the time that is left. With \code{workers = 0} both wait until a
+batch is ready.
+
+Elsewhere, such as with \code{Rscript} or in a log file, there are messages. One
+says when a task is done, needs more datasets, is set aside or has
 a dataset that failed. Every minute (\code{report_minutes}) there is a summary
 with the time that is left. That is "not known yet" until every task is
 timed, and "at least" while a task can still need more once it is measured.
 An estimate gives two times: its own, and that of the full run after it.
 
-To see every task while it runs, use \code{\link[=watch_progress]{watch_progress()}} in a second terminal.
+The dashboard can also be opened in a second terminal, with
+\code{\link[=watch_progress]{watch_progress()}}. Core hours are shown when there is a \code{budget}, and for an
+estimate and a smoke test.
 }
 
 \section{When the code changes}{
@@ -189,12 +203,12 @@ hours. \code{check_saved = FALSE} turns it off.
 
 \examples{
 study <- example_study()
-progress <- run_simulations(study, workers = 0, budget = 1)
+progress <- run_simulations(study, workers = 0)
 progress[c("task", "status", "asked_for", "precision", "target")]
 summarise_results(study)
 
 # before a long run: with a stand-in for a slow function, here t.test()
-run_simulations(study, mode = "dry", replace = list(
+run_simulations(study, mode = "dry", workers = 0, replace = list(
   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 ))
 }

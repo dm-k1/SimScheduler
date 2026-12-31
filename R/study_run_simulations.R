@@ -52,13 +52,22 @@
 #' datasets that is not always a mistake.
 #'
 #' @section How far is it:
-#' A message says when a task is done, needs more datasets, is set aside or has
+#' In a terminal, also that of VS Code, a run shows the dashboard of
+#' [watch_progress()], renewed every few seconds. At the end you get back what
+#' was on the screen, with a short summary below it. In the console of RStudio it
+#' is one line with the time that is left. With `workers = 0` both wait until a
+#' batch is ready.
+#'
+#' Elsewhere, such as with `Rscript` or in a log file, there are messages. One
+#' says when a task is done, needs more datasets, is set aside or has
 #' a dataset that failed. Every minute (`report_minutes`) there is a summary
 #' with the time that is left. That is "not known yet" until every task is
 #' timed, and "at least" while a task can still need more once it is measured.
 #' An estimate gives two times: its own, and that of the full run after it.
 #'
-#' To see every task while it runs, use [watch_progress()] in a second terminal.
+#' The dashboard can also be opened in a second terminal, with
+#' [watch_progress()]. Core hours are shown when there is a `budget`, and for an
+#' estimate and a smoke test.
 #'
 #' @section When the code changes:
 #' Before anything runs, the code of each task, its arguments and the versions
@@ -98,12 +107,12 @@
 #' @param seed The master seed, one whole number: every other seed is made from
 #'   it. Another one repeats the whole simulation with fresh random numbers.
 #' @param workers How many batches run at the same time, each in an R process of
-#'   its own. `0`: one by one in this process, for finding an error, and what
-#'   `"dry"` and `"smoke"` do if you do not give it.
+#'   its own. More is faster, up to the number of cores of the computer. `0`: one
+#'   by one in this process, for finding an error.
 #' @param budget Core hours, over all runs so far. The run stops when what it
 #'   has spent and still expects is more; what is running is finished and saved.
 #'   For `"estimate"` only the first round counts. `0`: nothing new starts.
-#'   `NULL`: no limit. `"dry"` and `"smoke"` do not need it.
+#'   `NULL`: no limit.
 #' @param cores_per_worker How many cores the code of one batch may use, such as
 #'   4 for a fit with four chains. It is the option `mc.cores` while a batch
 #'   runs, which brms, rstan, cmdstanr and [parallel::mclapply()] use if the
@@ -124,6 +133,9 @@
 #'   `workers = 0`.
 #' @param retry_failed Run the datasets that failed in earlier runs again?
 #' @param log_folder Folder for what the workers print. `NULL`: not kept.
+#' @param show What you see while it runs: `"dashboard"`, `"messages"` or
+#'   `"nothing"`, which leaves only warnings and errors. `NULL`: the dashboard
+#'   when you work in a terminal, and messages elsewhere.
 #' @param report_minutes How often there is a summary in the messages, in
 #'   minutes. `Inf`: only at the end.
 #' @param check_saved When a study goes on: first run the last saved dataset of
@@ -138,12 +150,12 @@
 #' @export
 #' @examples
 #' study <- example_study()
-#' progress <- run_simulations(study, workers = 0, budget = 1)
+#' progress <- run_simulations(study, workers = 0)
 #' progress[c("task", "status", "asked_for", "precision", "target")]
 #' summarise_results(study)
 #'
 #' # before a long run: with a stand-in for a slow function, here t.test()
-#' run_simulations(study, mode = "dry", replace = list(
+#' run_simulations(study, mode = "dry", workers = 0, replace = list(
 #'   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 #' ))
 run_simulations <- function(
@@ -151,8 +163,8 @@ run_simulations <- function(
   mode = "full",
   replace = list(),
   seed = 0,
-  workers,
-  budget,
+  workers = 1,
+  budget = NULL,
   cores_per_worker = 1,
   accept = NULL,
   extra = NULL,
@@ -161,6 +173,7 @@ run_simulations <- function(
   max_minutes = Inf,
   retry_failed = FALSE,
   log_folder = NULL,
+  show = NULL,
   report_minutes = 1,
   check_saved = TRUE
 ) {
@@ -169,8 +182,9 @@ run_simulations <- function(
     mode = mode,
     replace = replace,
     seed = seed,
-    workers = if (!missing(workers)) workers,
-    budget = if (!missing(budget)) budget %||% Inf,
+    workers = workers,
+    workers_given = !missing(workers),
+    budget = budget,
     cores_per_worker = cores_per_worker,
     accept = accept,
     extra = extra,
@@ -179,6 +193,7 @@ run_simulations <- function(
     max_minutes = max_minutes,
     retry_failed = retry_failed,
     log_folder = log_folder,
+    show = show,
     report_minutes = report_minutes,
     check_saved = check_saved
   ))

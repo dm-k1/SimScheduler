@@ -56,7 +56,7 @@ test_that("a smoke test says what the first round will cost", {
   progress <- data.frame(core_hours = c(0.02, 0.1), asked_for = 2)
   expect_match(
     cost_known(run, progress),
-    "first round will take about 24.0 core hours (3.0 hours on 2 workers)",
+    "first round will take about 3.0 hours on 2 workers (24.0 core hours)",
     fixed = TRUE
   )
   # some rows say nothing about the others

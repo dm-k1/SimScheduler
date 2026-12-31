@@ -52,7 +52,7 @@
 #' @export
 #' @examples
 #' study <- example_study()
-#' run_simulations(study, workers = 0, budget = 1)
+#' run_simulations(study, workers = 0)
 #' head(read_results(study))
 #' summarise_results(study)
 read_results <- function(study, drop_failed = FALSE) {
