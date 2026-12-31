@@ -9,6 +9,8 @@
 ^\.github$
 ^codecov\.yml$
 ^notes$
+^.*\.Rproj$
+^\.Rproj\.user$
 ^scratch$
 ^cache$
 ^CITATION\.cff$
