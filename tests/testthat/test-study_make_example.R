@@ -9,3 +9,13 @@ test_that("the example study runs until its targets, and gives known coverage", 
   expect_true(all(abs(normal$coverage - 0.95) < 4 * normal$mcse))
   expect_error(example_study(project_of(study)), "exists already")
 })
+
+test_that("the CSV file of the example is what its R file makes", {
+  project <- dirname(dirname(example_study()))
+  file <- file.path(project, "plan", "t_interval.csv")
+  before <- readLines(file)
+  unlink(file)
+  withr::local_dir(project)
+  sys.source(file.path("plan", "t_interval.R"), new.env())
+  expect_identical(readLines(file), before)
+})

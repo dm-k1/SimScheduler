@@ -34,12 +34,8 @@ coverage_table <- function(results) {
 }
 
 simulation(
-  design = create_design(shape = c("normal", "skewed"), n = c(10, 50)),
   generate = sample_of,
   analyse = t_interval,
   stop_rule = mcse_of_means,
-  target = 0.015,
-  first_datasets = 100,
-  batch = 50,
   summarise = coverage_table
 )

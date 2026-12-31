@@ -1,5 +1,15 @@
 # SimScheduler (development version)
 
+* What runs, and until when, can be apart from the study's functions again. `create_plan()` puts the design and its numbers in one
+  table, `write_plan()` saves it as a CSV file. A study without a `design` uses `plan/<study>.csv`; `simulation(plan = )` takes another
+  file, or the table. A new target then leaves the study's file as it was. A study with everything inside `simulation()` works as before, and saved batches stay usable.
+* Breaking change: `small` in `simulation()` is gone; use `smoke`. `mode = "smoke"` and `"dry"` try rows of the study itself, and
+  `smoke` is a list that says which `rows` and `methods`, and how many datasets in which `batches`. Without it they try everything.
+* Breaking change: `datasets` in `run_simulations()` is gone; use `batches` in `smoke`. There are three datasets per task instead of
+  four, in a batch of two and a batch of one.
+* A task is a row of the design in every message and on the dashboard, also with `methods`. Those rows were called groups there, and
+  some messages counted every method as a task.
+* The plan that the results were made with is saved in `results/versions/<study>_plan.csv`.
 * The help pages and the README are checked as British English.
 * Datasets that failed stay in the results, as a row without numbers and with the reason in a new column `error`. They still
   do not count for the stopping rule. A run says how many there are.

@@ -4,9 +4,10 @@
 \alias{studies}
 \title{How to write a study}
 \description{
-A study is one R file, \verb{studies/<study>.R} in a project folder. It has the
+A study is an R file, \verb{studies/<study>.R} in a project folder. It has the
 functions of the study, and ends with \code{\link[=simulation]{simulation()}}, which says what to run
-and until when. \code{\link[=example_study]{example_study()}} makes a small one to look at and change.
+and until when. That can be in the file itself, as here, or in a plan of its
+own: see below. \code{\link[=example_study]{example_study()}} makes a small one to look at and change.
 }
 \details{
 \if{html}{\out{<div class="sourceCode">}}\preformatted{library(SimScheduler)
@@ -30,6 +31,27 @@ simulation(
 \code{\link[=run_simulations]{run_simulations()}} runs it. The folders \verb{batches/}, \verb{progress/} and
 \verb{results/} come next to \verb{studies/}.
 }
+\section{The plan}{
+
+What runs and until when can be apart from the functions, in a table with a
+row per task: the design, with a column for each number. There are three ways
+to give it, and they give the same results:
+\itemize{
+\item \strong{In a CSV file}, for a study that lasts. \verb{plan/<study>.R} makes it with
+\code{\link[=create_plan]{create_plan()}} and \code{\link[=write_plan]{write_plan()}}. A study without a \code{design} uses that
+file; for another place, give its path: \code{simulation(plan = "...")}. Git then
+shows which rows changed, and a new target leaves the study's file as it
+was. Only the CSV counts, so run the R file again after a change in it.
+\item \strong{As a table in R:} \code{simulation(plan = create_plan(...))}.
+\item \strong{Inside \code{simulation()}}, with \code{design}, \code{target} and the others, for a
+small study in one file.
+}
+
+A change from one to another keeps the saved batches. The plan that the
+results were made with is saved next to them, in
+\verb{results/versions/<study>_plan.csv}.
+}
+
 \section{The design}{
 
 What you vary. Make it with \code{\link[=create_design]{create_design()}}: a row is one kind of dataset,

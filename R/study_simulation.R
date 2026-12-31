@@ -1,8 +1,9 @@
 #' How to write a study
 #'
-#' A study is one R file, `studies/<study>.R` in a project folder. It has the
+#' A study is an R file, `studies/<study>.R` in a project folder. It has the
 #' functions of the study, and ends with [simulation()], which says what to run
-#' and until when. [example_study()] makes a small one to look at and change.
+#' and until when. That can be in the file itself, as here, or in a plan of its
+#' own: see below. [example_study()] makes a small one to look at and change.
 #'
 #' ```
 #' library(SimScheduler)
@@ -25,6 +26,24 @@
 #'
 #' [run_simulations()] runs it. The folders `batches/`, `progress/` and
 #' `results/` come next to `studies/`.
+#'
+#' @section The plan:
+#' What runs and until when can be apart from the functions, in a table with a
+#' row per task: the design, with a column for each number. There are three ways
+#' to give it, and they give the same results:
+#'
+#' * **In a CSV file**, for a study that lasts. `plan/<study>.R` makes it with
+#'   [create_plan()] and [write_plan()]. A study without a `design` uses that
+#'   file; for another place, give its path: `simulation(plan = "...")`. Git then
+#'   shows which rows changed, and a new target leaves the study's file as it
+#'   was. Only the CSV counts, so run the R file again after a change in it.
+#' * **As a table in R:** `simulation(plan = create_plan(...))`.
+#' * **Inside `simulation()`**, with `design`, `target` and the others, for a
+#'   small study in one file.
+#'
+#' A change from one to another keeps the saved batches. The plan that the
+#' results were made with is saved next to them, in
+#' `results/versions/<study>_plan.csv`.
 #'
 #' @section The design:
 #' What you vary. Make it with [create_design()]: a row is one kind of dataset,
