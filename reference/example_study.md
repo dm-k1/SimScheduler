@@ -3,7 +3,9 @@
 Copies a small study to a folder, to run, read and change: how often
 does the 95% t interval of a mean contain the true mean, with normal and
 with skewed data? Each task runs until the coverage is known to an MCSE
-of 0.015. It takes about a second.
+of 0.015. It takes about a second. What runs is in
+`plan/t_interval.csv`, made by the R file next to it, and the functions
+are in `studies/t_interval.R`.
 
 ## Usage
 
@@ -26,6 +28,7 @@ The study's file, `studies/t_interval.R` in that folder, for
 
 Other running:
 [`create_design()`](https://dm-k1.github.io/SimScheduler/reference/create_design.md),
+[`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md),
 [`mcse_of_means()`](https://dm-k1.github.io/SimScheduler/reference/mcse_of_means.md),
 [`mcse_proportion()`](https://dm-k1.github.io/SimScheduler/reference/mcse_proportion.md),
 [`needed_for_mcse()`](https://dm-k1.github.io/SimScheduler/reference/needed_for_mcse.md),
@@ -76,13 +79,9 @@ cat(readLines(study), sep = "\n")
 #> }
 #> 
 #> simulation(
-#>   design = create_design(shape = c("normal", "skewed"), n = c(10, 50)),
 #>   generate = sample_of,
 #>   analyse = t_interval,
 #>   stop_rule = mcse_of_means,
-#>   target = 0.015,
-#>   first_datasets = 100,
-#>   batch = 50,
 #>   summarise = coverage_table
 #> )
 ```

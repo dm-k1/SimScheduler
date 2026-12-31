@@ -13,7 +13,7 @@ What the functions get and return is in studies."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">SimScheduler</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +60,9 @@ What the functions get and return is in <a href="studies.html">studies</a>.</p>
 <span>  datasets_needed <span class="op">=</span> <span class="va">needed_for_mcse</span>,</span>
 <span>  summarise <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  methods <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  small <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  smoke <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  drop_failed <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  plan <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -69,7 +71,8 @@ What the functions get and return is in <a href="studies.html">studies</a>.</p>
 
 
 <dl><dt id="arg-design">design<a class="anchor" aria-label="anchor" href="#arg-design"></a></dt>
-<dd><p>What you vary: a data frame, see <code><a href="create_design.html">create_design()</a></code>.</p></dd>
+<dd><p>What you vary: a data frame, see <code><a href="create_design.html">create_design()</a></code>. Give this
+and the numbers below, or a <code>plan</code>.</p></dd>
 
 
 <dt id="arg-generate-analyse">generate, analyse<a class="anchor" aria-label="anchor" href="#arg-generate-analyse"></a></dt>
@@ -111,11 +114,29 @@ list of functions with names. Each gets the same datasets, on its own
 worker. See <a href="studies.html">studies</a>.</p></dd>
 
 
-<dt id="arg-small">small<a class="anchor" aria-label="anchor" href="#arg-small"></a></dt>
-<dd><p>A small design for <code>mode = "smoke"</code> and <code>"dry"</code>. Without it they
-try every row of <code>design</code>.</p>
+<dt id="arg-smoke">smoke<a class="anchor" aria-label="anchor" href="#arg-smoke"></a></dt>
+<dd><p>What <code>mode = "smoke"</code> and <code>"dry"</code> try, when that is not
+everything: a list with one or more of these. The rest stays as it is.</p><ul><li><p><code>rows</code>: which rows of the design, as a list of columns with the values to
+try, such as <code>list(n = 50)</code>. With several columns a row must match all.</p></li>
+<li><p><code>methods</code>: the names of the methods.</p></li>
+<li><p><code>batches</code>: how many datasets each batch has, <code>c(2, 1)</code> by default: for
+every task a batch of two and a batch of one. A spread can need a few more
+datasets than a mean.</p></li>
+</ul></dd>
+
+
+<dt id="arg-drop-failed">drop_failed<a class="anchor" aria-label="anchor" href="#arg-drop-failed"></a></dt>
+<dd><p>Leave the datasets that failed out of what <code>summarise</code>
+gets? They are always in the saved results. See <a href="studies.html">studies</a>.</p>
 <p><code>target</code>, <code>first_datasets</code>, <code>batch</code> and a fixed number are one number for all
 rows of the design, or one per row.</p></dd>
+
+
+<dt id="arg-plan">plan<a class="anchor" aria-label="anchor" href="#arg-plan"></a></dt>
+<dd><p>The design, all these numbers, <code>smoke</code> and <code>drop_failed</code> in one
+table, instead of the arguments with those names. Leave out both <code>plan</code> and <code>design</code> for the CSV
+file <code>plan/&lt;study&gt;.csv</code> in the project folder. Or give the path of another
+CSV file, seen from the working folder, or what <code><a href="create_plan.html">create_plan()</a></code> gives.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -126,6 +147,7 @@ rows of the design, or one per row.</p></dd>
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other running:
 <code><a href="create_design.html">create_design()</a></code>,
+<code><a href="create_plan.html">create_plan()</a></code>,
 <code><a href="example_study.html">example_study()</a></code>,
 <code><a href="mcse_of_means.html">mcse_of_means()</a></code>,
 <code><a href="mcse_proportion.html">mcse_proportion()</a></code>,

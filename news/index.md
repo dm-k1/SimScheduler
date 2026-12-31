@@ -1,8 +1,83 @@
 # Changelog
 
-## SimScheduler (development version)
+## SimScheduler 0.4.0
 
+- What runs, and until when, can be apart from the study’s functions
+  again.
+  [`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md)
+  puts the design and all settings, also `smoke` and `drop_failed`, in
+  one table,
+  [`write_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md)
+  saves it as a CSV file. A study without a `design` uses
+  `plan/<study>.csv`; `simulation(plan = )` takes another file, or the
+  table. A new target then leaves the study’s file as it was. A study
+  with everything inside
+  [`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md)
+  works as before, and saved batches stay usable.
+- Breaking change: `small` in
+  [`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md)
+  is gone; use `smoke`. `mode = "smoke"` and `"dry"` try rows of the
+  study itself, and `smoke`, there or in
+  [`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md),
+  is a list that says which `rows` and `methods`, and how many datasets
+  in which `batches`. Without it they try everything.
+- Breaking change: `datasets` in
+  [`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md)
+  is gone; use `batches` in `smoke`. There are three datasets per task
+  instead of four, in a batch of two and a batch of one.
+- A task is a row of the design in every message and on the dashboard,
+  also with `methods`. Those rows were called groups there, and some
+  messages counted every method as a task.
+- `run_simulations(study)` is enough to start: `workers` is 1 and
+  `budget` is no limit when you leave them out. That was an error.
+  `mode = "dry"` and `"smoke"` now also use 1 worker, and not the
+  session itself; `workers = 0` still does that.
+- A run in a terminal shows the dashboard of
+  [`watch_progress()`](https://dm-k1.github.io/SimScheduler/reference/watch_progress.md)
+  by itself, and the console of RStudio one line with the time that is
+  left. Scripts and log files keep the messages. The new argument `show`
+  in
+  [`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md)
+  chooses.
+- The dashboard has a screen of its own. When it stops you get back what
+  was there, with a short summary.
+- Core hours are only shown with a `budget`, and for an estimate and a
+  smoke test, after the time on the clock.
+  `watch_progress(core_hours = TRUE)` always shows them.
+- The plan that the results were made with is saved in
+  `results/versions/<study>_plan.csv`.
 - The help pages and the README are checked as British English.
+- Datasets that failed stay in the results, as a row without numbers and
+  with the reason in a new column `error`. They still do not count for
+  the stopping rule. A run says how many there are.
+- Breaking change: the tables of a study with failures change.
+  `summarise` gets these rows too, so a mean becomes `NA` and you
+  notice. `drop_failed = TRUE` in the plan or
+  [`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md)
+  gives the tables as they were.
+  [`read_results()`](https://dm-k1.github.io/SimScheduler/reference/read_results.md)
+  has `drop_failed` too.
+- Every method now also runs the datasets where another method failed,
+  so you see what it gave there. A finished study with methods and
+  failures runs these few when you run it again. Until then, reading it
+  warns that some are missing.
+- Breaking change: `error` is now a name of SimScheduler: a column of
+  the design, `measured` or `other` cannot be called that.
+- `max_failed` no longer depends on which batch is back first. Datasets
+  that ran early and were not needed counted too, so the same study
+  could be set aside in one run and finish in another.
+- Ctrl+C stops a run with workers at once. It could get lost before, and
+  the run went on.
+- Breaking change: a number in the design that is almost whole, such as
+  `0.29 * 100`, is an error:
+  [`rnorm()`](https://rdrr.io/r/stats/Normal.html) would make 28 numbers
+  of it. Use [`round()`](https://rdrr.io/r/base/Round.html).
+- Before a study goes on, the last saved dataset of each task runs
+  again. A message says that the results are the same, or a warning says
+  which are not, such as after a change in a data file, which the code
+  does not show. `check_saved = FALSE` in
+  [`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md)
+  turns it off.
 
 ## SimScheduler 0.3.0
 
@@ -56,9 +131,11 @@
 - Breaking change: a study is now one R file that ends with
   [`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md):
   the design, the functions, and when to stop. There is no plan any
-  more: `create_plan()`, `write_plan()` and the folder `plan/` are gone.
-  A wrong name or an argument that no function has is an error as soon
-  as the file is read.
+  more:
+  [`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md),
+  [`write_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md)
+  and the folder `plan/` are gone. A wrong name or an argument that no
+  function has is an error as soon as the file is read.
 - To change a study of version 0.1.0:
   - the columns `arg_...` become
     [`create_design()`](https://dm-k1.github.io/SimScheduler/reference/create_design.md),

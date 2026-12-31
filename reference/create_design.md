@@ -29,11 +29,15 @@ A data frame. The first column changes slowest.
 
 A design holds only text, numbers, `TRUE` and `FALSE`. A formula, a
 model or a function is an error: make it in the study's file, and give
-its name.
+its name. So is a number that is almost whole, because a calculation
+such as `0.29 * 100` gives 28.999999999999996, and
+[`rnorm()`](https://rdrr.io/r/stats/Normal.html) then makes 28 numbers:
+use `round(0.29 * 100)`.
 
 ## See also
 
 Other running:
+[`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md),
 [`example_study()`](https://dm-k1.github.io/SimScheduler/reference/example_study.md),
 [`mcse_of_means()`](https://dm-k1.github.io/SimScheduler/reference/mcse_of_means.md),
 [`mcse_proportion()`](https://dm-k1.github.io/SimScheduler/reference/mcse_proportion.md),

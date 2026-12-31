@@ -47,29 +47,29 @@ Other results:
 
 ``` r
 study <- example_study()
-run_simulations(study, workers = 0, budget = 1)
-#> 13:35:28 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+run_simulations(study, workers = 0)
+#> 15:34:04 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
 #> datasets
-#> 13:35:28 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+#> 15:34:04 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
 #> datasets
-#> 13:35:28 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> 15:34:04 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
 #> datasets
-#> 13:35:28 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> 15:34:04 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
 #> datasets
-#> 13:35:28 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> 15:34:04 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
 #> datasets
-#> 13:35:28 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
-#> 13:35:29 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
-#> 13:35:29 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> 15:34:04 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 15:34:05 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 15:34:05 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 13:35:29 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
-#> 13:35:29 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
-#> 13:35:29 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
-#>   Core hours: less than 0.1 spent, nothing more is needed.
+#> 15:34:05 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 15:34:05 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 15:34:05 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
+#>   Nothing more is needed.
 #> t_interval: all results in
-#> /tmp/Rtmp4RJbSV/example-1a44651ab95e/results/per_dataset/t_interval.csv
+#> /tmp/RtmpDtGgBI/example-1960701870ce/results/per_dataset/t_interval.csv
 #> t_interval: results tables in
-#> /tmp/Rtmp4RJbSV/example-1a44651ab95e/results/tables/t_interval: table.csv
+#> /tmp/RtmpDtGgBI/example-1960701870ce/results/tables/t_interval: table.csv
 batch <- read_batch(study, "sample_of_skewed_n10", 1)
 identical(batch$results, rerun_batch(study, "sample_of_skewed_n10",
 1)$results)

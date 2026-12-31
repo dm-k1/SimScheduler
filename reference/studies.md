@@ -1,9 +1,10 @@
 # How to write a study
 
-A study is one R file, `studies/<study>.R` in a project folder. It has
+A study is an R file, `studies/<study>.R` in a project folder. It has
 the functions of the study, and ends with
 [`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md),
-which says what to run and until when.
+which says what to run and until when. That can be in the file itself,
+as here, or in a plan of its own: see below.
 [`example_study()`](https://dm-k1.github.io/SimScheduler/reference/example_study.md)
 makes a small one to look at and change.
 
@@ -29,6 +30,33 @@ makes a small one to look at and change.
 [`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md)
 runs it. The folders `batches/`, `progress/` and `results/` come next to
 `studies/`.
+
+## The plan
+
+What runs and until when can be apart from the functions, in a table
+with a row per task: the design, with a column for each setting. The
+functions stay in the study, because a table has no code. There are
+three ways to give it, and they give the same results:
+
+- **In a CSV file**, for a study that lasts. `plan/<study>.R` makes it
+  with
+  [`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md)
+  and
+  [`write_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md).
+  A study without a `design` uses that file; for another place, give its
+  path: `simulation(plan = "...")`. Git then shows which rows changed,
+  and a new target leaves the study's file as it was. Only the CSV
+  counts, so run the R file again after a change in it.
+
+- **As a table in R:** `simulation(plan = create_plan(...))`.
+
+- **Inside
+  [`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md)**,
+  with `design`, `target` and the others, for a small study in one file.
+
+A change from one to another keeps the saved batches. The plan that the
+results were made with is saved next to them, in
+`results/versions/<study>_plan.csv`.
 
 ## The design
 
@@ -66,9 +94,9 @@ invalid.
   stops.
 
 Their columns need other names than the columns of the design, `method`
-(with `methods`), `task`, `dataset` and `master_seed`: the results get
-those from the design and from SimScheduler. A name that is taken is an
-error, unless it is of a column that is `NA` in that row.
+(with `methods`), `task`, `dataset`, `master_seed` and `error`: the
+results get those from the design and from SimScheduler. A name that is
+taken is an error, unless it is of a column that is `NA` in that row.
 
 `generate`, `analyse` and the methods find only what is in the study's
 file and in packages, not the global variables of the session that
@@ -81,7 +109,30 @@ them with names.
 saves them when the study is done, and
 [`summarise_results()`](https://dm-k1.github.io/SimScheduler/reference/read_results.md)
 gives them. It gets the rows of all datasets, with `measured`, `other`,
-`dataset`, `task` and the columns of the design.
+`dataset`, `task` and the columns of the design, and also the datasets
+that failed: see below.
+
+## Datasets that fail
+
+When `generate`, `analyse` or a method gives an error, that dataset
+failed. Others take its place, so it never counts for the stopping rule.
+It stays in the results, so that you can see it: as one row without
+`measured` and `other`, and with the error in the column `error`, which
+is empty for the others.
+
+`summarise` gets these rows too, so a plain
+[`mean()`](https://rdrr.io/r/base/mean.html) gives `NA` and you notice.
+Not everything does:
+[`aggregate()`](https://rdrr.io/r/stats/aggregate.html) with a formula
+leaves out an `NA` silently, and
+[`nrow()`](https://rdrr.io/r/base/nrow.html) counts the row. A run says
+how many datasets failed. With `drop_failed = TRUE` in the plan or
+[`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md),
+`summarise` gets only the datasets that count, without the column
+`error`.
+
+A model that ran but did not converge has not failed. Return that as a
+column in `other`, and decide in `summarise` what to do with it.
 
 ## Several methods
 
@@ -113,7 +164,8 @@ with it:
   datasets start for all of them, without waiting for the others.
 
 - **A dataset that fails with one method** does not count for the others
-  either.
+  either. They do run it, so the results show what they gave there.
+  `drop_failed = TRUE` leaves it out for all of them.
 
 - **A method can be added or changed** later, and only that one has to
   run: the code of the others is still the same. When `generate` or
@@ -213,6 +265,7 @@ studies to evaluate statistical methods. *Statistics in Medicine,
 
 Other running:
 [`create_design()`](https://dm-k1.github.io/SimScheduler/reference/create_design.md),
+[`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md),
 [`example_study()`](https://dm-k1.github.io/SimScheduler/reference/example_study.md),
 [`mcse_of_means()`](https://dm-k1.github.io/SimScheduler/reference/mcse_of_means.md),
 [`mcse_proportion()`](https://dm-k1.github.io/SimScheduler/reference/mcse_proportion.md),

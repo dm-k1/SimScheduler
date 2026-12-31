@@ -1,12 +1,12 @@
 # Run simulation studies until they are precise enough
 
 Runs the tasks of one or more studies on several workers. A task is a
-row of the design, and a batch some of its datasets. With `methods`,
-every method is a task of its own, and those of a row are a group: they
-are measured together. When the last batch of a row is back, its
-precision is measured. If that is not enough, the datasets it still
-lacks join the queue, where the longest batch goes first. No row waits
-for another.
+row of the design, and a batch some of its datasets. With `methods`, a
+batch is for one method, and the methods of a task are measured
+together: it is done when all of them are. When the last batch of a task
+is back, its precision is measured. If that is not enough, the datasets
+it still lacks join the queue, where the longest batch goes first. No
+task waits for another.
 
 ## Usage
 
@@ -15,10 +15,9 @@ run_simulations(
   ...,
   mode = "full",
   replace = list(),
-  datasets = 4,
   seed = 0,
-  workers,
-  budget,
+  workers = 1,
+  budget = NULL,
   cores_per_worker = 1,
   accept = NULL,
   extra = NULL,
@@ -27,7 +26,9 @@ run_simulations(
   max_minutes = Inf,
   retry_failed = FALSE,
   log_folder = NULL,
-  report_minutes = 1
+  show = NULL,
+  report_minutes = 1,
+  check_saved = TRUE
 )
 ```
 
@@ -54,11 +55,6 @@ run_simulations(
   what the real one does, with the same columns. Give random numbers:
   with constant ones an MCSE or an SD can be 0.
 
-- datasets:
-
-  For `mode = "dry"` and `"smoke"`: datasets per task, at least 2. A
-  spread needs a few more than a mean.
-
 - seed:
 
   The master seed, one whole number: every other seed is made from it.
@@ -67,15 +63,15 @@ run_simulations(
 - workers:
 
   How many batches run at the same time, each in an R process of its
-  own. `0`: one by one in this process, for finding an error, and what
-  `"dry"` and `"smoke"` do if you do not give it.
+  own. More is faster, up to the number of cores of the computer. `0`:
+  one by one in this process, for finding an error.
 
 - budget:
 
   Core hours, over all runs so far. The run stops when what it has spent
   and still expects is more; what is running is finished and saved. For
   `"estimate"` only the first round counts. `0`: nothing new starts.
-  `NULL`: no limit. `"dry"` and `"smoke"` do not need it.
+  `NULL`: no limit.
 
 - cores_per_worker:
 
@@ -98,13 +94,14 @@ run_simulations(
 
 - max_failed:
 
-  A task with more failed datasets than this is set aside. Failed
-  datasets do not count: others take their place.
+  A task with more failed datasets than this is set aside. Others take
+  the place of a failed dataset. What ran early and is not needed does
+  not count here.
 
 - max_lost:
 
   How often a batch may lose its worker (a crash) or take too long
-  before its group is set aside.
+  before its task is set aside.
 
 - max_minutes:
 
@@ -121,10 +118,21 @@ run_simulations(
 
   Folder for what the workers print. `NULL`: not kept.
 
+- show:
+
+  What you see while it runs: `"dashboard"`, `"messages"` or
+  `"nothing"`, which leaves only warnings and errors. `NULL`: the
+  dashboard when you work in a terminal, and messages elsewhere.
+
 - report_minutes:
 
   How often there is a summary in the messages, in minutes. `Inf`: only
   at the end.
+
+- check_saved:
+
+  When a study goes on: first run the last saved dataset of each task
+  again, and compare? See below.
 
 ## Value
 
@@ -156,13 +164,17 @@ and the versions of R and the packages in `results/versions/` (see
 
 `mode` says what kind of run it is. From quick to slow:
 
-- `"dry"`: does your own code work? A few datasets per task, with quick
-  stand-ins (`replace`) for the functions that take long, such as a fit
-  with Stan. Everything around them is real.
+- `"dry"`: does your own code work? Three datasets per task and method,
+  in a batch of two and a batch of one, with quick stand-ins (`replace`)
+  for the functions that take long, such as a fit with Stan. Everything
+  around them is real.
 
 - `"smoke"`: do the real functions work too? The same without stand-ins.
   It also says what the first round will cost, and which tasks are
-  slowest.
+  slowest. A study can say which rows and methods to try, and in which
+  batches: see `smoke` in
+  [`simulation()`](https://dm-k1.github.io/SimScheduler/reference/simulation.md).
+  What the others cost is then not known.
 
 - `"estimate"`: how long will it take? Runs the first round of every
   task (`first_datasets`, or one batch when the number of datasets is
@@ -174,8 +186,8 @@ and the versions of R and the packages in `results/versions/` (see
   if needed. Then leave it as it is: datasets come in whole batches, so
   another `batch` can give a few more or less of them.
 
-- `"full"`: until every group is precise enough. At the end it says
-  which tasks were slowest.
+- `"full"`: until every task is precise enough. At the end it says which
+  tasks were slowest.
 
 `"dry"` and `"smoke"` work in a temporary folder, so nothing in your
 project changes. The numbers mean nothing. They check that no dataset
@@ -189,16 +201,25 @@ mistake.
 
 ## How far is it
 
-A message says when a group is done, needs more datasets, is set aside
-or has a dataset that failed. Every minute (`report_minutes`) there is a
-summary with the time that is left. That is "not known yet" until every
-task is timed, and "at least" while a group can still need more once it
-is measured. An estimate gives two times: its own, and that of the full
-run after it.
+In a terminal, also that of VS Code, a run shows the dashboard of
+[`watch_progress()`](https://dm-k1.github.io/SimScheduler/reference/watch_progress.md),
+renewed every few seconds. At the end you get back what was on the
+screen, with a short summary below it. In the console of RStudio it is
+one line with the time that is left. With `workers = 0` both wait until
+a batch is ready.
 
-To see every task while it runs, use
-[`watch_progress()`](https://dm-k1.github.io/SimScheduler/reference/watch_progress.md)
-in a second terminal.
+Elsewhere, such as with `Rscript` or in a log file, there are messages.
+One says when a task is done, needs more datasets, is set aside or has a
+dataset that failed. Every minute (`report_minutes`) there is a summary
+with the time that is left. That is "not known yet" until every task is
+timed, and "at least" while a task can still need more once it is
+measured. An estimate gives two times: its own, and that of the full run
+after it.
+
+The dashboard can also be opened in a second terminal, with
+[`watch_progress()`](https://dm-k1.github.io/SimScheduler/reference/watch_progress.md).
+Core hours are shown when there is a `budget`, and for an estimate and a
+smoke test.
 
 ## When the code changes
 
@@ -216,10 +237,25 @@ with the code you have now. Use it for one run, and leave it out after
 that. Otherwise delete the folder of the task in `batches/`, and it runs
 again.
 
+## When a study goes on
+
+Results can also depend on something that the code does not show, such
+as a data file or a program outside R. So before anything new runs, the
+last saved dataset that did not fail runs again, for each task that
+still has something to run. A message says that the results are the
+same, or a warning says which task and dataset are not. The run goes on
+in both cases: a difference can be meant, and another kind of processor
+can give small ones.
+
+Only `measured` decides: what is in `other`, such as a time, may change.
+It costs one dataset per task, on the workers, and that is not in the
+core hours. `check_saved = FALSE` turns it off.
+
 ## See also
 
 Other running:
 [`create_design()`](https://dm-k1.github.io/SimScheduler/reference/create_design.md),
+[`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md),
 [`example_study()`](https://dm-k1.github.io/SimScheduler/reference/example_study.md),
 [`mcse_of_means()`](https://dm-k1.github.io/SimScheduler/reference/mcse_of_means.md),
 [`mcse_proportion()`](https://dm-k1.github.io/SimScheduler/reference/mcse_proportion.md),
@@ -233,29 +269,29 @@ Other running:
 
 ``` r
 study <- example_study()
-progress <- run_simulations(study, workers = 0, budget = 1)
-#> 13:35:32 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+progress <- run_simulations(study, workers = 0)
+#> 15:34:09 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
 #> datasets
-#> 13:35:32 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> 15:34:09 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
 #> datasets
-#> 13:35:32 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> 15:34:09 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
 #> datasets
-#> 13:35:32 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> 15:34:09 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
 #> datasets
-#> 13:35:33 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
-#> 13:35:33 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> 15:34:09 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 15:34:09 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
 #> datasets
-#> 13:35:33 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
-#> 13:35:33 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> 15:34:10 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 15:34:10 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 13:35:33 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
-#> 13:35:34 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
-#> 13:35:34 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
-#>   Core hours: less than 0.1 spent, nothing more is needed.
+#> 15:34:10 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 15:34:10 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 15:34:10 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
+#>   Nothing more is needed.
 #> t_interval: all results in
-#> /tmp/Rtmp4RJbSV/example-1a443edd1ef7/results/per_dataset/t_interval.csv
+#> /tmp/RtmpDtGgBI/example-1960235225bf/results/per_dataset/t_interval.csv
 #> t_interval: results tables in
-#> /tmp/Rtmp4RJbSV/example-1a443edd1ef7/results/tables/t_interval: table.csv
+#> /tmp/RtmpDtGgBI/example-1960235225bf/results/tables/t_interval: table.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
 #>                   task status asked_for  precision target
 #> 1 sample_of_normal_n10   done       300 0.01486023  0.015
@@ -270,9 +306,9 @@ summarise_results(study)
 #> 4 skewed 50      300 0.9400000 0.01421883
 
 # before a long run: with a stand-in for a slow function, here t.test()
-run_simulations(study, mode = "dry", replace = list(
+run_simulations(study, mode = "dry", workers = 0, replace = list(
   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 ))
 #> t_interval: fine. Its tables, with numbers that mean nothing:
-#>   summarise_results("/tmp/Rtmp4RJbSV/dry-run-1a442f90a870/studies/t_interval.R")
+#>   summarise_results("/tmp/RtmpDtGgBI/dry-run-1960560bebf2/studies/t_interval.R")
 ```

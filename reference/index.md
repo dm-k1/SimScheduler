@@ -4,6 +4,9 @@
 
 - [`create_design()`](https://dm-k1.github.io/SimScheduler/reference/create_design.md)
   : What a study varies
+- [`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md)
+  [`write_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md)
+  : A plan: what runs, and until when
 - [`example_study()`](https://dm-k1.github.io/SimScheduler/reference/example_study.md)
   : A small example study
 - [`mcse_of_means()`](https://dm-k1.github.io/SimScheduler/reference/mcse_of_means.md)

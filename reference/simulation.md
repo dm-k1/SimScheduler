@@ -22,7 +22,9 @@ simulation(
   datasets_needed = needed_for_mcse,
   summarise = NULL,
   methods = NULL,
-  small = NULL
+  smoke = list(),
+  drop_failed = FALSE,
+  plan = NULL
 )
 ```
 
@@ -32,6 +34,7 @@ simulation(
 
   What you vary: a data frame, see
   [`create_design()`](https://dm-k1.github.io/SimScheduler/reference/create_design.md).
+  Give this and the numbers below, or a `plan`.
 
 - generate, analyse:
 
@@ -75,13 +78,39 @@ simulation(
   See
   [studies](https://dm-k1.github.io/SimScheduler/reference/studies.md).
 
-- small:
+- smoke:
 
-  A small design for `mode = "smoke"` and `"dry"`. Without it they try
-  every row of `design`.
+  What `mode = "smoke"` and `"dry"` try, when that is not everything: a
+  list with one or more of these. The rest stays as it is.
+
+  - `rows`: which rows of the design, as a list of columns with the
+    values to try, such as `list(n = 50)`. With several columns a row
+    must match all.
+
+  - `methods`: the names of the methods.
+
+  - `batches`: how many datasets each batch has, `c(2, 1)` by default:
+    for every task a batch of two and a batch of one. A spread can need
+    a few more datasets than a mean.
+
+- drop_failed:
+
+  Leave the datasets that failed out of what `summarise` gets? They are
+  always in the saved results. See
+  [studies](https://dm-k1.github.io/SimScheduler/reference/studies.md).
 
   `target`, `first_datasets`, `batch` and a fixed number are one number
   for all rows of the design, or one per row.
+
+- plan:
+
+  The design, all these numbers, `smoke` and `drop_failed` in one table,
+  instead of the arguments with those names. Leave out both `plan` and
+  `design` for the CSV file `plan/<study>.csv` in the project folder. Or
+  give the path of another CSV file, seen from the working folder, or
+  what
+  [`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md)
+  gives.
 
 ## Value
 
@@ -91,6 +120,7 @@ A list that describes the study.
 
 Other running:
 [`create_design()`](https://dm-k1.github.io/SimScheduler/reference/create_design.md),
+[`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md),
 [`example_study()`](https://dm-k1.github.io/SimScheduler/reference/example_study.md),
 [`mcse_of_means()`](https://dm-k1.github.io/SimScheduler/reference/mcse_of_means.md),
 [`mcse_proportion()`](https://dm-k1.github.io/SimScheduler/reference/mcse_proportion.md),

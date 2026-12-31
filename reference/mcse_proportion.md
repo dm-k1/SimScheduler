@@ -42,6 +42,7 @@ Statistician, 52*(2), 119-126.
 
 Other running:
 [`create_design()`](https://dm-k1.github.io/SimScheduler/reference/create_design.md),
+[`create_plan()`](https://dm-k1.github.io/SimScheduler/reference/create_plan.md),
 [`example_study()`](https://dm-k1.github.io/SimScheduler/reference/example_study.md),
 [`mcse_of_means()`](https://dm-k1.github.io/SimScheduler/reference/mcse_of_means.md),
 [`needed_for_mcse()`](https://dm-k1.github.io/SimScheduler/reference/needed_for_mcse.md),

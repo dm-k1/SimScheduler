@@ -15,7 +15,7 @@ datasets or has a dataset that failed."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">SimScheduler</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,7 +52,12 @@ datasets or has a dataset that failed.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">watch_progress</span><span class="op">(</span>folder <span class="op">=</span> <span class="cn">NULL</span>, seconds <span class="op">=</span> <span class="fl">2</span>, once <span class="op">=</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/showConnections.html" class="external-link">isatty</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/showConnections.html" class="external-link">stdout</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">watch_progress</span><span class="op">(</span></span>
+<span>  folder <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  seconds <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  core_hours <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  once <span class="op">=</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/showConnections.html" class="external-link">isatty</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/showConnections.html" class="external-link">stdout</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -68,6 +73,11 @@ folder, or one in it. When there are more, the run that wrote last.</p></dd>
 <dd><p>How often it looks for something new.</p></dd>
 
 
+<dt id="arg-core-hours">core_hours<a class="anchor" aria-label="anchor" href="#arg-core-hours"></a></dt>
+<dd><p>Show the core hours too? They are always there when the run
+has a <code>budget</code>, and for an estimate and a smoke test.</p></dd>
+
+
 <dt id="arg-once">once<a class="anchor" aria-label="anchor" href="#arg-once"></a></dt>
 <dd><p>Show it once, and do not wait for the end?</p></dd>
 
@@ -78,7 +88,9 @@ folder, or one in it. When there are more, the run that wrote last.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Start it in a second terminal, in the folder where the run was started:</p>
+    <p>A run in a terminal shows this by itself; see <code>show</code> in <code><a href="run_simulations.html">run_simulations()</a></code>.
+For any other run, start it in a second terminal, in the folder where the run
+was started:</p>
 <p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>Rscript <span class="sc">-</span>e <span class="st">'SimScheduler::watch_progress()'</span></span></code></pre><p></p></div>
 <p>It only reads the small files that the run writes in <code>progress/</code>, every few
 seconds. So you can start it and stop it (Ctrl+C) at any time, and more than
@@ -91,6 +103,8 @@ batch first, and those that wait for their turn. A name that is too long for
 the window loses the parts that all tasks like it have, and then its middle.</p>
 <p>When there is no terminal, as in a log file or the console of RStudio, it
 shows once how far the run is.</p>
+<p>It has a screen of its own. When it stops you get back what was there, with
+the first lines of the dashboard below it.</p>
     </div>
     <div class="section level2">
     <h2 id="on-another-computer">On another computer<a class="anchor" aria-label="anchor" href="#on-another-computer"></a></h2>
@@ -98,12 +112,14 @@ shows once how far the run is.</p>
 
 <p>For a run on a server or a cluster, start it there, for instance with
 <code>ssh -t &lt;server&gt;</code>. It also works on a copy of the folder <code>progress/</code>, if you
-keep that up to date.</p>
+keep that up to date. Copy a file also when only its time changed and not its
+size: with <code>aws s3 sync</code> that is <code>--exact-timestamps</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other running:
 <code><a href="create_design.html">create_design()</a></code>,
+<code><a href="create_plan.html">create_plan()</a></code>,
 <code><a href="example_study.html">example_study()</a></code>,
 <code><a href="mcse_of_means.html">mcse_of_means()</a></code>,
 <code><a href="mcse_proportion.html">mcse_proportion()</a></code>,
@@ -117,45 +133,45 @@ keep that up to date.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu"><a href="example_study.html">example_study</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="run_simulations.html">run_simulations</a></span><span class="op">(</span><span class="va">study</span>, workers <span class="op">=</span> <span class="fl">0</span>, budget <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:37 t_interval/sample_of_normal_n10: not precise enough yet, 200 more</span>
+<span class="r-in"><span><span class="fu"><a href="run_simulations.html">run_simulations</a></span><span class="op">(</span><span class="va">study</span>, workers <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:13 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:37 t_interval/sample_of_normal_n50: not precise enough yet, 100 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:13 t_interval/sample_of_normal_n10: not precise enough yet, 200 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:37 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:13 t_interval/sample_of_normal_n50: not precise enough yet, 100 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:37 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:14 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:37 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:38 t_interval/sample_of_normal_n50: not precise enough yet, 50 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:14 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:38 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:38 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:14 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:14 t_interval/sample_of_normal_n50: not precise enough yet, 50 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:38 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:38 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:38 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   Core hours: less than 0.1 spent, nothing more is needed.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:15 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:15 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:15 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:15 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   Nothing more is needed.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> t_interval: all results in</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/Rtmp4RJbSV/example-1a4426c48c9e/results/per_dataset/t_interval.csv</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/RtmpDtGgBI/example-1960481b7c/results/per_dataset/t_interval.csv</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> t_interval: results tables in</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/Rtmp4RJbSV/example-1a4426c48c9e/results/tables/t_interval</span>: table.csv</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/RtmpDtGgBI/example-1960481b7c/results/tables/t_interval</span>: table.csv</span>
 <span class="r-in"><span><span class="fu">watch_progress</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">dirname</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">dirname</a></span><span class="op">(</span><span class="va">study</span><span class="op">)</span><span class="op">)</span>, once <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Run: finished at 13:35:38, after 0:00:01.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> No failed datasets.     Core hours: 0.0 of 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   t  ██████████  4 of 4 groups done   1,450 of 1,450 datasets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Run: finished at 15:34:15, after 0:00:02.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> No failed datasets.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   t  ██████████  4 of 4 tasks done   1,450 of 1,450 datasets</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> WHAT HAPPENED, newest first</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:35:38  t  sample_of_normal_n50  needs  50 datasets more</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:35:38  t  sample_of_skewed_n10   done 600 datasets</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:35:38  t  sample_of_skewed_n50  needs  50 datasets more</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:35:38  t  sample_of_normal_n50   done 250 datasets</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:35:38  t  sample_of_skewed_n50   done 300 datasets</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:35:37  t  sample_of_normal_n10  needs 200 datasets more</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:35:37  t  sample_of_normal_n50  needs 100 datasets more</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:35:37  t  sample_of_skewed_n10  needs 500 datasets more</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:35:37  t  sample_of_skewed_n50  needs 150 datasets more</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:35:37  t  sample_of_normal_n10   done 300 datasets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15:34:15  t  sample_of_skewed_n10   done 600 datasets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15:34:15  t  sample_of_skewed_n50   done 300 datasets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15:34:15  t  sample_of_normal_n50   done 250 datasets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15:34:14  t  sample_of_skewed_n10  needs 500 datasets more</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15:34:14  t  sample_of_skewed_n50  needs  50 datasets more</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15:34:14  t  sample_of_normal_n10   done 300 datasets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15:34:14  t  sample_of_normal_n50  needs  50 datasets more</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15:34:13  t  sample_of_skewed_n50  needs 150 datasets more</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15:34:13  t  sample_of_normal_n10  needs 200 datasets more</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15:34:13  t  sample_of_normal_n50  needs 100 datasets more</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -10,7 +10,7 @@ to the study's own function `summarise`, which makes the results tables.
 ## Usage
 
 ``` r
-read_results(study)
+read_results(study, drop_failed = FALSE)
 
 save_results(study)
 
@@ -23,6 +23,11 @@ summarise_results(study, ...)
 
   The study's name, when the working folder is its project or the folder
   around it, or else its file.
+
+- drop_failed:
+
+  Leave out the datasets that failed, and the column `error`? One that
+  failed with one method is left out for all.
 
 - ...:
 
@@ -46,6 +51,11 @@ is compared is in the help of
 [`run_simulations()`](https://dm-k1.github.io/SimScheduler/reference/run_simulations.md),
 without its `extra`. The files in `results/` cannot warn you: they are
 of the last time that the study was done.
+
+A dataset that failed is a row without results, and the column `error`
+says why. With `methods`, the other methods have their results of it.
+Datasets that ran early and were not needed are not there. See
+[studies](https://dm-k1.github.io/SimScheduler/reference/studies.md).
 
 A dataset for which `measured` has no rows is not in the results. A
 warning says how many there are.
@@ -85,37 +95,37 @@ Other results:
 
 ``` r
 study <- example_study()
-run_simulations(study, workers = 0, budget = 1)
-#> 13:35:30 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+run_simulations(study, workers = 0)
+#> 15:34:06 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
 #> datasets
-#> 13:35:30 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> 15:34:06 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
 #> datasets
-#> 13:35:30 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> 15:34:06 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
 #> datasets
-#> 13:35:30 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> 15:34:06 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
 #> datasets
-#> 13:35:30 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
-#> 13:35:30 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> 15:34:06 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 15:34:06 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
 #> datasets
-#> 13:35:31 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
-#> 13:35:31 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> 15:34:07 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 15:34:07 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 13:35:31 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
-#> 13:35:31 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
-#> 13:35:31 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
-#>   Core hours: less than 0.1 spent, nothing more is needed.
+#> 15:34:07 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 15:34:07 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 15:34:07 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
+#>   Nothing more is needed.
 #> t_interval: all results in
-#> /tmp/Rtmp4RJbSV/example-1a443156aeba/results/per_dataset/t_interval.csv
+#> /tmp/RtmpDtGgBI/example-196023cc28d9/results/per_dataset/t_interval.csv
 #> t_interval: results tables in
-#> /tmp/Rtmp4RJbSV/example-1a443156aeba/results/tables/t_interval: table.csv
+#> /tmp/RtmpDtGgBI/example-196023cc28d9/results/tables/t_interval: table.csv
 head(read_results(study))
-#>   covered       lower    upper dataset  shape  n                 task
-#> 1    TRUE  0.98124063 1.953736       1 normal 10 sample_of_normal_n10
-#> 2    TRUE  0.45874743 2.431608       2 normal 10 sample_of_normal_n10
-#> 3    TRUE -0.03437365 1.862345       3 normal 10 sample_of_normal_n10
-#> 4    TRUE -0.03426657 1.741888       4 normal 10 sample_of_normal_n10
-#> 5    TRUE  0.26540837 1.796964       5 normal 10 sample_of_normal_n10
-#> 6    TRUE  0.21899964 1.427025       6 normal 10 sample_of_normal_n10
+#>   covered       lower    upper dataset  shape  n                 task error
+#> 1    TRUE  0.98124063 1.953736       1 normal 10 sample_of_normal_n10  <NA>
+#> 2    TRUE  0.45874743 2.431608       2 normal 10 sample_of_normal_n10  <NA>
+#> 3    TRUE -0.03437365 1.862345       3 normal 10 sample_of_normal_n10  <NA>
+#> 4    TRUE -0.03426657 1.741888       4 normal 10 sample_of_normal_n10  <NA>
+#> 5    TRUE  0.26540837 1.796964       5 normal 10 sample_of_normal_n10  <NA>
+#> 6    TRUE  0.21899964 1.427025       6 normal 10 sample_of_normal_n10  <NA>
 summarise_results(study)
 #>    shape  n datasets  coverage       mcse
 #> 1 normal 10      300 0.9333333 0.01486023

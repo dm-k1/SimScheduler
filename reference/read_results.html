@@ -15,7 +15,7 @@ the study's own function summarise, which makes the results tables."></head><bod
 
     <a class="navbar-brand me-2" href="../index.html">SimScheduler</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,7 +52,7 @@ the study's own function <code>summarise</code>, which makes the results tables.
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">read_results</span><span class="op">(</span><span class="va">study</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">read_results</span><span class="op">(</span><span class="va">study</span>, drop_failed <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">save_results</span><span class="op">(</span><span class="va">study</span><span class="op">)</span></span>
 <span></span>
@@ -66,6 +66,11 @@ the study's own function <code>summarise</code>, which makes the results tables.
 <dl><dt id="arg-study">study<a class="anchor" aria-label="anchor" href="#arg-study"></a></dt>
 <dd><p>The study's name, when the working folder is its project or the
 folder around it, or else its file.</p></dd>
+
+
+<dt id="arg-drop-failed">drop_failed<a class="anchor" aria-label="anchor" href="#arg-drop-failed"></a></dt>
+<dd><p>Leave out the datasets that failed, and the column
+<code>error</code>? One that failed with one method is left out for all.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -88,6 +93,9 @@ were saved, because the results are those of the old code. What is compared
 is in the help of <code><a href="run_simulations.html">run_simulations()</a></code>, without its <code>extra</code>. The files in
 <code>results/</code> cannot warn you: they are of the last time that the study was
 done.</p>
+<p>A dataset that failed is a row without results, and the column <code>error</code> says
+why. With <code>methods</code>, the other methods have their results of it. Datasets
+that ran early and were not needed are not there. See <a href="studies.html">studies</a>.</p>
 <p>A dataset for which <code>measured</code> has no rows is not in the results. A warning
 says how many there are.</p>
 <p>The file has a row per row that the analysis gave, with the master seed,
@@ -116,37 +124,37 @@ itself, with <code><a href="https://rdrr.io/r/base/library.html" class="external
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu"><a href="example_study.html">example_study</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="run_simulations.html">run_simulations</a></span><span class="op">(</span><span class="va">study</span>, workers <span class="op">=</span> <span class="fl">0</span>, budget <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:30 t_interval/sample_of_normal_n10: not precise enough yet, 200 more</span>
+<span class="r-in"><span><span class="fu"><a href="run_simulations.html">run_simulations</a></span><span class="op">(</span><span class="va">study</span>, workers <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:06 t_interval/sample_of_normal_n10: not precise enough yet, 200 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:30 t_interval/sample_of_normal_n50: not precise enough yet, 100 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:06 t_interval/sample_of_normal_n50: not precise enough yet, 100 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:30 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:06 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:30 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:06 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:30 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:30 t_interval/sample_of_normal_n50: not precise enough yet, 50 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:06 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:06 t_interval/sample_of_normal_n50: not precise enough yet, 50 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:31 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:31 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:07 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:07 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:31 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:31 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:31 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   Core hours: less than 0.1 spent, nothing more is needed.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:07 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:07 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 15:34:07 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   Nothing more is needed.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> t_interval: all results in</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/Rtmp4RJbSV/example-1a443156aeba/results/per_dataset/t_interval.csv</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/RtmpDtGgBI/example-196023cc28d9/results/per_dataset/t_interval.csv</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> t_interval: results tables in</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/Rtmp4RJbSV/example-1a443156aeba/results/tables/t_interval</span>: table.csv</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/RtmpDtGgBI/example-196023cc28d9/results/tables/t_interval</span>: table.csv</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">read_results</span><span class="op">(</span><span class="va">study</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   covered       lower    upper dataset  shape  n                 task</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    TRUE  0.98124063 1.953736       1 normal 10 sample_of_normal_n10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    TRUE  0.45874743 2.431608       2 normal 10 sample_of_normal_n10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    TRUE -0.03437365 1.862345       3 normal 10 sample_of_normal_n10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    TRUE -0.03426657 1.741888       4 normal 10 sample_of_normal_n10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    TRUE  0.26540837 1.796964       5 normal 10 sample_of_normal_n10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    TRUE  0.21899964 1.427025       6 normal 10 sample_of_normal_n10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   covered       lower    upper dataset  shape  n                 task error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    TRUE  0.98124063 1.953736       1 normal 10 sample_of_normal_n10  &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    TRUE  0.45874743 2.431608       2 normal 10 sample_of_normal_n10  &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    TRUE -0.03437365 1.862345       3 normal 10 sample_of_normal_n10  &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    TRUE -0.03426657 1.741888       4 normal 10 sample_of_normal_n10  &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    TRUE  0.26540837 1.796964       5 normal 10 sample_of_normal_n10  &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    TRUE  0.21899964 1.427025       6 normal 10 sample_of_normal_n10  &lt;NA&gt;</span>
 <span class="r-in"><span><span class="fu">summarise_results</span><span class="op">(</span><span class="va">study</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    shape  n datasets  coverage       mcse</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 normal 10      300 0.9333333 0.01486023</span>

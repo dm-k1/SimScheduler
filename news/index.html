@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">SimScheduler</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,8 +34,27 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="simscheduler-development-version">SimScheduler (development version)<a class="anchor" aria-label="anchor" href="#simscheduler-development-version"></a></h2>
-<ul><li>The help pages and the README are checked as British English.</li>
+<h2 class="pkg-version" data-toc-text="0.4.0" id="simscheduler-040">SimScheduler 0.4.0<a class="anchor" aria-label="anchor" href="#simscheduler-040"></a></h2>
+<ul><li>What runs, and until when, can be apart from the study’s functions again. <code><a href="../reference/create_plan.html">create_plan()</a></code> puts the design and all settings, also <code>smoke</code> and <code>drop_failed</code>, in one table, <code><a href="../reference/create_plan.html">write_plan()</a></code> saves it as a CSV file. A study without a <code>design</code> uses <code>plan/&lt;study&gt;.csv</code>; <code>simulation(plan = )</code> takes another file, or the table. A new target then leaves the study’s file as it was. A study with everything inside <code><a href="../reference/simulation.html">simulation()</a></code> works as before, and saved batches stay usable.</li>
+<li>Breaking change: <code>small</code> in <code><a href="../reference/simulation.html">simulation()</a></code> is gone; use <code>smoke</code>. <code>mode = "smoke"</code> and <code>"dry"</code> try rows of the study itself, and <code>smoke</code>, there or in <code><a href="../reference/create_plan.html">create_plan()</a></code>, is a list that says which <code>rows</code> and <code>methods</code>, and how many datasets in which <code>batches</code>. Without it they try everything.</li>
+<li>Breaking change: <code>datasets</code> in <code><a href="../reference/run_simulations.html">run_simulations()</a></code> is gone; use <code>batches</code> in <code>smoke</code>. There are three datasets per task instead of four, in a batch of two and a batch of one.</li>
+<li>A task is a row of the design in every message and on the dashboard, also with <code>methods</code>. Those rows were called groups there, and some messages counted every method as a task.</li>
+<li>
+<code>run_simulations(study)</code> is enough to start: <code>workers</code> is 1 and <code>budget</code> is no limit when you leave them out. That was an error. <code>mode = "dry"</code> and <code>"smoke"</code> now also use 1 worker, and not the session itself; <code>workers = 0</code> still does that.</li>
+<li>A run in a terminal shows the dashboard of <code><a href="../reference/watch_progress.html">watch_progress()</a></code> by itself, and the console of RStudio one line with the time that is left. Scripts and log files keep the messages. The new argument <code>show</code> in <code><a href="../reference/run_simulations.html">run_simulations()</a></code> chooses.</li>
+<li>The dashboard has a screen of its own. When it stops you get back what was there, with a short summary.</li>
+<li>Core hours are only shown with a <code>budget</code>, and for an estimate and a smoke test, after the time on the clock. <code>watch_progress(core_hours = TRUE)</code> always shows them.</li>
+<li>The plan that the results were made with is saved in <code>results/versions/&lt;study&gt;_plan.csv</code>.</li>
+<li>The help pages and the README are checked as British English.</li>
+<li>Datasets that failed stay in the results, as a row without numbers and with the reason in a new column <code>error</code>. They still do not count for the stopping rule. A run says how many there are.</li>
+<li>Breaking change: the tables of a study with failures change. <code>summarise</code> gets these rows too, so a mean becomes <code>NA</code> and you notice. <code>drop_failed = TRUE</code> in the plan or <code><a href="../reference/simulation.html">simulation()</a></code> gives the tables as they were. <code><a href="../reference/read_results.html">read_results()</a></code> has <code>drop_failed</code> too.</li>
+<li>Every method now also runs the datasets where another method failed, so you see what it gave there. A finished study with methods and failures runs these few when you run it again. Until then, reading it warns that some are missing.</li>
+<li>Breaking change: <code>error</code> is now a name of SimScheduler: a column of the design, <code>measured</code> or <code>other</code> cannot be called that.</li>
+<li>
+<code>max_failed</code> no longer depends on which batch is back first. Datasets that ran early and were not needed counted too, so the same study could be set aside in one run and finish in another.</li>
+<li>Ctrl+C stops a run with workers at once. It could get lost before, and the run went on.</li>
+<li>Breaking change: a number in the design that is almost whole, such as <code>0.29 * 100</code>, is an error: <code><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm()</a></code> would make 28 numbers of it. Use <code><a href="https://rdrr.io/r/base/Round.html" class="external-link">round()</a></code>.</li>
+<li>Before a study goes on, the last saved dataset of each task runs again. A message says that the results are the same, or a warning says which are not, such as after a change in a data file, which the code does not show. <code>check_saved = FALSE</code> in <code><a href="../reference/run_simulations.html">run_simulations()</a></code> turns it off.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="simscheduler-030">SimScheduler 0.3.0<a class="anchor" aria-label="anchor" href="#simscheduler-030"></a></h2>
@@ -60,7 +79,7 @@
 <h2 class="pkg-version" data-toc-text="0.2.0" id="simscheduler-020">SimScheduler 0.2.0<a class="anchor" aria-label="anchor" href="#simscheduler-020"></a></h2>
 <div class="section level3">
 <h3 id="a-study-is-one-file-0-2-0">A study is one file<a class="anchor" aria-label="anchor" href="#a-study-is-one-file-0-2-0"></a></h3>
-<ul><li>Breaking change: a study is now one R file that ends with <code><a href="../reference/simulation.html">simulation()</a></code>: the design, the functions, and when to stop. There is no plan any more: <code>create_plan()</code>, <code>write_plan()</code> and the folder <code>plan/</code> are gone. A wrong name or an argument that no function has is an error as soon as the file is read.</li>
+<ul><li>Breaking change: a study is now one R file that ends with <code><a href="../reference/simulation.html">simulation()</a></code>: the design, the functions, and when to stop. There is no plan any more: <code><a href="../reference/create_plan.html">create_plan()</a></code>, <code><a href="../reference/create_plan.html">write_plan()</a></code> and the folder <code>plan/</code> are gone. A wrong name or an argument that no function has is an error as soon as the file is read.</li>
 <li>To change a study of version 0.1.0:
 <ul><li>the columns <code>arg_...</code> become <code><a href="../reference/create_design.html">create_design()</a></code>, without <code>arg_</code>, and the columns <code>label_...</code> stay as they are;</li>
 <li>

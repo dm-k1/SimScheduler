@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Run Simulation Studies Until They Are Precise Enough">
-<meta name="description" content="Runs simulation studies that you describe in one R file: what to vary, how to make and analyse one dataset, and how precise is enough. Each task gets more datasets until its measured precision, such as a Monte Carlo standard error, reaches its own target. Batches run on parallel workers and are saved, so a run can be interrupted and goes on where it was. A run stops when the code has changed since the saved results were made, and any single dataset can be made again.">
-<meta property="og:description" content="Runs simulation studies that you describe in one R file: what to vary, how to make and analyse one dataset, and how precise is enough. Each task gets more datasets until its measured precision, such as a Monte Carlo standard error, reaches its own target. Batches run on parallel workers and are saved, so a run can be interrupted and goes on where it was. A run stops when the code has changed since the saved results were made, and any single dataset can be made again.">
+<meta name="description" content="Runs simulation studies that you describe in R: what to vary, how to make and analyse one dataset, and how precise is enough. Each task gets more datasets until its measured precision, such as a Monte Carlo standard error, reaches its own target. Batches run on parallel workers and are saved, so a run can be interrupted and goes on where it was. A run stops when the code has changed since the saved results were made, and any single dataset can be made again.">
+<meta property="og:description" content="Runs simulation studies that you describe in R: what to vary, how to make and analyse one dataset, and how precise is enough. Each task gets more datasets until its measured precision, such as a Monte Carlo standard error, reaches its own target. Batches run on parallel workers and are saved, so a run can be interrupted and goes on where it was. A run stops when the code has changed since the saved results were made, and any single dataset can be made again.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">SimScheduler</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,7 +52,7 @@
 <!-- badges: start -->
 
 <p><strong>Keeps all your cores busy until every result is precise enough.</strong></p>
-<p>SimScheduler runs simulation studies until each part is precise enough. You write one R file: what to vary, a function that makes a dataset, a function that analyses it, and how precise you want it. SimScheduler does the rest: the workers, the seeds, saving, and working out how many datasets it takes.</p>
+<p>SimScheduler runs simulation studies until each part is precise enough. You write what to vary, a function that makes a dataset, a function that analyses it, and how precise you want it. SimScheduler does the rest: the workers, the seeds, saving, and working out how many datasets it takes.</p>
 <p>It is made for studies where one dataset takes seconds or minutes, such as Bayesian models fitted with Stan and other computational methods. Running more datasets than you need is then expensive, and so is losing them.</p>
 <ul>
 <li>
@@ -88,74 +88,89 @@
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/dm-k1/SimScheduler" class="external-link">SimScheduler</a></span><span class="op">)</span></span>
 <span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/example_study.html">example_study</a></span><span class="op">(</span><span class="st">"t_interval_example"</span><span class="op">)</span></span></code></pre></div>
-<p>A study is one file, here <code>studies/t_interval.R</code>. It has your functions, and ends with <code><a href="reference/simulation.html">simulation()</a></code>: what to vary, which functions to use, and when to stop. Of what the analysis returns, <code>measured</code> must become precise enough, and <code>other</code> is only saved:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="do">## How often does the 95% t interval of a mean contain the true mean?</span></span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a></span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">library</span>(SimScheduler)</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a></span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="do">## One dataset. Both shapes have mean 1</span></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>sample_of <span class="ot">&lt;-</span> <span class="cf">function</span>(shape, n) {</span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="cf">switch</span>(shape, <span class="at">normal =</span> <span class="fu">rnorm</span>(n, <span class="at">mean =</span> <span class="dv">1</span>), <span class="at">skewed =</span> <span class="fu">rexp</span>(n))</span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>}</span>
-<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a></span>
-<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="do">## Its analysis</span></span>
-<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>t_interval <span class="ot">&lt;-</span> <span class="cf">function</span>(data) {</span>
-<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>  interval <span class="ot">&lt;-</span> <span class="fu">t.test</span>(data)<span class="sc">$</span>conf.int</span>
-<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>  <span class="fu">list</span>(</span>
-<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>    <span class="at">measured =</span> <span class="fu">data.frame</span>(<span class="at">covered =</span> interval[<span class="dv">1</span>] <span class="sc">&lt;=</span> <span class="dv">1</span> <span class="sc">&amp;&amp;</span> <span class="dv">1</span> <span class="sc">&lt;=</span> interval[<span class="dv">2</span>]),</span>
-<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>    <span class="at">other =</span> <span class="fu">data.frame</span>(<span class="at">lower =</span> interval[<span class="dv">1</span>], <span class="at">upper =</span> interval[<span class="dv">2</span>])</span>
-<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a>  )</span>
-<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a>}</span>
-<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a></span>
-<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a><span class="do">## The results table</span></span>
-<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a>coverage_table <span class="ot">&lt;-</span> <span class="cf">function</span>(results) {</span>
-<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a>  tasks <span class="ot">&lt;-</span> <span class="fu">unname</span>(<span class="fu">split</span>(results, results<span class="sc">$</span>task))</span>
-<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a>  <span class="fu">do.call</span>(</span>
-<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a>    rbind,</span>
-<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a>    <span class="fu">lapply</span>(tasks, <span class="cf">function</span>(one) {</span>
-<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a>      <span class="fu">data.frame</span>(</span>
-<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a>        <span class="at">shape =</span> one<span class="sc">$</span>shape[<span class="dv">1</span>],</span>
-<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a>        <span class="at">n =</span> one<span class="sc">$</span>n[<span class="dv">1</span>],</span>
-<span id="cb4-28"><a href="#cb4-28" tabindex="-1"></a>        <span class="at">datasets =</span> <span class="fu">nrow</span>(one),</span>
-<span id="cb4-29"><a href="#cb4-29" tabindex="-1"></a>        <span class="at">coverage =</span> <span class="fu">mean</span>(one<span class="sc">$</span>covered),</span>
-<span id="cb4-30"><a href="#cb4-30" tabindex="-1"></a>        <span class="at">mcse =</span> <span class="fu">mcse_proportion</span>(one<span class="sc">$</span>covered)</span>
-<span id="cb4-31"><a href="#cb4-31" tabindex="-1"></a>      )</span>
-<span id="cb4-32"><a href="#cb4-32" tabindex="-1"></a>    })</span>
-<span id="cb4-33"><a href="#cb4-33" tabindex="-1"></a>  )</span>
-<span id="cb4-34"><a href="#cb4-34" tabindex="-1"></a>}</span>
-<span id="cb4-35"><a href="#cb4-35" tabindex="-1"></a></span>
-<span id="cb4-36"><a href="#cb4-36" tabindex="-1"></a><span class="fu">simulation</span>(</span>
-<span id="cb4-37"><a href="#cb4-37" tabindex="-1"></a>  <span class="at">design =</span> <span class="fu">create_design</span>(<span class="at">shape =</span> <span class="fu">c</span>(<span class="st">"normal"</span>, <span class="st">"skewed"</span>), <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">50</span>)),</span>
-<span id="cb4-38"><a href="#cb4-38" tabindex="-1"></a>  <span class="at">generate =</span> sample_of,</span>
-<span id="cb4-39"><a href="#cb4-39" tabindex="-1"></a>  <span class="at">analyse =</span> t_interval,</span>
-<span id="cb4-40"><a href="#cb4-40" tabindex="-1"></a>  <span class="at">stop_rule =</span> mcse_of_means,</span>
-<span id="cb4-41"><a href="#cb4-41" tabindex="-1"></a>  <span class="at">target =</span> <span class="fl">0.015</span>,</span>
-<span id="cb4-42"><a href="#cb4-42" tabindex="-1"></a>  <span class="at">first_datasets =</span> <span class="dv">100</span>,</span>
-<span id="cb4-43"><a href="#cb4-43" tabindex="-1"></a>  <span class="at">batch =</span> <span class="dv">50</span>,</span>
-<span id="cb4-44"><a href="#cb4-44" tabindex="-1"></a>  <span class="at">summarise =</span> coverage_table</span>
-<span id="cb4-45"><a href="#cb4-45" tabindex="-1"></a>)</span></code></pre></div>
-<p>For a fixed number of datasets, give <code>datasets_needed = 500</code> and no <code>stop_rule</code>.</p>
+<p>The plan says what runs, and until when. This is <code>plan/t_interval.R</code>:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="do">## What the study t_interval runs, and until when. Run this file again after a</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="do">## change in it, from the folder of the project: only the CSV counts</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="fu">library</span>(SimScheduler)</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>plan <span class="ot">&lt;-</span> <span class="fu">create_plan</span>(</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="fu">create_design</span>(<span class="at">shape =</span> <span class="fu">c</span>(<span class="st">"normal"</span>, <span class="st">"skewed"</span>), <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">50</span>)),</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>  <span class="at">target =</span> <span class="fl">0.015</span>,</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>  <span class="at">first_datasets =</span> <span class="dv">100</span>,</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>  <span class="at">batch =</span> <span class="dv">50</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>)</span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="fu">write_plan</span>(plan, <span class="st">"plan/t_interval.csv"</span>)</span></code></pre></div>
+<p>It makes <code>plan/t_interval.csv</code>, with a row per task:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>shape,n,target,first_datasets,batch</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>normal,<span class="dv">10</span>,<span class="fl">0.015</span>,<span class="dv">100</span>,<span class="dv">50</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>normal,<span class="dv">50</span>,<span class="fl">0.015</span>,<span class="dv">100</span>,<span class="dv">50</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>skewed,<span class="dv">10</span>,<span class="fl">0.015</span>,<span class="dv">100</span>,<span class="dv">50</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>skewed,<span class="dv">50</span>,<span class="fl">0.015</span>,<span class="dv">100</span>,<span class="dv">50</span></span></code></pre></div>
+<p>The study, <code>studies/t_interval.R</code>, has your functions, and ends with <code><a href="reference/simulation.html">simulation()</a></code>: which functions to use. It finds the plan by its name. Of what the analysis returns, <code>measured</code> must become precise enough, and <code>other</code> is only saved:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="do">## How often does the 95% t interval of a mean contain the true mean?</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="fu">library</span>(SimScheduler)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="do">## One dataset. Both shapes have mean 1</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>sample_of <span class="ot">&lt;-</span> <span class="cf">function</span>(shape, n) {</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  <span class="cf">switch</span>(shape, <span class="at">normal =</span> <span class="fu">rnorm</span>(n, <span class="at">mean =</span> <span class="dv">1</span>), <span class="at">skewed =</span> <span class="fu">rexp</span>(n))</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>}</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="do">## Its analysis</span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>t_interval <span class="ot">&lt;-</span> <span class="cf">function</span>(data) {</span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>  interval <span class="ot">&lt;-</span> <span class="fu">t.test</span>(data)<span class="sc">$</span>conf.int</span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>  <span class="fu">list</span>(</span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>    <span class="at">measured =</span> <span class="fu">data.frame</span>(<span class="at">covered =</span> interval[<span class="dv">1</span>] <span class="sc">&lt;=</span> <span class="dv">1</span> <span class="sc">&amp;&amp;</span> <span class="dv">1</span> <span class="sc">&lt;=</span> interval[<span class="dv">2</span>]),</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>    <span class="at">other =</span> <span class="fu">data.frame</span>(<span class="at">lower =</span> interval[<span class="dv">1</span>], <span class="at">upper =</span> interval[<span class="dv">2</span>])</span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>  )</span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>}</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a></span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a><span class="do">## The results table</span></span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a>coverage_table <span class="ot">&lt;-</span> <span class="cf">function</span>(results) {</span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a>  tasks <span class="ot">&lt;-</span> <span class="fu">unname</span>(<span class="fu">split</span>(results, results<span class="sc">$</span>task))</span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a>  <span class="fu">do.call</span>(</span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a>    rbind,</span>
+<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a>    <span class="fu">lapply</span>(tasks, <span class="cf">function</span>(one) {</span>
+<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a>      <span class="fu">data.frame</span>(</span>
+<span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a>        <span class="at">shape =</span> one<span class="sc">$</span>shape[<span class="dv">1</span>],</span>
+<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a>        <span class="at">n =</span> one<span class="sc">$</span>n[<span class="dv">1</span>],</span>
+<span id="cb6-28"><a href="#cb6-28" tabindex="-1"></a>        <span class="at">datasets =</span> <span class="fu">nrow</span>(one),</span>
+<span id="cb6-29"><a href="#cb6-29" tabindex="-1"></a>        <span class="at">coverage =</span> <span class="fu">mean</span>(one<span class="sc">$</span>covered),</span>
+<span id="cb6-30"><a href="#cb6-30" tabindex="-1"></a>        <span class="at">mcse =</span> <span class="fu">mcse_proportion</span>(one<span class="sc">$</span>covered)</span>
+<span id="cb6-31"><a href="#cb6-31" tabindex="-1"></a>      )</span>
+<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a>    })</span>
+<span id="cb6-33"><a href="#cb6-33" tabindex="-1"></a>  )</span>
+<span id="cb6-34"><a href="#cb6-34" tabindex="-1"></a>}</span>
+<span id="cb6-35"><a href="#cb6-35" tabindex="-1"></a></span>
+<span id="cb6-36"><a href="#cb6-36" tabindex="-1"></a><span class="fu">simulation</span>(</span>
+<span id="cb6-37"><a href="#cb6-37" tabindex="-1"></a>  <span class="at">generate =</span> sample_of,</span>
+<span id="cb6-38"><a href="#cb6-38" tabindex="-1"></a>  <span class="at">analyse =</span> t_interval,</span>
+<span id="cb6-39"><a href="#cb6-39" tabindex="-1"></a>  <span class="at">stop_rule =</span> mcse_of_means,</span>
+<span id="cb6-40"><a href="#cb6-40" tabindex="-1"></a>  <span class="at">summarise =</span> coverage_table</span>
+<span id="cb6-41"><a href="#cb6-41" tabindex="-1"></a>)</span></code></pre></div>
+<p>So a new target changes the plan, and not the study. For a small study you can leave out the plan, and give <code>design</code>, <code>target</code> and the others to <code><a href="reference/simulation.html">simulation()</a></code> itself. For a fixed number of datasets, give <code>datasets_needed = 500</code> and no <code>stop_rule</code>.</p>
 <p>Run it, and look at how many datasets each task needed:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">progress</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/run_simulations.html">run_simulations</a></span><span class="op">(</span><span class="va">study</span>, workers <span class="op">=</span> <span class="fl">2</span>, budget <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_normal_n10: not precise enough yet, 200 more</span></span>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">progress</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/run_simulations.html">run_simulations</a></span><span class="op">(</span><span class="va">study</span>, workers <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt; 16:21:50 t_interval/sample_of_normal_n10: not precise enough yet, 200 more</span></span>
 <span><span class="co">#&gt; datasets</span></span>
-<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_normal_n50: not precise enough yet, 100 more</span></span>
+<span><span class="co">#&gt; 16:21:50 t_interval/sample_of_normal_n50: not precise enough yet, 100 more</span></span>
 <span><span class="co">#&gt; datasets</span></span>
-<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more</span></span>
+<span><span class="co">#&gt; 16:21:50 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more</span></span>
 <span><span class="co">#&gt; datasets</span></span>
-<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more</span></span>
+<span><span class="co">#&gt; 16:21:50 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more</span></span>
 <span><span class="co">#&gt; datasets</span></span>
-<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough</span></span>
-<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_normal_n50: not precise enough yet, 50 more</span></span>
+<span><span class="co">#&gt; 16:21:50 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough</span></span>
+<span><span class="co">#&gt; 16:21:50 t_interval/sample_of_normal_n50: not precise enough yet, 50 more</span></span>
 <span><span class="co">#&gt; datasets</span></span>
-<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough</span></span>
-<span><span class="co">#&gt; 13:47:12 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more</span></span>
+<span><span class="co">#&gt; 16:21:50 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough</span></span>
+<span><span class="co">#&gt; 16:21:50 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more</span></span>
 <span><span class="co">#&gt; datasets</span></span>
-<span><span class="co">#&gt; 13:47:12 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough</span></span>
-<span><span class="co">#&gt; 13:47:12 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough</span></span>
-<span><span class="co">#&gt; 13:47:12 Ran 0:00:01. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.</span></span>
-<span><span class="co">#&gt;   Core hours: less than 0.1 spent, nothing more is needed.</span></span>
+<span><span class="co">#&gt; 16:21:50 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough</span></span>
+<span><span class="co">#&gt; 16:21:50 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough</span></span>
+<span><span class="co">#&gt; 16:21:50 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.</span></span>
+<span><span class="co">#&gt;   Nothing more is needed.</span></span>
 <span><span class="co">#&gt; t_interval: all results in</span></span>
 <span><span class="co">#&gt; 't_interval_example/results/per_dataset/t_interval.csv'</span></span>
 <span><span class="co">#&gt; t_interval: results tables in 't_interval_example/results/tables/t_interval':</span></span>
@@ -172,12 +187,12 @@
 <span><span class="co">#&gt; 2 normal 50      250 0.9560000 0.01382705</span></span>
 <span><span class="co">#&gt; 3 skewed 10      600 0.9133333 0.01160975</span></span>
 <span><span class="co">#&gt; 4 skewed 50      300 0.9400000 0.01421883</span></span></code></pre></div>
-<p>A message says when a task is done or needs more, and every minute there is a summary with the time that is left. To see every task while it runs, start this in a second terminal, also on a server:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<p>In a terminal you see every task while it runs, and the time that is left. In a script or a log file there are messages, and a summary every minute. To look at such a run from a second terminal, also on a server:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/watch_progress.html">watch_progress</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>When a study is done, <code>results/</code> in the project folder has everything: all results in <code>per_dataset/</code> and the tables of <code>summarise</code> in <code>tables/</code>, as CSV files, and the versions of R and the packages in <code>versions/</code>.</p>
+<p>When a study is done, <code>results/</code> in the project folder has everything: all results in <code>per_dataset/</code> and the tables of <code>summarise</code> in <code>tables/</code>, as CSV files, and the plan and the versions of R and the packages in <code>versions/</code>.</p>
 <p>Coverage near 95% is known sooner than lower coverage, so those tasks stop earlier. One dataset again, with its results:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/run_one.html">run_one</a></span><span class="op">(</span><span class="va">study</span>, <span class="st">"sample_of_skewed_n10"</span>, <span class="fl">7</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $data</span></span>
 <span><span class="co">#&gt;  [1] 0.25635442 2.18955380 0.62254875 0.15051882 0.40430442 0.76588685</span></span>
@@ -190,7 +205,7 @@
 <h3 id="comparing-methods">Comparing methods<a class="anchor" aria-label="anchor" href="#comparing-methods"></a>
 </h3>
 <p>To compare methods fairly, everything must be the same except the method. So methods are not a column of the design, but have an argument of their own: a list with a name and a function for each. <code>analyse</code> gets one of them as <code>method</code>:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">estimate</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span>, <span class="va">method</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>measured <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>error <span class="op">=</span> <span class="fu">method</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
@@ -216,18 +231,18 @@
 <p><code>mode</code> tries things out, from quick to slow:</p>
 <ul>
 <li>
-<code>mode = "dry"</code>: does your own code work? Four datasets per task, with quick stand-ins for the slow functions, in a temporary folder.</li>
+<code>mode = "dry"</code>: does your own code work? Three datasets per task, with quick stand-ins for the slow functions, in a temporary folder.</li>
 <li>
-<code>mode = "smoke"</code>: do the real functions work too? The same, without stand-ins.</li>
+<code>mode = "smoke"</code>: do the real functions work too? The same, without stand-ins. When that takes too long, <code>smoke</code> in the plan says what to try, such as <code>smoke = list(rows = list(n = 10), batches = c(2, 1))</code>.</li>
 <li>
 <code>mode = "estimate"</code>: how long will it take? Runs the first round of every task and says what is still needed, and how long the longest batches take. The full run goes on from there.</li>
 </ul>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/run_simulations.html">run_simulations</a></span><span class="op">(</span><span class="va">study</span>, mode <span class="op">=</span> <span class="st">"dry"</span>, replace <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  t.test <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>conf.int <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/run_simulations.html">run_simulations</a></span><span class="op">(</span><span class="va">study</span>, mode <span class="op">=</span> <span class="st">"estimate"</span>, workers <span class="op">=</span> <span class="fl">2</span>, budget <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/run_simulations.html">run_simulations</a></span><span class="op">(</span><span class="va">study</span>, mode <span class="op">=</span> <span class="st">"estimate"</span>, workers <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="reference/studies.html">?studies</a></code> explains the design, what the functions get and return, and how the number of datasets is worked out.</p>
 </div>
 </div>
@@ -256,22 +271,22 @@
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">citation</span>(<span class="st">"SimScheduler"</span>)</span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>To cite package <span class="st">'SimScheduler'</span> <span class="cf">in</span> publications use<span class="sc">:</span></span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a></span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>  Kloppenburg <span class="fu">D</span> (<span class="dv">2026</span>). _SimScheduler<span class="sc">:</span> Run Simulation Studies Until</span>
-<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>  They Are Precise Enough_. R package version <span class="dv">0</span>.<span class="fl">3.0</span>,</span>
-<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>  <span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>dm<span class="sc">-</span>k1<span class="sc">/</span>SimScheduler<span class="sc">&gt;</span>.</span>
-<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a></span>
-<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>A BibTeX entry <span class="cf">for</span> LaTeX users is</span>
-<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a></span>
-<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a>  <span class="sc">@</span>Manual{,</span>
-<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a>    title <span class="ot">=</span> {SimScheduler<span class="sc">:</span> Run Simulation Studies Until They Are Precise Enough},</span>
-<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a>    author <span class="ot">=</span> {D.M. Kloppenburg},</span>
-<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a>    year <span class="ot">=</span> {<span class="dv">2026</span>},</span>
-<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a>    note <span class="ot">=</span> {R package version <span class="dv">0</span>.<span class="fl">3.0</span>},</span>
-<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a>    url <span class="ot">=</span> {https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>dm<span class="sc">-</span>k1<span class="sc">/</span>SimScheduler},</span>
-<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a>  }</span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">citation</span>(<span class="st">"SimScheduler"</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>To cite package <span class="st">'SimScheduler'</span> <span class="cf">in</span> publications use<span class="sc">:</span></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>  Kloppenburg <span class="fu">D</span> (<span class="dv">2026</span>). _SimScheduler<span class="sc">:</span> Run Simulation Studies Until</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>  They Are Precise Enough_. R package version <span class="dv">0</span>.<span class="fl">4.0</span>,</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>  <span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>dm<span class="sc">-</span>k1<span class="sc">/</span>SimScheduler<span class="sc">&gt;</span>.</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a></span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>A BibTeX entry <span class="cf">for</span> LaTeX users is</span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a>  <span class="sc">@</span>Manual{,</span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a>    title <span class="ot">=</span> {SimScheduler<span class="sc">:</span> Run Simulation Studies Until They Are Precise Enough},</span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a>    author <span class="ot">=</span> {D.M. Kloppenburg},</span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a>    year <span class="ot">=</span> {<span class="dv">2026</span>},</span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a>    note <span class="ot">=</span> {R package version <span class="dv">0</span>.<span class="fl">4.0</span>},</span>
+<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a>    url <span class="ot">=</span> {https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>dm<span class="sc">-</span>k1<span class="sc">/</span>SimScheduler},</span>
+<span id="cb13-16"><a href="#cb13-16" tabindex="-1"></a>  }</span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="ai-statement">AI statement<a class="anchor" aria-label="anchor" href="#ai-statement"></a>
