@@ -90,7 +90,7 @@ test_that("every task that goes on is compared, also on workers and with methods
   change_study(study, "target = 0.1", "target = 0.08")
   expect_message(
     suppressWarnings(run_simulations(study, workers = 2, budget = 1)),
-    "The same results as before for 2 tasks"
+    "The same results as before for 1 task\\."
   ) |>
     suppressMessages()
 })
@@ -135,9 +135,15 @@ test_that("only what was measured can be different, and in words", {
 })
 
 test_that("a batch that is lost is a warning too, and many tasks fit in it", {
+  # each is a row of its own
+  tell <- function(found, last) {
+    tasks <- lapply(names(last), function(id) list(group = id))
+    run <- list(tasks = stats::setNames(tasks, names(last)))
+    tell_compared(run, found, last)
+  }
   last <- c(`s/a` = 4)
   expect_warning(
-    tell_compared(list(`s/a` = list(lost = "a {crash}")), last),
+    tell(list(`s/a` = list(lost = "a {crash}")), last),
     "could not be run again:.*s/a, dataset 4: a \\{crash\\}"
   )
   many <- stats::setNames(
@@ -145,9 +151,9 @@ test_that("a batch that is lost is a warning too, and many tasks fit in it", {
     paste0("s/", 1:14)
   )
   last <- stats::setNames(1:14, names(many))
-  expect_warning(tell_compared(many, last), "14 tasks do not.*and 4 more")
+  expect_warning(tell(many, last), "14 tasks do not.*and 4 more")
   expect_message(
-    tell_compared(list(`s/a` = list(other = "time")), c(`s/a` = 4)),
+    tell(list(`s/a` = list(other = "time")), c(`s/a` = 4)),
     "In `other` this was different: `time`"
   )
 })
@@ -177,5 +183,5 @@ test_that("a lost worker does not stop the run", {
   told <- told(one$study, budget = 1)
   expect_equal(lost, 1)
   expect_match(told$warned, "could not be run again:.*it crashed")
-  expect_match(told$said, "2 of 2 groups done")
+  expect_match(told$said, "2 of 2 tasks done")
 })

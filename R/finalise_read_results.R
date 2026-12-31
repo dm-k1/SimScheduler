@@ -14,10 +14,9 @@ results_so_far <- function(opened) {
 ## results_of_task(). With a warning when some are not finished, or have
 ## datasets without results
 results_of <- function(tasks) {
-  short <- sum(vapply(
-    tasks,
+  short <- count_rows(Filter(
     function(task) length(datasets_missing(task, tasks)) > 0,
-    NA
+    tasks
   ))
   if (short > 0) {
     cli::cli_warn(

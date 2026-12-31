@@ -493,9 +493,12 @@ name_in_code <- function(code) {
 
 #' @export
 print.simulation <- function(x, ...) {
+  # nolint next: object_usage_linter. In the message.
   plan <- make_plan(x)
   # nolint next: object_usage_linter. In the message.
-  tasks <- if (is.null(x$methods)) nrow(plan) else nrow(with_methods(plan, x))
+  each <- if (!is.null(x$methods)) {
+    paste(" with", length(x$methods), "methods each")
+  }
   # nolint next: object_usage_linter. In the message.
   target <- toString(unique(x$stopping$target))
   # nolint next: object_usage_linter. In the message.
@@ -506,7 +509,7 @@ print.simulation <- function(x, ...) {
   }
   cat(
     cli::format_message(c(
-      "A simulation with {tasks} task{?s}, until {until}:",
+      "A simulation with {nrow(plan)} task{?s}{each}, until {until}:",
       " " = "{x$names$generate}() and then {x$names$analyse}()",
       i = "To run it, save it in a file {.file studies/<study>.R}: see {.fn run_simulations}."
     )),

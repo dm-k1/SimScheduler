@@ -49,9 +49,13 @@ test_that("the slowest tasks come first, without those that are quick or have no
 expected_of <- function(hours, measured = FALSE, state = "running") {
   run <- part_of_a_run(state)
   run$settings <- list(workers = 5)
-  run$tasks <- lapply(hours, function(x) {
-    c(run$tasks$a, target = list(list(measured = measured)))
+  # each is a row of its own, in the same state
+  run$tasks <- lapply(stats::setNames(nm = names(hours)), function(name) {
+    task <- c(run$tasks$a, target = list(list(measured = measured)))
+    task$group <- name
+    task
   })
+  run$status <- lapply(run$tasks, function(task) list(state = state))
   expected_in_words(run, hours)
 }
 
@@ -178,7 +182,7 @@ test_that("the summary counts groups and datasets, so it moves while a group is 
   # 3 of 5, and 3 of 3; those of a task that is set aside are not needed
   expect_message(
     report(busy_run(tasks, states)),
-    "Running 0:01:0.*1 of 3 groups done, 1 set aside. Datasets: 6 of 8. 2 of 2 workers busy.*Core hours: 0.2 spent. Time left: about 0:00:40"
+    "Running 0:01:0.*1 of 3 tasks done, 1 set aside. Datasets: 6 of 8. 2 of 2 workers busy.*Core hours: 0.2 spent. Time left: about 0:00:40"
   )
   tasks$a <- measured
   expect_message(
@@ -227,10 +231,10 @@ test_that("an estimate gives its own time and that of the full run apart", {
   expect_identical(left_in_words(left), "Time left: about 0:00:40.")
   expect_identical(
     after_in_words(left),
-    "The full run after this: not known yet (1 group not measured)."
+    "The full run after this: not known yet (1 task not measured)."
   )
   said <- paste(capture_messages(report(run)), collapse = "")
-  expect_match(said, "1 of 2 groups ready.*Datasets: 6 of 8[.]")
+  expect_match(said, "1 of 2 tasks ready.*Datasets: 6 of 8[.]")
 
   run$status$a$state <- "done"
   run$tasks$a$wanted <- 3

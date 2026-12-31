@@ -54,7 +54,7 @@ test_that("the top says how far the whole run is", {
   )
   expect_match(
     lines[3],
-    "a  .* 0 of 3 groups done   90 of at least 150 datasets"
+    "a  .* 0 of 3 tasks done   90 of at least 150 datasets"
   )
   not_yet <- made_up_run(about = list(seconds_left = NA_real_, not_timed = 2))
   expect_match(
@@ -78,7 +78,7 @@ test_that("an estimate has a line for itself and one for the full run", {
     "Estimate: running 1:02:03. Time left: about 0:01:37."
   )
   expect_identical(lines[2], "The full run after this: at least 2:00:00.")
-  expect_match(lines[4], "groups ready   90 of 150 datasets")
+  expect_match(lines[4], "tasks ready   90 of 150 datasets")
 })
 
 test_that("a late task is on top, and then comes the newest batch", {

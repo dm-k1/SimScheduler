@@ -16,6 +16,13 @@
 
 ## ---- The list ---------------------------------------------------------------
 
+## How many tasks are these for the user? For the user a task is a row of the
+## design, also with `methods`: then it is done when all its methods are. In the
+## code a task is one method of a row, and `group` is the row
+count_rows <- function(tasks) {
+  length(unique(vapply(tasks, `[[`, "", "group")))
+}
+
 ## At the start: all tasks of the studies that were opened, in groups that are
 ## measured together, and the status of each group
 list_tasks <- function(run) {

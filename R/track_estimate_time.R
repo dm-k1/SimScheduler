@@ -61,7 +61,7 @@ datasets_to_run <- function(run) {
 
 ## The time on the clock that this run still takes, and after an estimate the
 ## full run:
-##   not_timed       tasks that still run and have no dataset back
+##   not_timed       rows that still run, with a method without a dataset back
 ##   seconds         NA while there are such tasks
 ##   at_least        a group can need more once it is measured
 ##   not_measured groups of which an estimate does not know yet what they need
@@ -88,7 +88,7 @@ time_left <- function(run) {
   measured <- vapply(run$tasks, function(task) task$target$measured, NA)
   estimate <- run$settings$only_first_round
   left <- list(
-    not_timed = sum(is.na(each[open])),
+    not_timed = count_rows(run$tasks[open & is.na(each)]),
     seconds = on_the_clock(
       each[open],
       waiting[open],

@@ -165,7 +165,7 @@ lines_of_studies <- function(tasks, about) {
     vapply(column("share", 1), bar, ""),
     "  ",
     of_in_columns(column("over", 1L), column("groups", 1L)),
-    if (estimate) " groups ready   " else " groups done   ",
+    if (estimate) " tasks ready   " else " tasks done   ",
     right_aligned(number(column("back", 1))),
     right_aligned(ifelse(column("at_least", NA), " of at least ", " of ")),
     right_aligned(number(column("needed", 1))),

@@ -96,7 +96,7 @@ report <- function(run) {
   # nolint next: object_usage_linter. In the message.
   ready <- if (run$settings$only_first_round) "ready" else "done"
   cli::cli_inform(c(
-    "{format(Sys.time(), '%H:%M:%S')} Running {as_clock(seconds_since(run$started))}. {sum(over) - aside} of {length(over)} groups {ready}, {aside} set aside. Datasets: {count$back} of {at_least}{count$needed}. {workers_in_words(run$busy, run$settings$workers)}",
+    "{format(Sys.time(), '%H:%M:%S')} Running {as_clock(seconds_since(run$started))}. {sum(over) - aside} of {length(over)} tasks {ready}, {aside} set aside. Datasets: {count$back} of {at_least}{count$needed}. {workers_in_words(run$busy, run$settings$workers)}",
     " " = "Core hours: {hours_in_words(hours_spent(run))} spent. {left_in_words(left)}"
   ))
   if (run$settings$only_first_round) {
@@ -127,7 +127,7 @@ report_last <- function(run) {
     expected_in_words(run, expected)
   }
   cli::cli_inform(c(
-    "{format(Sys.time(), '%H:%M:%S')} Ran {as_clock(seconds_since(run$started))}. {sum(states == 'done')} of {length(states)} groups done, {sum(aside)} set aside. Datasets: {count$back} of {at_least}{count$needed}.",
+    "{format(Sys.time(), '%H:%M:%S')} Ran {as_clock(seconds_since(run$started))}. {sum(states == 'done')} of {length(states)} tasks done, {sum(aside)} set aside. Datasets: {count$back} of {at_least}{count$needed}.",
     " " = "Core hours: {hours_in_words(hours_spent(run))} spent{then}{still}"
   ))
 }
@@ -166,7 +166,7 @@ report_estimate <- function(run) {
     ))
   }
   cli::cli_inform(
-    "This is an estimate: a group may need more once its next datasets are back. What ran is kept for the full run."
+    "This is an estimate: a task may need more once its next datasets are back. What ran is kept for the full run."
   )
 }
 
@@ -238,7 +238,7 @@ after_in_words <- function(left) {
     return(sprintf(
       "The full run after this: not known yet (%d %s not measured).",
       left$not_measured,
-      if (left$not_measured == 1) "group" else "groups"
+      if (left$not_measured == 1) "task" else "tasks"
     ))
   }
   sprintf(
@@ -264,7 +264,7 @@ workers_in_words <- function(busy, workers) {
 ## `expected`: the hours of some tasks, by their names, NA when none of its
 ## datasets is back
 expected_in_words <- function(run, expected) {
-  unknown <- sum(is.na(expected))
+  unknown <- count_rows(run$tasks[names(expected)[is.na(expected)]])
   hours <- sum(expected, na.rm = TRUE)
   more <- may_need_more(run, expected)
   if (unknown > 0 && hours < 0.05) {

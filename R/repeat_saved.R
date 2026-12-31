@@ -21,7 +21,7 @@ repeat_saved <- function(run, needed) {
     return(invisible())
   }
   cli::cli_inform(
-    "Before it goes on: the last saved dataset of {length(last)} task{?s} runs again, to see if the results are still the same."
+    "Before it goes on: the last saved dataset of {count_rows(run$tasks[names(last)])} task{?s} runs again, to see if the results are still the same."
   )
   again <- run_again(run, last)
   found <- Map(
@@ -31,7 +31,7 @@ repeat_saved <- function(run, needed) {
     names(last),
     last
   )
-  tell_compared(found, last)
+  tell_compared(run, found, last)
 }
 
 ## NA: there is none
@@ -149,10 +149,12 @@ in_numbers <- function(name, before, now) {
 
 ## Always says how it went. A warning normally waits until the run is over, and
 ## that can take days: so this one is shown at once
-tell_compared <- function(found, last) {
+tell_compared <- function(run, found, last) {
   changed <- Filter(function(one) !is.null(one$measured), found)
   lost <- Filter(function(one) !is.null(one$lost), found)
-  same <- length(found) - length(changed) - length(lost)
+  # a task counts as the same when it is with every method
+  not_same <- run$tasks[c(names(changed), names(lost))]
+  same <- count_rows(run$tasks[names(found)]) - count_rows(not_same)
   if (same > 0) {
     other <- unique(unlist(lapply(found, `[[`, "other")))
     cli::cli_inform(c(
@@ -182,9 +184,9 @@ tell_compared <- function(found, last) {
   withr::local_options(warn = 1)
   cli::cli_warn(c(
     if (length(changed) > 0) {
-      "{length(changed)} task{?s} {?does/do} not give the same results as before:"
+      "{count_rows(run$tasks[names(changed)])} task{?s} {?does/do} not give the same results as before:"
     } else {
-      "The last saved dataset of {length(lost)} task{?s} could not be run again:"
+      "The last saved dataset of {count_rows(run$tasks[names(lost)])} task{?s} could not be run again:"
     },
     stats::setNames(lines, rep("*", length(lines))),
     i = "The run goes on, and new datasets come next to the saved ones. If they do not belong together, stop it and find out what changed, such as a data file or a program outside R. Another kind of processor can give small differences too."

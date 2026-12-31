@@ -3,7 +3,7 @@ test_that("it shows a run once when there is no terminal", {
   quiet_run(study)
   lines <- capture.output(watch_progress(project_of(study), once = TRUE))
   expect_match(lines[1], "^Run: finished at ")
-  expect_match(lines, "fake/?.* 2 of 2 groups done", all = FALSE)
+  expect_match(lines, "fake/?.* 2 of 2 tasks done", all = FALSE)
   expect_match(
     lines,
     "number_n1 .*done +[0-9]+ datasets$",
@@ -98,7 +98,7 @@ test_that("a run of which nothing is back yet can be shown", {
   })
   lines <- NULL
   expect_error(quiet_run(study, mode = "estimate"), "seen")
-  expect_match(lines[2], "not known yet (2 groups not measured)", fixed = TRUE)
+  expect_match(lines[2], "not known yet (2 tasks not measured)", fixed = TRUE)
   expect_match(
     lines[1],
     "Time left: not known yet (2 tasks not timed)",

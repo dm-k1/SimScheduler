@@ -4,7 +4,7 @@
       simulation(create_design(n = 1:2), sample_of, centre, datasets_needed = 500,
       methods = methods)
     Output
-      A simulation with 4 tasks, until 500 datasets each:
+      A simulation with 2 tasks with 2 methods each, until 500 datasets each:
         sample_of() and then centre()
       i To run it, save it in a file 'studies/<study>.R': see `run_simulations()`.
     Code
