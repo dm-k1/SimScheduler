@@ -152,23 +152,23 @@ Run it, and look at how many datasets each task needed:
 
 ``` r
 progress <- run_simulations(study, workers = 2)
-#> 16:13:08 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+#> 16:21:50 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
 #> datasets
-#> 16:13:08 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> 16:21:50 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
 #> datasets
-#> 16:13:08 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> 16:21:50 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
 #> datasets
-#> 16:13:08 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> 16:21:50 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
 #> datasets
-#> 16:13:08 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
-#> 16:13:08 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> 16:21:50 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 16:21:50 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
 #> datasets
-#> 16:13:08 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
-#> 16:13:08 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> 16:21:50 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 16:21:50 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 16:13:08 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
-#> 16:13:08 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
-#> 16:13:08 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
+#> 16:21:50 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 16:21:50 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 16:21:50 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
 #>   Nothing more is needed.
 #> t_interval: all results in
 #> 't_interval_example/results/per_dataset/t_interval.csv'
@@ -308,7 +308,7 @@ citation("SimScheduler")
 To cite package 'SimScheduler' in publications use:
 
   Kloppenburg D (2026). _SimScheduler: Run Simulation Studies Until
-  They Are Precise Enough_. R package version 0.3.0.9000,
+  They Are Precise Enough_. R package version 0.4.0,
   <https://github.com/dm-k1/SimScheduler>.
 
 A BibTeX entry for LaTeX users is
@@ -317,7 +317,7 @@ A BibTeX entry for LaTeX users is
     title = {SimScheduler: Run Simulation Studies Until They Are Precise Enough},
     author = {D.M. Kloppenburg},
     year = {2026},
-    note = {R package version 0.3.0.9000},
+    note = {R package version 0.4.0},
     url = {https://github.com/dm-k1/SimScheduler},
   }
 ```

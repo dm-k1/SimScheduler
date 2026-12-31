@@ -1,4 +1,4 @@
-# SimScheduler (development version)
+# SimScheduler 0.4.0
 
 * What runs, and until when, can be apart from the study's functions again.
   `create_plan()` puts the design and all settings, also `smoke` and
