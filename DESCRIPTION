@@ -1,6 +1,6 @@
 Package: SimScheduler
 Title: Run Simulation Studies Until They Are Precise Enough
-Version: 0.3.0
+Version: 0.3.0.9000
 Date: 2026-12-30
 Authors@R: 
     person("D.M.", "Kloppenburg", , "dm.kloppenburg@outlook.com", role = c("aut", "cre"))
@@ -35,6 +35,6 @@ Remotes:
     dm-k1/cached
 Config/testthat/edition: 3
 Encoding: UTF-8
-Language: en-US
+Language: en-GB
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.0
