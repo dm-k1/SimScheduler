@@ -214,6 +214,7 @@ Medicine, 38}(11), 2074-2102. \doi{10.1002/sim.8086}
 \seealso{
 Other running:
 \code{\link[=create_design]{create_design()}},
+\code{\link[=create_plan]{create_plan()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},

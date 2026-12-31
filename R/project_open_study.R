@@ -27,7 +27,8 @@ open_study <- function(study_file, seed = NULL, retry_failed = FALSE) {
     results_folder = results,
     results_file = file.path(results, "per_dataset", paste0(name, ".csv")),
     tables_folder = file.path(results, "tables", name),
-    versions_file = file.path(results, "versions", paste0(name, ".txt"))
+    versions_file = file.path(results, "versions", paste0(name, ".txt")),
+    plan_file = file.path(results, "versions", paste0(name, "_plan.csv"))
   )
 }
 

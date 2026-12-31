@@ -83,25 +83,32 @@ check_simulation <- function(simulation) {
   if (!is.null(simulation$small)) {
     check_design(simulation$small, "small", simulation)
   }
-  rows <- nrow(simulation$design)
+  numbers <- simulation$stopping[c("target", "first", "batch")]
   fixed <- is.null(simulation$stopping$measure)
-  arguments <- c(
-    target = if (fixed) "datasets_needed" else "target",
-    first = "first_datasets",
-    batch = "batch"
+  names(numbers) <- c(
+    if (fixed) "datasets_needed" else "target",
+    "first_datasets",
+    "batch"
   )
-  for (name in names(arguments)) {
-    given <- length(simulation$stopping[[name]])
+  check_one_or_each(numbers, nrow(simulation$design))
+}
+
+## `numbers`: a list with the names of the arguments
+check_one_or_each <- function(numbers, rows) {
+  for (name in names(numbers)) {
+    given <- length(numbers[[name]])
     if (!given %in% c(1, rows)) {
-      wrong(
-        "{.arg {arguments[[name]]}} has {given} numbers, but the design has {rows} row{?s}: give one, or one per row."
+      cli::cli_abort(
+        "{.arg {name}} has {given} numbers, but the design has {rows} row{?s}: give one, or one per row.",
+        call = called_function()
       )
     }
   }
 }
 
-## `name`: that of the argument. Also the functions must take its columns
-check_design <- function(design, name, simulation) {
+## What can be seen of a design, or a plan, without the functions. `name`: that
+## of the argument
+check_columns <- function(design, name) {
   wrong <- function(text) {
     text[1] <- paste0("{.arg {name}}: ", text[1])
     cli::cli_abort(
@@ -131,6 +138,19 @@ check_design <- function(design, name, simulation) {
       "{.code {names(design)[empty][1]}} has an empty text. Use {.code NA} for an argument that is not passed."
     )
   }
+}
+
+## Also the functions must take its columns
+check_design <- function(design, name, simulation) {
+  wrong <- function(text) {
+    text[1] <- paste0("{.arg {name}}: ", text[1])
+    cli::cli_abort(
+      text,
+      call = called_function(),
+      .envir = parent.frame()
+    )
+  }
+  check_columns(design, name)
   short <- sub("^label_", "", names(design))
   taken <- c(
     "task",

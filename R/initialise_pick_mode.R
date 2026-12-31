@@ -54,12 +54,18 @@ pick_mode <- function(settings) {
 ## ---- A small copy -----------------------------------------------------------
 
 ## The study in another project folder, with what makes it small. The working
-## folder stays the same, so the study finds the files it sources.
+## folder stays the same, so the study finds the files it sources. Its plan
+## is the one in the project folder that it came from
 copy_small <- function(study_file, folder, replace, datasets) {
   copy <- file.path(folder, "studies", basename(study_file))
   dir.create(dirname(copy), recursive = TRUE, showWarnings = FALSE)
   file.copy(study_file, copy)
-  saveRDS(list(replace = replace, datasets = datasets), small_run_file(copy))
+  small <- list(
+    replace = replace,
+    datasets = datasets,
+    project = normalizePath(project_of(study_file))
+  )
+  saveRDS(small, small_run_file(copy))
   copy
 }
 

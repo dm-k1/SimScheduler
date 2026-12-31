@@ -248,7 +248,8 @@ create_design <- function(...) {
 #' running, such as an argument that no function has, is an error right away.
 #' What the functions get and return is in [studies].
 #'
-#' @param design What you vary: a data frame, see [create_design()].
+#' @param design What you vary: a data frame, see [create_design()]. Give this
+#'   and the numbers below, or a `plan`.
 #' @param generate,analyse The functions that make one dataset and analyse it.
 #'   `generate` needs a name of its own, because the seeds are made from it.
 #' @param stop_rule A function that measures how precise the results are:
@@ -271,6 +272,10 @@ create_design <- function(...) {
 #'
 #' `target`, `first_datasets`, `batch` and a fixed number are one number for all
 #' rows of the design, or one per row.
+#' @param plan The design and all these numbers in one table, instead of the
+#'   arguments with those names. Leave out both `plan` and `design` for the CSV
+#'   file `plan/<study>.csv` in the project folder. Or give the path of another
+#'   CSV file, seen from the working folder, or what [create_plan()] gives.
 #' @returns A list that describes the study.
 #' @family running
 #' @export
@@ -306,8 +311,32 @@ simulation <- function(
   summarise = NULL,
   methods = NULL,
   small = NULL,
-  drop_failed = FALSE
+  drop_failed = FALSE,
+  plan = NULL
 ) {
+  if (missing(design) && is.null(plan)) {
+    plan <- plan_of_study()
+  }
+  if (missing(design) && is.null(plan)) {
+    cli::cli_abort(
+      "Give a {.arg design} or a {.arg plan}. Only in the file of a study can both be left out: then it is {.file plan/<study>.csv}."
+    )
+  }
+  if (!is.null(plan)) {
+    check_only_in_plan(c(
+      design = !missing(design),
+      target = !is.null(target),
+      first_datasets = !is.null(first_datasets),
+      batch = !missing(batch),
+      datasets_needed = is.numeric(datasets_needed)
+    ))
+    plan <- plan_given(plan)
+    design <- plan$design
+    target <- plan$target
+    first_datasets <- plan$first_datasets
+    datasets_needed <- plan$datasets_needed %||% datasets_needed
+    batch <- plan$batch %||% batch
+  }
   stopping <- stopping_rule(
     stop_rule,
     name_in_code(substitute(stop_rule)) %||% "stop_rule",
@@ -349,21 +378,8 @@ stopping_rule <- function(rule, name, target, first, batch, needed) {
     cli::cli_abort(text, call = called_function(), .envir = parent.frame())
   }
   rule_parts <- list(stop_rule = rule, target = target, first_datasets = first)
-  given <- !vapply(rule_parts, is.null, NA)
   fixed <- is.numeric(needed)
-  if (fixed && any(given)) {
-    wrong(c(
-      "{.arg datasets_needed} is a fixed number of datasets, so it cannot go with {.arg {names(given)[given]}}.",
-      i = "Leave out one of the two."
-    ))
-  }
-  if (!fixed && !all(given)) {
-    wrong(c(
-      "{.arg {names(given)[!given]}} {?is/are} missing.",
-      i = "To stop when the results are precise enough, give {.arg stop_rule}, {.arg target} and {.arg first_datasets}.",
-      i = "For a fixed number of datasets, give only that: {.code datasets_needed = 500}."
-    ))
-  }
+  check_numbers_given(!vapply(rule_parts, is.null, NA), fixed)
   if (fixed) {
     check_numbers(needed, "datasets_needed", whole = TRUE)
   } else {
@@ -391,6 +407,44 @@ stopping_rule <- function(rule, name, target, first, batch, needed) {
     first = as.double(first %||% NA),
     batch = as.double(batch)
   )
+}
+
+## Either a fixed number of datasets or a whole stopping rule. `given`: which
+## parts of the rule are there, by name
+check_numbers_given <- function(given, fixed) {
+  if (fixed && any(given)) {
+    cli::cli_abort(
+      c(
+        "{.arg datasets_needed} is a fixed number of datasets, so it cannot go with {.arg {names(given)[given]}}.",
+        i = "Leave out one of the two."
+      ),
+      call = called_function()
+    )
+  }
+  if (!fixed && !all(given)) {
+    cli::cli_abort(
+      c(
+        "{.arg {names(given)[!given]}} {?is/are} missing.",
+        i = "To stop when the results are precise enough, give {.arg {names(given)}}.",
+        i = "For a fixed number of datasets, give only that: {.code datasets_needed = 500}."
+      ),
+      call = called_function()
+    )
+  }
+}
+
+## With a plan, its numbers are only there. `inside`: which are given to
+## simulation() itself, by name
+check_only_in_plan <- function(inside) {
+  if (any(inside)) {
+    cli::cli_abort(
+      c(
+        "With {.arg plan}, {.fn simulation} cannot have {.arg {names(inside)[inside]}} too.",
+        i = "The plan says what runs, and until when."
+      ),
+      call = called_function()
+    )
+  }
 }
 
 ## Can `fn` be called with this many values, and with the arguments `also` by
