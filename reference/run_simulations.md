@@ -234,28 +234,28 @@ Other running:
 ``` r
 study <- example_study()
 progress <- run_simulations(study, workers = 0, budget = 1)
-#> 13:00:46 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> 13:35:32 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
 #> datasets
-#> 13:00:47 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
-#> 13:00:47 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+#> 13:35:32 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
 #> datasets
-#> 13:00:47 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> 13:35:32 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
 #> datasets
-#> 13:00:47 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> 13:35:32 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
 #> datasets
-#> 13:00:47 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
-#> 13:00:47 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> 13:35:33 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 13:35:33 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
 #> datasets
-#> 13:00:47 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> 13:35:33 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 13:35:33 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 13:00:47 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
-#> 13:00:47 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
-#> 13:00:47 Ran 0:00:01. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
+#> 13:35:33 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 13:35:34 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 13:35:34 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
 #>   Core hours: less than 0.1 spent, nothing more is needed.
 #> t_interval: all results in
-#> /tmp/RtmpPtxzyY/example-18e364ddaa6a/results/per_dataset/t_interval.csv
+#> /tmp/Rtmp4RJbSV/example-1a443edd1ef7/results/per_dataset/t_interval.csv
 #> t_interval: results tables in
-#> /tmp/RtmpPtxzyY/example-18e364ddaa6a/results/tables/t_interval: table.csv
+#> /tmp/Rtmp4RJbSV/example-1a443edd1ef7/results/tables/t_interval: table.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
 #>                   task status asked_for  precision target
 #> 1 sample_of_normal_n10   done       300 0.01486023  0.015
@@ -274,5 +274,5 @@ run_simulations(study, mode = "dry", replace = list(
   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 ))
 #> t_interval: fine. Its tables, with numbers that mean nothing:
-#>   summarise_results("/tmp/RtmpPtxzyY/dry-run-18e3f012147/studies/t_interval.R")
+#>   summarise_results("/tmp/Rtmp4RJbSV/dry-run-1a442f90a870/studies/t_interval.R")
 ```

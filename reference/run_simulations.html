@@ -264,28 +264,28 @@ task in <code>batches/</code>, and it runs again.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu"><a href="example_study.html">example_study</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">progress</span> <span class="op">&lt;-</span> <span class="fu">run_simulations</span><span class="op">(</span><span class="va">study</span>, workers <span class="op">=</span> <span class="fl">0</span>, budget <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:00:46 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:32 t_interval/sample_of_normal_n10: not precise enough yet, 200 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:00:47 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:00:47 t_interval/sample_of_normal_n10: not precise enough yet, 200 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:32 t_interval/sample_of_normal_n50: not precise enough yet, 100 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:00:47 t_interval/sample_of_normal_n50: not precise enough yet, 100 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:32 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:00:47 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:32 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:00:47 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:00:47 t_interval/sample_of_normal_n50: not precise enough yet, 50 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:33 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:33 t_interval/sample_of_normal_n50: not precise enough yet, 50 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:00:47 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:33 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:33 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> datasets</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:00:47 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:00:47 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:00:47 Ran 0:00:01. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:33 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:34 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 13:35:34 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   Core hours: less than 0.1 spent, nothing more is needed.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> t_interval: all results in</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/RtmpPtxzyY/example-18e364ddaa6a/results/per_dataset/t_interval.csv</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/Rtmp4RJbSV/example-1a443edd1ef7/results/per_dataset/t_interval.csv</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> t_interval: results tables in</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/RtmpPtxzyY/example-18e364ddaa6a/results/tables/t_interval</span>: table.csv</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">/tmp/Rtmp4RJbSV/example-1a443edd1ef7/results/tables/t_interval</span>: table.csv</span>
 <span class="r-in"><span><span class="va">progress</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"task"</span>, <span class="st">"status"</span>, <span class="st">"asked_for"</span>, <span class="st">"precision"</span>, <span class="st">"target"</span><span class="op">)</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   task status asked_for  precision target</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 sample_of_normal_n10   done       300 0.01486023  0.015</span>
@@ -304,7 +304,7 @@ task in <code>batches/</code>, and it runs again.</p>
 <span class="r-in"><span>  t.test <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>conf.int <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> t_interval: fine. Its tables, with numbers that mean nothing:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   summarise_results("/tmp/RtmpPtxzyY/dry-run-18e3f012147/studies/t_interval.R")</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   summarise_results("/tmp/Rtmp4RJbSV/dry-run-1a442f90a870/studies/t_interval.R")</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

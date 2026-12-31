@@ -87,7 +87,7 @@
 <p>How often does the 95% t interval of a mean contain the true mean, with normal and with skewed data? <code><a href="reference/example_study.html">example_study()</a></code> makes this study in a folder of its own.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/dm-k1/SimScheduler" class="external-link">SimScheduler</a></span><span class="op">)</span></span>
-<span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/example_study.html">example_study</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/example_study.html">example_study</a></span><span class="op">(</span><span class="st">"t_interval_example"</span><span class="op">)</span></span></code></pre></div>
 <p>A study is one file, here <code>studies/t_interval.R</code>. It has your functions, and ends with <code><a href="reference/simulation.html">simulation()</a></code>: what to vary, which functions to use, and when to stop. Of what the analysis returns, <code>measured</code> must become precise enough, and <code>other</code> is only saved:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="do">## How often does the 95% t interval of a mean contain the true mean?</span></span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a></span>
@@ -138,28 +138,27 @@
 <p>Run it, and look at how many datasets each task needed:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">progress</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/run_simulations.html">run_simulations</a></span><span class="op">(</span><span class="va">study</span>, workers <span class="op">=</span> <span class="fl">2</span>, budget <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 19:14:28 t_interval/sample_of_normal_n10: not precise enough yet, 200 more</span></span>
+<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_normal_n10: not precise enough yet, 200 more</span></span>
 <span><span class="co">#&gt; datasets</span></span>
-<span><span class="co">#&gt; 19:14:28 t_interval/sample_of_normal_n50: not precise enough yet, 100 more</span></span>
+<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_normal_n50: not precise enough yet, 100 more</span></span>
 <span><span class="co">#&gt; datasets</span></span>
-<span><span class="co">#&gt; 19:14:28 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more</span></span>
+<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more</span></span>
 <span><span class="co">#&gt; datasets</span></span>
-<span><span class="co">#&gt; 19:14:28 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more</span></span>
+<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more</span></span>
 <span><span class="co">#&gt; datasets</span></span>
-<span><span class="co">#&gt; 19:14:28 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough</span></span>
-<span><span class="co">#&gt; 19:14:28 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough</span></span>
-<span><span class="co">#&gt; 19:14:28 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more</span></span>
+<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough</span></span>
+<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_normal_n50: not precise enough yet, 50 more</span></span>
 <span><span class="co">#&gt; datasets</span></span>
-<span><span class="co">#&gt; 19:14:28 t_interval/sample_of_normal_n50: not precise enough yet, 50 more</span></span>
+<span><span class="co">#&gt; 13:47:11 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough</span></span>
+<span><span class="co">#&gt; 13:47:12 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more</span></span>
 <span><span class="co">#&gt; datasets</span></span>
-<span><span class="co">#&gt; 19:14:28 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough</span></span>
-<span><span class="co">#&gt; 19:14:28 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough</span></span>
-<span><span class="co">#&gt; 19:14:29 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.</span></span>
+<span><span class="co">#&gt; 13:47:12 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough</span></span>
+<span><span class="co">#&gt; 13:47:12 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough</span></span>
+<span><span class="co">#&gt; 13:47:12 Ran 0:00:01. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.</span></span>
 <span><span class="co">#&gt;   Core hours: less than 0.1 spent, nothing more is needed.</span></span>
 <span><span class="co">#&gt; t_interval: all results in</span></span>
-<span><span class="co">#&gt; '/var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpffEAds/example-1453e16c92eb6/results/per_dataset/t_interval.csv'</span></span>
-<span><span class="co">#&gt; t_interval: results tables in</span></span>
-<span><span class="co">#&gt; '/var/folders/84/bfstdm3j2gd3m4dfyvsb8g2m0000gn/T//RtmpffEAds/example-1453e16c92eb6/results/tables/t_interval':</span></span>
+<span><span class="co">#&gt; 't_interval_example/results/per_dataset/t_interval.csv'</span></span>
+<span><span class="co">#&gt; t_interval: results tables in 't_interval_example/results/tables/t_interval':</span></span>
 <span><span class="co">#&gt; table.csv</span></span>
 <span><span class="va">progress</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"task"</span>, <span class="st">"status"</span>, <span class="st">"asked_for"</span>, <span class="st">"precision"</span>, <span class="st">"target"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                   task status asked_for  precision target</span></span>

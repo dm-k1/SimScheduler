@@ -76,42 +76,42 @@ Other running:
 ``` r
 study <- example_study()
 run_simulations(study, workers = 0, budget = 1)
-#> 13:00:51 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+#> 13:35:37 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
 #> datasets
-#> 13:00:51 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> 13:35:37 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
 #> datasets
-#> 13:00:51 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> 13:35:37 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
 #> datasets
-#> 13:00:51 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> 13:35:37 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
 #> datasets
-#> 13:00:51 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
-#> 13:00:51 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> 13:35:37 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 13:35:38 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
 #> datasets
-#> 13:00:51 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
-#> 13:00:52 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> 13:35:38 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 13:35:38 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 13:00:52 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
-#> 13:00:52 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
-#> 13:00:52 Ran 0:00:01. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
+#> 13:35:38 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 13:35:38 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 13:35:38 Ran 0:00:02. 4 of 4 groups done, 0 set aside. Datasets: 1450 of 1450.
 #>   Core hours: less than 0.1 spent, nothing more is needed.
 #> t_interval: all results in
-#> /tmp/RtmpPtxzyY/example-18e34273f669/results/per_dataset/t_interval.csv
+#> /tmp/Rtmp4RJbSV/example-1a4426c48c9e/results/per_dataset/t_interval.csv
 #> t_interval: results tables in
-#> /tmp/RtmpPtxzyY/example-18e34273f669/results/tables/t_interval: table.csv
+#> /tmp/Rtmp4RJbSV/example-1a4426c48c9e/results/tables/t_interval: table.csv
 watch_progress(dirname(dirname(study)), once = TRUE)
-#> Run: finished at 13:00:52, after 0:00:02.
+#> Run: finished at 13:35:38, after 0:00:01.
 #> No failed datasets.     Core hours: 0.0 of 1
 #>   t  ██████████  4 of 4 groups done   1,450 of 1,450 datasets
 #> 
 #> WHAT HAPPENED, newest first
-#> 13:00:52  t  sample_of_skewed_n50  needs  50 datasets more
-#> 13:00:52  t  sample_of_normal_n50   done 250 datasets
-#> 13:00:52  t  sample_of_skewed_n50   done 300 datasets
-#> 13:00:51  t  sample_of_normal_n10  needs 200 datasets more
-#> 13:00:51  t  sample_of_normal_n50  needs 100 datasets more
-#> 13:00:51  t  sample_of_skewed_n10  needs 500 datasets more
-#> 13:00:51  t  sample_of_skewed_n50  needs 150 datasets more
-#> 13:00:51  t  sample_of_normal_n10   done 300 datasets
-#> 13:00:51  t  sample_of_normal_n50  needs  50 datasets more
-#> 13:00:51  t  sample_of_skewed_n10   done 600 datasets
+#> 13:35:38  t  sample_of_normal_n50  needs  50 datasets more
+#> 13:35:38  t  sample_of_skewed_n10   done 600 datasets
+#> 13:35:38  t  sample_of_skewed_n50  needs  50 datasets more
+#> 13:35:38  t  sample_of_normal_n50   done 250 datasets
+#> 13:35:38  t  sample_of_skewed_n50   done 300 datasets
+#> 13:35:37  t  sample_of_normal_n10  needs 200 datasets more
+#> 13:35:37  t  sample_of_normal_n50  needs 100 datasets more
+#> 13:35:37  t  sample_of_skewed_n10  needs 500 datasets more
+#> 13:35:37  t  sample_of_skewed_n50  needs 150 datasets more
+#> 13:35:37  t  sample_of_normal_n10   done 300 datasets
 ```
