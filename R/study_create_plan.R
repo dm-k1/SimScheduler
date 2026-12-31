@@ -70,9 +70,9 @@ create_plan <- function(
   check_one_or_each(numbers, nrow(design))
   plan <- plain_design(design)
   for (name in names(numbers)) {
-    plan[[name]] <- rep_len(as.double(numbers[[name]]), nrow(design))
+    plan[[name]] <- rep_len(numbers[[name]], nrow(design))
   }
-  plan
+  plain_design(plan)
 }
 
 #' @rdname create_plan

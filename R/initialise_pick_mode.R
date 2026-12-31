@@ -56,13 +56,12 @@ pick_mode <- function(settings) {
 ## The study in another project folder, with what makes it small. The working
 ## folder stays the same, so the study finds the files it sources. Its plan
 ## is the one in the project folder that it came from
-copy_small <- function(study_file, folder, replace, datasets) {
+copy_small <- function(study_file, folder, replace) {
   copy <- file.path(folder, "studies", basename(study_file))
   dir.create(dirname(copy), recursive = TRUE, showWarnings = FALSE)
   file.copy(study_file, copy)
   small <- list(
     replace = replace,
-    datasets = datasets,
     project = normalizePath(project_of(study_file))
   )
   saveRDS(small, small_run_file(copy))
@@ -79,9 +78,9 @@ read_small_run <- function(study_file) {
   if (file.exists(file)) readRDS(file)
 }
 
-## The simulation with the stand-ins, its small design when it has one, and a
-## few datasets per task. The stand-ins come among the study's `functions`,
-## before those of a package. Only for functions that this study can call
+## The simulation with the stand-ins, and only what `smoke` says. The stand-ins
+## come among the study's `functions`, before those of a package. Only for
+## functions that this study can call
 small_simulation <- function(simulation, small, functions) {
   for (name in names(small$replace)) {
     if (exists(name, functions, mode = "function")) {
@@ -91,10 +90,96 @@ small_simulation <- function(simulation, small, functions) {
   # again, because a stand-in can be one of the functions in it
   again <- attr(simulation, "again")
   simulation <- eval(again$call, again$env)
-  simulation$design <- simulation$small %||% simulation$design
+  smoke <- simulation$smoke
+  tried <- rows_to_try(simulation$design, smoke$rows)
+  simulation$design <- simulation$design[tried, , drop = FALSE]
+  if (!is.null(smoke$methods)) {
+    simulation$methods <- simulation$methods[smoke$methods]
+  }
+  # a batch of two shows that a dataset does not depend on the one before it
+  sizes <- smoke$batches %||% c(2, 1)
   measured <- !is.null(simulation$stopping$measure)
-  simulation$stopping$target <- if (measured) 1e6 else small$datasets
-  simulation$stopping$first <- if (measured) small$datasets else NA_real_
+  simulation$stopping$target <- if (measured) 1e6 else sum(sizes)
+  simulation$stopping$first <- if (measured) sum(sizes) else NA_real_
+  # so that the first round has exactly these; batches_of() divides them
   simulation$stopping$batch <- 1
+  simulation$batch_sizes <- sizes
   simulation
+}
+
+
+## ---- What a smoke test tries: the argument `smoke` of simulation() ----------
+
+## Which rows have, in every column of `rows`, one of the values given for it
+rows_to_try <- function(design, rows) {
+  tried <- rep(TRUE, nrow(design))
+  for (name in names(rows)) {
+    tried <- tried & design[[name]] %in% rows[[name]]
+  }
+  tried
+}
+
+## Does it leave out tasks?
+tries_all <- function(simulation) {
+  is.null(simulation$smoke$rows) && is.null(simulation$smoke$methods)
+}
+
+check_smoke <- function(smoke, simulation) {
+  wrong <- function(text) {
+    cli::cli_abort(text, call = called_function(), .envir = parent.frame())
+  }
+  parts <- c("rows", "methods", "batches")
+  if (!has_names_of(smoke, parts)) {
+    wrong(
+      "{.arg smoke} must be a list with {.or {.code {parts}}}, such as {.code list(batches = c(2, 1))}."
+    )
+  }
+  rows <- smoke$rows
+  if (!is.null(rows)) {
+    design <- simulation$design
+    if (length(rows) == 0 || !has_names_of(rows, names(design))) {
+      wrong(
+        "{.code rows} in {.arg smoke} must be a list with columns of the design, such as {.code list(n = 50)}."
+      )
+    }
+    for (name in names(rows)) {
+      not_there <- setdiff(rows[[name]], design[[name]])
+      if (length(not_there) > 0 || length(rows[[name]]) == 0) {
+        wrong(
+          "{.code rows} in {.arg smoke}: no row of the design has {.code {name}} = {.val {not_there}}."
+        )
+      }
+    }
+    if (!any(rows_to_try(design, rows))) {
+      wrong("{.code rows} in {.arg smoke}: no row of the design has all these.")
+    }
+  }
+  methods <- smoke$methods
+  if (!is.null(methods)) {
+    there <- names(simulation$methods)
+    if (length(methods) == 0 || !all(methods %in% there)) {
+      wrong(c(
+        "{.code methods} in {.arg smoke} must be names of {.arg methods}.",
+        i = if (length(there) > 0) "They are {.val {there}}."
+      ))
+    }
+  }
+  sizes <- smoke$batches
+  if (!is.null(sizes)) {
+    ok <- is.numeric(sizes) && all(sizes %in% 1:1000) && sum(sizes) >= 2
+    if (!ok) {
+      wrong(
+        "{.code batches} in {.arg smoke} must be the number of datasets of each batch, together 2 or more."
+      )
+    }
+  }
+}
+
+## Is it a list in which everything has one of these names, and only once?
+has_names_of <- function(x, names) {
+  given <- names(x) %||% rep("", length(x))
+  is.list(x) &&
+    !is.data.frame(x) &&
+    all(given %in% names) &&
+    !anyDuplicated(given)
 }

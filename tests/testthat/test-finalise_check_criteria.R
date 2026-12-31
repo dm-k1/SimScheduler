@@ -59,7 +59,7 @@ test_that("a smoke test says what the first round will cost", {
     "first round will take about 24.0 core hours (3.0 hours on 2 workers)",
     fixed = TRUE
   )
-  # the tasks of a small design say nothing about the others
-  run$studies <- list(list(simulation = list(small = data.frame(n = 1))))
+  # some rows say nothing about the others
+  run$asked_for <- local_study(smoke = "list(rows = list(n = 1))")
   expect_null(cost_known(run, progress))
 })

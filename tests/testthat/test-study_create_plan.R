@@ -29,7 +29,7 @@ test_that("a plan with a mistake is refused", {
   refused("cannot go with `target`", target = 1, datasets_needed = 5)
   refused("`target` must be above 0", target = 0, first_datasets = 5)
   refused("`batch` must be whole", datasets_needed = 5, batch = 1.5)
-  refused("2 numbers, but the design has 3 rows", datasets_needed = 5:6)
+  refused("2 values, but the design has 3 rows", datasets_needed = 5:6)
   refused("one or more rows", design = "n", datasets_needed = 5)
   refused("almost 29", design = data.frame(n = 0.29 * 100), datasets_needed = 5)
   refused(

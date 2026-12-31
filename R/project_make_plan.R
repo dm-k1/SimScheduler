@@ -80,9 +80,6 @@ check_simulation <- function(simulation) {
   }
   check_methods(simulation$methods)
   check_design(simulation$design, "design", simulation)
-  if (!is.null(simulation$small)) {
-    check_design(simulation$small, "small", simulation)
-  }
   numbers <- simulation$stopping[c("target", "first", "batch")]
   fixed <- is.null(simulation$stopping$measure)
   names(numbers) <- c(
@@ -91,6 +88,7 @@ check_simulation <- function(simulation) {
     "batch"
   )
   check_one_or_each(numbers, nrow(simulation$design))
+  check_smoke(simulation$smoke, simulation)
 }
 
 ## `numbers`: a list with the names of the arguments
@@ -99,7 +97,7 @@ check_one_or_each <- function(numbers, rows) {
     given <- length(numbers[[name]])
     if (!given %in% c(1, rows)) {
       cli::cli_abort(
-        "{.arg {name}} has {given} numbers, but the design has {rows} row{?s}: give one, or one per row.",
+        "{.arg {name}} has {given} values, but the design has {rows} row{?s}: give one, or one per row.",
         call = called_function()
       )
     }

@@ -17,8 +17,7 @@ initialise_run <- function(study_files, settings) {
     study_files <- copy_small(
       study_files,
       settings$folder,
-      settings$replace,
-      settings$datasets
+      settings$replace
     )
   }
   locks <- list()

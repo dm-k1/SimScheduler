@@ -26,8 +26,6 @@ test_that("wrong settings and misspelled arguments are refused before anything r
     mode = "smoke",
     replace = list(draw = function(n) 1)
   )
-  refused("`datasets` is only for", datasets = 4)
-  refused("`datasets` is only for", mode = "estimate", datasets = 10)
   expect_error(
     run_simulations(study, worker = 1, budget = 1),
     "no argument `worker`"
@@ -43,7 +41,6 @@ test_that("a dry run and a smoke test check what only they have", {
   refused <- function(why, ..., mode = "dry") {
     expect_error(run_simulations(study, ..., mode = mode), why)
   }
-  refused("2 or more", datasets = 1, mode = "smoke")
   refused("same name", study, mode = "smoke")
   refused("each with the name", replace = list(function(n) 1))
   refused("each with the name", replace = list(draw = 1))

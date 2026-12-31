@@ -137,7 +137,28 @@ test_that("a simulation with a mistake is refused, and says which argument", {
   refused("`summarise` must be a function", summarise = "table")
   refused("`methods` must be a list", methods = same)
   refused("argument `m`", design = create_design(n = 1, m = 1))
-  refused("argument `m`", small = create_design(n = 1, m = 1))
+  smoke <- function(why, ...) refused(why, smoke = list(...))
+  refused("`smoke` must be a list", smoke = TRUE)
+  smoke("must be a list with `rows`", row = 1)
+  smoke("must be a list with `rows`", 1)
+  smoke("columns of the design", rows = 1)
+  smoke("columns of the design", rows = list(m = 1))
+  smoke("no row of the design has `n` = 2", rows = list(n = 1:2))
+  smoke("names of `methods`", methods = "mean")
+  for (batches in list(1, c(2, 0), 1.5, "2", numeric())) {
+    smoke("together 2 or more", batches = batches)
+  }
+  two <- function(n, k) 1
+  expect_error(
+    simulation(
+      data.frame(n = 1:2, k = 1:2),
+      two,
+      same,
+      datasets_needed = 1,
+      smoke = list(rows = list(n = 1, k = 2))
+    ),
+    "no row of the design has all these"
+  )
   expect_error(
     simulation(create_design(n = 1), function(n) 1, same, datasets_needed = 1),
     "a function with a name"

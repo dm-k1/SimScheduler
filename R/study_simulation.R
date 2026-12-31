@@ -265,8 +265,14 @@ create_design <- function(...) {
 #' @param methods Methods to compare when all the rest must stay the same: a
 #'   list of functions with names. Each gets the same datasets, on its own
 #'   worker. See [studies].
-#' @param small A small design for `mode = "smoke"` and `"dry"`. Without it they
-#'   try every row of `design`.
+#' @param smoke What `mode = "smoke"` and `"dry"` try, when that is not
+#'   everything: a list with one or more of these. The rest stays as it is.
+#'   * `rows`: which rows of the design, as a list of columns with the values to
+#'     try, such as `list(n = 50)`. With several columns a row must match all.
+#'   * `methods`: the names of the methods.
+#'   * `batches`: how many datasets each batch has, `c(2, 1)` by default: for
+#'     every task a batch of two and a batch of one. A spread can need a few more
+#'     datasets than a mean.
 #' @param drop_failed Leave the datasets that failed out of what `summarise`
 #'   gets? They are always in the saved results. See [studies].
 #'
@@ -310,7 +316,7 @@ simulation <- function(
   datasets_needed = needed_for_mcse,
   summarise = NULL,
   methods = NULL,
-  small = NULL,
+  smoke = list(),
   drop_failed = FALSE,
   plan = NULL
 ) {
@@ -353,7 +359,7 @@ simulation <- function(
       stopping = stopping,
       summarise = summarise,
       methods = methods,
-      small = small,
+      smoke = smoke,
       drop_failed = drop_failed,
       names = list(
         generate = name_in_code(substitute(generate)),

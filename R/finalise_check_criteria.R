@@ -69,12 +69,13 @@ same_again <- function(run, progress) {
 }
 
 ## What the first round of the real run takes, from the time each task took
-## here. NULL when a small design was tried: that has other tasks
+## here. NULL when only some were tried: the others can take much longer
 cost_known <- function(run, progress) {
-  if (!is.null(run$studies[[1]]$simulation$small)) {
+  simulation <- load_study(run$asked_for)
+  if (!tries_all(simulation)) {
     return(NULL)
   }
-  plan <- make_plan(load_study(run$asked_for))
+  plan <- make_plan(simulation)
   rounds <- vapply(
     run$tasks,
     function(task) task$target$first_round(plan[plan$task == task$name, ]),

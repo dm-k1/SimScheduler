@@ -120,8 +120,14 @@ test_that("without a path it is the plan with the study's name, wherever you are
   writeLines("wrong", file.path(elsewhere, "plan", "fake.csv"))
   withr::local_dir(elsewhere)
   expect_identical(nrow(load_study(study)$design), 2L)
+  change_study(
+    study,
+    "simulation(",
+    "simulation(smoke = list(rows = list(n = 1)),"
+  )
   smoke <- suppressMessages(run_simulations(study, mode = "smoke"))
-  expect_identical(smoke$status, c("done", "done"))
+  expect_identical(smoke$task, "number_n1")
+  expect_identical(smoke$status, "done")
 
   unlink(its_plan(study))
   expect_error(load_study(study), "plan/fake.csv.* is not there")

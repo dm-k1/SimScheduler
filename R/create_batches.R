@@ -56,7 +56,13 @@ queue_needed <- function(run, tasks) {
 
 batches_of <- function(run, id, datasets) {
   task <- run$tasks[[id]]
-  parts <- unname(split(datasets, ceiling(seq_along(datasets) / task$batch)))
+  # a smoke test has batches of given sizes, for all its datasets at once
+  batch <- if (is.null(task$batch_sizes)) {
+    ceiling(seq_along(datasets) / task$batch)
+  } else {
+    rep(seq_along(task$batch_sizes), task$batch_sizes)
+  }
+  parts <- unname(split(datasets, batch))
   # the smallest numbers that no saved batch has, and none that is still to come
   taken <- c(task$batches, run$new_batches[[id]])
   numbers <- setdiff(seq_len(length(taken) + length(parts)), taken)

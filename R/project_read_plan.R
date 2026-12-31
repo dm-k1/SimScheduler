@@ -5,7 +5,12 @@
 
 ## The columns that are not of the design. simulation() has arguments with these
 ## names
-plan_numbers <- c("target", "first_datasets", "datasets_needed", "batch")
+plan_numbers <- c(
+  "target",
+  "first_datasets",
+  "datasets_needed",
+  "batch"
+)
 
 ## The arguments of simulation() that a plan has: the design, and the numbers
 ## that are there

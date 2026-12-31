@@ -8,7 +8,6 @@ run_simulations(
   ...,
   mode = "full",
   replace = list(),
-  datasets = 4,
   seed = 0,
   workers,
   budget,
@@ -37,9 +36,6 @@ studies call it. This can be a function of the study or one of a package,
 when it is called without \verb{package::}. A stand-in must return what the real
 one does, with the same columns. Give random numbers: with constant ones an
 MCSE or an SD can be 0.}
-
-\item{datasets}{For \code{mode = "dry"} and \code{"smoke"}: datasets per task, at least
-2. A spread needs a few more than a mean.}
 
 \item{seed}{The master seed, one whole number: every other seed is made from
 it. Another one repeats the whole simulation with fresh random numbers.}
@@ -70,7 +66,7 @@ Others take the place of a failed dataset. What ran early and is not needed
 does not count here.}
 
 \item{max_lost}{How often a batch may lose its worker (a crash) or take too
-long before its group is set aside.}
+long before its task is set aside.}
 
 \item{max_minutes}{How long one batch may take, for a fit that never ends.
 Then it is stopped and counts as lost. Take it much longer than a batch
@@ -97,11 +93,11 @@ of the stand-ins. \code{\link[=read_batch]{read_batch()}} has the errors and war
 }
 \description{
 Runs the tasks of one or more studies on several workers. A task is a row of
-the design, and a batch some of its datasets. With \code{methods}, every method is
-a task of its own, and those of a row are a group: they are measured
-together. When the last batch of a row is back, its precision is measured. If
-that is not enough, the datasets it still lacks join the queue, where the
-longest batch goes first. No row waits for another.
+the design, and a batch some of its datasets. With \code{methods}, a batch is for
+one method, and the methods of a task are measured together: it is done when
+all of them are. When the last batch of a task is back, its precision is
+measured. If that is not enough, the datasets it still lacks join the queue,
+where the longest batch goes first. No task waits for another.
 }
 \details{
 When you change \code{target}, the next run measures again from \code{first_datasets}
@@ -120,11 +116,14 @@ versions of R and the packages in \verb{results/versions/} (see \code{\link[=sav
 
 \code{mode} says what kind of run it is. From quick to slow:
 \itemize{
-\item \code{"dry"}: does your own code work? A few datasets per task, with quick
-stand-ins (\code{replace}) for the functions that take long, such as a fit with
-Stan. Everything around them is real.
+\item \code{"dry"}: does your own code work? Three datasets per task and
+method, in a batch of two and a batch of one, with quick stand-ins (\code{replace}) for
+the functions that take long, such as a fit with Stan. Everything around
+them is real.
 \item \code{"smoke"}: do the real functions work too? The same without stand-ins. It
-also says what the first round will cost, and which tasks are slowest.
+also says what the first round will cost, and which tasks are slowest. A
+study can say which rows and methods to try, and in which batches: see
+\code{smoke} in \code{\link[=simulation]{simulation()}}. What the others cost is then not known.
 \item \code{"estimate"}: how long will it take? Runs the first round of every task
 (\code{first_datasets}, or one batch when the number of datasets is fixed),
 works out what is still needed, and stops. Nothing is lost: the full run
@@ -134,7 +133,7 @@ the longest batches take. Start with a small \code{batch} if you do not
 know that yet, and change it before the full run if needed. Then leave
 it as it is: datasets come in whole batches, so another \code{batch} can give a
 few more or less of them.
-\item \code{"full"}: until every group is precise enough. At the end it says which
+\item \code{"full"}: until every task is precise enough. At the end it says which
 tasks were slowest.
 }
 
@@ -150,10 +149,10 @@ datasets that is not always a mistake.
 
 \section{How far is it}{
 
-A message says when a group is done, needs more datasets, is set aside or has
+A message says when a task is done, needs more datasets, is set aside or has
 a dataset that failed. Every minute (\code{report_minutes}) there is a summary
 with the time that is left. That is "not known yet" until every task is
-timed, and "at least" while a group can still need more once it is measured.
+timed, and "at least" while a task can still need more once it is measured.
 An estimate gives two times: its own, and that of the full run after it.
 
 To see every task while it runs, use \code{\link[=watch_progress]{watch_progress()}} in a second terminal.

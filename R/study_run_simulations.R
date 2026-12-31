@@ -1,11 +1,11 @@
 #' Run simulation studies until they are precise enough
 #'
 #' Runs the tasks of one or more studies on several workers. A task is a row of
-#' the design, and a batch some of its datasets. With `methods`, every method is
-#' a task of its own, and those of a row are a group: they are measured
-#' together. When the last batch of a row is back, its precision is measured. If
-#' that is not enough, the datasets it still lacks join the queue, where the
-#' longest batch goes first. No row waits for another.
+#' the design, and a batch some of its datasets. With `methods`, a batch is for
+#' one method, and the methods of a task are measured together: it is done when
+#' all of them are. When the last batch of a task is back, its precision is
+#' measured. If that is not enough, the datasets it still lacks join the queue,
+#' where the longest batch goes first. No task waits for another.
 #'
 #' When you change `target`, the next run measures again from `first_datasets`
 #' on. It uses the saved batches, so nothing runs twice.
@@ -22,11 +22,14 @@
 #' @section Before the full run:
 #' `mode` says what kind of run it is. From quick to slow:
 #'
-#' * `"dry"`: does your own code work? A few datasets per task, with quick
-#'   stand-ins (`replace`) for the functions that take long, such as a fit with
-#'   Stan. Everything around them is real.
+#' * `"dry"`: does your own code work? Three datasets per task and
+#'   method, in a batch of two and a batch of one, with quick stand-ins (`replace`) for
+#'   the functions that take long, such as a fit with Stan. Everything around
+#'   them is real.
 #' * `"smoke"`: do the real functions work too? The same without stand-ins. It
-#'   also says what the first round will cost, and which tasks are slowest.
+#'   also says what the first round will cost, and which tasks are slowest. A
+#'   study can say which rows and methods to try, and in which batches: see
+#'   `smoke` in [simulation()]. What the others cost is then not known.
 #' * `"estimate"`: how long will it take? Runs the first round of every task
 #'   (`first_datasets`, or one batch when the number of datasets is fixed),
 #'   works out what is still needed, and stops. Nothing is lost: the full run
@@ -36,7 +39,7 @@
 #'   know that yet, and change it before the full run if needed. Then leave
 #'   it as it is: datasets come in whole batches, so another `batch` can give a
 #'   few more or less of them.
-#' * `"full"`: until every group is precise enough. At the end it says which
+#' * `"full"`: until every task is precise enough. At the end it says which
 #'   tasks were slowest.
 #'
 #' `"dry"` and `"smoke"` work in a temporary folder, so nothing in your project
@@ -49,10 +52,10 @@
 #' datasets that is not always a mistake.
 #'
 #' @section How far is it:
-#' A message says when a group is done, needs more datasets, is set aside or has
+#' A message says when a task is done, needs more datasets, is set aside or has
 #' a dataset that failed. Every minute (`report_minutes`) there is a summary
 #' with the time that is left. That is "not known yet" until every task is
-#' timed, and "at least" while a group can still need more once it is measured.
+#' timed, and "at least" while a task can still need more once it is measured.
 #' An estimate gives two times: its own, and that of the full run after it.
 #'
 #' To see every task while it runs, use [watch_progress()] in a second terminal.
@@ -92,8 +95,6 @@
 #'   when it is called without `package::`. A stand-in must return what the real
 #'   one does, with the same columns. Give random numbers: with constant ones an
 #'   MCSE or an SD can be 0.
-#' @param datasets For `mode = "dry"` and `"smoke"`: datasets per task, at least
-#'   2. A spread needs a few more than a mean.
 #' @param seed The master seed, one whole number: every other seed is made from
 #'   it. Another one repeats the whole simulation with fresh random numbers.
 #' @param workers How many batches run at the same time, each in an R process of
@@ -116,7 +117,7 @@
 #'   Others take the place of a failed dataset. What ran early and is not needed
 #'   does not count here.
 #' @param max_lost How often a batch may lose its worker (a crash) or take too
-#'   long before its group is set aside.
+#'   long before its task is set aside.
 #' @param max_minutes How long one batch may take, for a fit that never ends.
 #'   Then it is stopped and counts as lost. Take it much longer than a batch
 #'   needs: a dataset that is only slow should not be left out. Not used with
@@ -149,7 +150,6 @@ run_simulations <- function(
   ...,
   mode = "full",
   replace = list(),
-  datasets = 4,
   seed = 0,
   workers,
   budget,
@@ -168,8 +168,6 @@ run_simulations <- function(
     studies = list(...),
     mode = mode,
     replace = replace,
-    datasets = datasets,
-    datasets_given = !missing(datasets),
     seed = seed,
     workers = if (!missing(workers)) workers,
     budget = if (!missing(budget)) budget %||% Inf,

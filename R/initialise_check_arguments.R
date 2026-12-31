@@ -6,7 +6,7 @@
 ## not given. Gives them complete
 complete_arguments <- function(arguments) {
   check_no_names(arguments$studies)
-  with(arguments, check_mode(mode, replace, if (datasets_given) datasets))
+  with(arguments, check_mode(mode, replace))
   if (arguments$mode %in% c("dry", "smoke")) {
     arguments$workers <- arguments$workers %||% 0
     arguments$budget <- arguments$budget %||% Inf
@@ -99,9 +99,8 @@ cores_here <- function() {
   unname(parallelly::availableCores(methods = setdiff(ways, "mc.cores")))
 }
 
-## `replace` and `datasets` are refused where they would do nothing. `datasets`:
-## NULL when it was not given
-check_mode <- function(mode, replace, datasets) {
+## `replace` is refused where it would do nothing
+check_mode <- function(mode, replace) {
   modes <- c("full", "estimate", "smoke", "dry")
   if (!is.character(mode) || length(mode) != 1 || !mode %in% modes) {
     cli::cli_abort(
@@ -131,26 +130,6 @@ check_mode <- function(mode, replace, datasets) {
   ) {
     cli::cli_abort(
       "{.arg replace} must be a list of functions, each with the name it replaces.",
-      call = called_function()
-    )
-  }
-  if (is.null(datasets)) {
-    return(invisible())
-  }
-  if (!mode %in% c("smoke", "dry")) {
-    cli::cli_abort(
-      c(
-        "{.arg datasets} is only for {.code mode = \"smoke\"} and {.code \"dry\"}.",
-        i = "Here the study says how many."
-      ),
-      call = called_function()
-    )
-  }
-  if (
-    !is.numeric(datasets) || length(datasets) != 1 || !(datasets %in% 2:1000)
-  ) {
-    cli::cli_abort(
-      "{.arg datasets} must be a whole number, 2 or more.",
       call = called_function()
     )
   }

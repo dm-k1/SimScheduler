@@ -23,7 +23,7 @@ local_study <- function(
   generate = "number",
   analyse = "as_it_is",
   methods = "NULL",
-  small = "NULL",
+  smoke = "list()",
   env = parent.frame()
 ) {
   folder <- withr::local_tempdir("project-", .local_envir = env)
@@ -44,7 +44,7 @@ local_study <- function(
         ","
       ),
       paste0("  methods = ", methods, ","),
-      paste0("  small = ", small),
+      paste0("  smoke = ", smoke),
       ")"
     ),
     file
@@ -138,6 +138,7 @@ local_compare <- function(
   code = compare_code,
   design = "n = 5",
   stopping = "stop_rule = mcse_of_means, target = 0.1, first_datasets = 10, batch = 5",
+  smoke = "list()",
   env = parent.frame()
 ) {
   local_study(
@@ -147,6 +148,7 @@ local_compare <- function(
     generate = "sample_of",
     analyse = "centre",
     methods = "compared",
+    smoke = smoke,
     env = env
   )
 }

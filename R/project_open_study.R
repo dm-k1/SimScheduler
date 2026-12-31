@@ -93,7 +93,8 @@ task_of <- function(plan, i, simulation, folder) {
     arguments = arguments_of(plan, i),
     taken = taken_columns(row),
     group = paste0(study, "/", row$task),
-    batch = row$batch
+    batch = row$batch,
+    batch_sizes = simulation$batch_sizes
   )
 }
 
