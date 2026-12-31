@@ -47,14 +47,17 @@ study_name <- function(study_file) sub("[.]R$", "", basename(study_file))
 
 project_of <- function(study_file) dirname(dirname(study_file))
 
-## What one task runs: list(generate, analyse, method), `method` only with
-## `methods`. A method in the list is a function of its own, so a change in one
+## What one task runs: list(generate, analyse, method, settings), the last two
+## only with `methods`. `settings`: the arguments of the method itself. A method in the list is a function of its own, so a change in one
 ## says nothing about the others.
 functions_of <- function(row, simulation) {
+  with_method <- !is.na(row$methods)
+  settings <- paste0("arg_", names(simulation$settings), recycle0 = TRUE)
   list(
     generate = simulation$generate,
     analyse = simulation$analyse,
-    method = if (!is.na(row$methods)) simulation$methods[[row$arg_method]]
+    method = if (with_method) simulation$methods[[row$arg_method]],
+    settings = if (with_method) arguments_of(row[settings], 1)
   )
 }
 
@@ -67,7 +70,8 @@ arguments_for <- function(fn, arguments) {
   arguments[names(arguments) %in% takes]
 }
 
-## The plan with a row per method, that `analyse` gets as `method`. `task` stays
+## The plan with a row per method, that `analyse` gets as `method`, and its
+## settings, which are arguments of that task only. `task` stays
 ## that of the design's row; `id` is unique
 with_methods <- function(plan, simulation) {
   if (is.null(simulation$methods)) {
@@ -79,32 +83,14 @@ with_methods <- function(plan, simulation) {
   each <- plan[rows, , drop = FALSE]
   each$arg_method <- rep(methods, nrow(plan))
   each$id <- file.path(each$task, as_file_name(each$arg_method))
+  for (name in names(simulation$settings)) {
+    each[[paste0("arg_", name)]] <- rep(
+      simulation$settings[[name]],
+      nrow(plan)
+    )
+  }
   rownames(each) <- NULL
   each
-}
-
-## Each method is a function, with a folder of its own
-check_methods <- function(methods) {
-  if (is.null(methods)) {
-    return(invisible())
-  }
-  are_functions <- is.list(methods) && all(vapply(methods, is.function, NA))
-  if (
-    !are_functions ||
-      length(methods) == 0 ||
-      !all(nzchar(names(methods) %||% ""))
-  ) {
-    cli::cli_abort(
-      "{.arg methods} must be a list of functions with names.",
-      call = called_function()
-    )
-  }
-  if (anyDuplicated(tolower(as_file_name(names(methods))))) {
-    cli::cli_abort(
-      "Two of the {.arg methods} have the same name.",
-      call = called_function()
-    )
-  }
 }
 
 ## Before anything runs: do the functions take what the design gives them?
@@ -119,6 +105,8 @@ check_task_arguments <- function(fns, given, task) {
       call = called_function()
     )
   }
+  check_settings_not_taken(takes, names(fns$settings), task)
+  given <- setdiff(given, names(fns$settings))
   if (!"data" %in% takes$analyse) {
     cli::cli_abort(
       "{task}: the function in {.code analyse} needs an argument {.arg data}.",
@@ -135,6 +123,23 @@ check_task_arguments <- function(fns, given, task) {
   }
   check_values_given(fns$generate, given, task)
   check_values_given(fns$analyse, c("data", given), task)
+}
+
+## Only the method gets its settings. An argument with that name would silently
+## keep its default
+check_settings_not_taken <- function(takes, settings, task) {
+  for (part in names(takes)) {
+    both <- intersect(takes[[part]], settings)
+    if (length(both) > 0) {
+      cli::cli_abort(
+        c(
+          "{task}: the function in {.code {part}} has an argument {.arg {both[1]}}, but that is a setting of a method.",
+          i = "Only the method gets it. Give one of them another name."
+        ),
+        call = called_function()
+      )
+    }
+  }
 }
 
 ## Can the function be called with what the design has? `given`: all of it, also

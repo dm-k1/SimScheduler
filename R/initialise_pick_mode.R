@@ -96,7 +96,9 @@ small_simulation <- function(simulation, small, functions) {
   sizes <- sizes[tried]
   simulation$design <- simulation$design[tried, , drop = FALSE]
   if (!is.null(smoke$methods)) {
-    simulation$methods <- simulation$methods[smoke$methods]
+    tried <- match(smoke$methods, names(simulation$methods))
+    simulation$methods <- simulation$methods[tried]
+    simulation$settings <- simulation$settings[tried, , drop = FALSE]
   }
   together <- vapply(sizes, sum, 1)
   measured <- !is.null(simulation$stopping$measure)

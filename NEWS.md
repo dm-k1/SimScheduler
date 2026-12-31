@@ -1,5 +1,10 @@
 # SimScheduler (development version)
 
+* The new `create_method()` makes a method with settings to compare on the same
+  datasets, for `methods` in `simulation()`: `bayes = create_method(fit_bayes,
+  scale = c(0.5, 1))`. Every combination is a method, `analyse` calls
+  `method(data)` as before, and the results have a column for each setting. A
+  list of functions works as it did, and its saved batches stay usable.
 * A `generate` with `...` no longer gets the name of the method. A dataset could
   be another one for each method if the function used it. Saved batches stay
   usable.

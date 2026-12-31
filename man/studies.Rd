@@ -83,8 +83,8 @@ text say what a number belongs to, such as the name of a slope.
 diagnostics. May be left out. It is not used to decide when a task stops.
 }
 
-Their columns need other names than the columns of the design, \code{method} (with
-\code{methods}), \code{task}, \code{dataset}, \code{master_seed} and \code{error}: the results get
+Their columns need other names than the columns of the design, \code{method} and
+the settings of the methods (with \code{methods}), \code{task}, \code{dataset}, \code{master_seed} and \code{error}: the results get
 those from the design and from SimScheduler. A name that is taken is an
 error, unless it is of a column that is \code{NA} in that row.
 
@@ -153,6 +153,33 @@ changes, everything has to.
 }
 
 The results have a column \code{method}, with its name in the list.
+
+When a method has settings to compare, make it with \code{\link[=create_method]{create_method()}}. Every
+combination is then a method:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{fit_bayes <- function(data, prior, scale) ...
+fit_t <- function(data) ...
+
+methods = list(
+  bayes = create_method(
+    fit_bayes,
+    prior = c("normal", "cauchy"),
+    scale = c(0.5, 1)
+  ),
+  t_test = fit_t
+)
+}\if{html}{\out{</div>}}
+\itemize{
+\item \code{analyse} still calls \code{method(data)}: the settings are filled in. Only the
+method gets them, and not \code{generate} or \code{analyse}.
+\item The name has the settings in it, such as \code{bayes_normal_scale0.5}. The
+results also have a column for each setting, \code{NA} for a method without it,
+so you can plot an estimate by the design and a setting.
+\item New values can be added later, and only those run. A new setting changes the
+names, so that method runs again, except where the setting is \code{NA}.
+\item The data are made again for every combination. When that is slow and the
+method is quick, let one method return a row for each setting in \code{measured}.
+}
 }
 
 \section{The stopping rule}{
@@ -236,6 +263,7 @@ Medicine, 38}(11), 2074-2102. \doi{10.1002/sim.8086}
 \seealso{
 Other running:
 \code{\link[=create_design]{create_design()}},
+\code{\link[=create_method]{create_method()}},
 \code{\link[=create_plan]{create_plan()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},

@@ -88,16 +88,15 @@ try_dataset <- function(fns, arguments, dataset, seed, analysis_seed, taken) {
 run_dataset <- function(fns, arguments, dataset, seed, analysis_seed) {
   arguments$dataset <- dataset
   # also with `...`, generate does not see the method
-  of_method <- if (!is.null(fns$method)) "method"
-  for_data <- arguments[setdiff(names(arguments), of_method)]
+  arguments <- arguments[setdiff(names(arguments), of_the_method(fns))]
   data <- from_seed(
     seed,
-    call_with(fns$generate, arguments_for(fns$generate, for_data))
+    call_with(fns$generate, arguments_for(fns$generate, arguments))
   )
   arguments <- arguments_for(fns$analyse, arguments)
   arguments$data <- data
   if (!is.null(fns$method)) {
-    arguments$method <- fns$method
+    arguments$method <- fill_in(fns$method, fns$settings)
   }
   list(
     data = data,

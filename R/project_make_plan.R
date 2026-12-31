@@ -76,7 +76,6 @@ check_simulation <- function(simulation) {
     wrong("{.arg summarise} must be a function.")
   }
   check_drop_failed(simulation$drop_failed)
-  check_methods(simulation$methods)
   check_design(simulation$design, "design", simulation)
   numbers <- simulation$stopping[c("target", "first", "batch")]
   fixed <- is.null(simulation$stopping$measure)
@@ -169,6 +168,12 @@ check_design <- function(design, name, simulation) {
       "a column cannot be called {.code {short[short %in% taken][1]}}: SimScheduler uses that name itself."
     )
   }
+  both <- intersect(names(simulation$settings), c(short, taken))
+  if (length(both) > 0) {
+    wrong(
+      "a setting of a method cannot be called {.code {both[1]}}: the results have a column with that name already."
+    )
+  }
   simulation$design <- design
   # with one number, as those of the stopping rule are for the rows of `design`
   simulation$stopping[c("target", "first", "batch")] <- 1
@@ -201,13 +206,19 @@ arguments_of <- function(plan, i) {
   columns <- grep("^arg_", names(plan), value = TRUE)
   arguments <- as.list(plan[i, columns, drop = FALSE])
   names(arguments) <- sub("^arg_", "", columns)
-  Filter(Negate(is.na), arguments)
+  without_na(arguments)
 }
+
+without_na <- function(arguments) Filter(Negate(is.na), as.list(arguments))
 
 ## sample_of_skewed_n10: text as it is, numbers after their argument's name
 task_name <- function(plan, i) {
-  arguments <- arguments_of(plan, i)
-  parts <- Map(
+  parts <- name_parts(arguments_of(plan, i))
+  as_file_name(paste(c(plan$generate[i], parts), collapse = "_"))
+}
+
+name_parts <- function(arguments) {
+  Map(
     function(name, value) {
       if (is.character(value)) {
         value
@@ -218,7 +229,6 @@ task_name <- function(plan, i) {
     names(arguments),
     arguments
   )
-  as_file_name(paste(c(plan$generate[i], parts), collapse = "_"))
 }
 
 as_file_name <- function(name) gsub("[^A-Za-z0-9._-]+", "-", name)

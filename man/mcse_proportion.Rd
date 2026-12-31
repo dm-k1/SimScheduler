@@ -38,6 +38,7 @@ Statistician, 52}(2), 119-126. \doi{10.1080/00031305.1998.10480550}
 \seealso{
 Other running:
 \code{\link[=create_design]{create_design()}},
+\code{\link[=create_method]{create_method()}},
 \code{\link[=create_plan]{create_plan()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},

@@ -246,6 +246,24 @@ Every method gets the same data and as many datasets, on its own worker.
 The results have a column `method` with these names, and you can add a
 method later without running the others again.
 
+To compare settings of a method, such as the scale of a prior, make it with
+`create_method()`. Every combination of the settings is then a method:
+
+``` r
+methods = list(
+  bayes = create_method(
+    fit_bayes,
+    prior = c("normal", "cauchy"),
+    scale = c(0.5, 1)
+  ),
+  t_test = fit_t
+)
+```
+
+The names are such as `bayes_normal_scale0.5`, and the results also have the
+columns `prior` and `scale`. So you can plot an estimate by the design and a
+setting.
+
 ### Before a long run
 
 `mode` tries things out, from quick to slow:

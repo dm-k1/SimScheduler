@@ -71,8 +71,8 @@
 #' * `other`: a data frame with as many rows, with what is only saved, such as
 #'   diagnostics. May be left out. It is not used to decide when a task stops.
 #'
-#' Their columns need other names than the columns of the design, `method` (with
-#' `methods`), `task`, `dataset`, `master_seed` and `error`: the results get
+#' Their columns need other names than the columns of the design, `method` and
+#' the settings of the methods (with `methods`), `task`, `dataset`, `master_seed` and `error`: the results get
 #' those from the design and from SimScheduler. A name that is taken is an
 #' error, unless it is of a column that is `NA` in that row.
 #'
@@ -138,6 +138,33 @@
 #'   changes, everything has to.
 #'
 #' The results have a column `method`, with its name in the list.
+#'
+#' When a method has settings to compare, make it with [create_method()]. Every
+#' combination is then a method:
+#'
+#' ```
+#' fit_bayes <- function(data, prior, scale) ...
+#' fit_t <- function(data) ...
+#'
+#' methods = list(
+#'   bayes = create_method(
+#'     fit_bayes,
+#'     prior = c("normal", "cauchy"),
+#'     scale = c(0.5, 1)
+#'   ),
+#'   t_test = fit_t
+#' )
+#' ```
+#'
+#' * `analyse` still calls `method(data)`: the settings are filled in. Only the
+#'   method gets them, and not `generate` or `analyse`.
+#' * The name has the settings in it, such as `bayes_normal_scale0.5`. The
+#'   results also have a column for each setting, `NA` for a method without it,
+#'   so you can plot an estimate by the design and a setting.
+#' * New values can be added later, and only those run. A new setting changes the
+#'   names, so that method runs again, except where the setting is `NA`.
+#' * The data are made again for every combination. When that is slow and the
+#'   method is quick, let one method return a row for each setting in `measured`.
 #'
 #' @section The stopping rule:
 #' A task stops when its results are precise enough. For that, `simulation()`
@@ -282,13 +309,15 @@ create_design <- function(...) {
 #'   See [studies].
 #' @param summarise A function of all results, that makes the results tables.
 #' @param methods Methods to compare when all the rest must stay the same: a
-#'   list of functions with names. Each gets the same datasets, on its own
-#'   worker. See [studies].
+#'   list of functions with names, or of what [create_method()] gives when a
+#'   method has settings. Each gets the same datasets, on its own worker. See
+#'   [studies].
 #' @param smoke What `mode = "smoke"` and `"dry"` try, when that is not
 #'   everything: a list with one or more of these. The rest stays as it is.
 #'   * `rows`: which rows of the design, as a list of columns with the values to
 #'     try, such as `list(n = 50)`. With several columns a row must match all.
-#'   * `methods`: the names of the methods.
+#'   * `methods`: the names of the methods, with their settings, such as
+#'     `"bayes_scale0.5"`.
 #'   * `batches`: how many datasets each batch has, `c(2, 1)` by default: for
 #'     every task a batch of two and a batch of one. A spread can need a few more
 #'     datasets than a mean.
@@ -374,6 +403,7 @@ simulation <- function(
     batch,
     datasets_needed
   )
+  expanded <- expand_methods(methods)
   described <- structure(
     list(
       design = design,
@@ -381,7 +411,8 @@ simulation <- function(
       analyse = analyse,
       stopping = stopping,
       summarise = summarise,
-      methods = methods,
+      methods = expanded$methods,
+      settings = expanded$settings,
       smoke = smoke,
       drop_failed = drop_failed,
       names = list(
