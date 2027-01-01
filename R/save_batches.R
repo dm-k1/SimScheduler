@@ -1,10 +1,10 @@
 ## =====================================================================
-##  Save now, or wait? A manager: load_scheduler.R starts it with what is back.
+##  Save now, or wait? A step: load_scheduler.R starts it with what is back.
 ##  It has the batches that wait to be saved, in `run$to_save`. Before anything
 ##  is saved, this run must still have the lock on its studies
 ## =====================================================================
 
-## `results`: what create_batches() gives. Gives per task the datasets that are
+## `results`: what run_batches() gives. Gives per task the datasets that are
 ## saved now
 save_batches <- function(run, results) {
   check_locks(run$locks)

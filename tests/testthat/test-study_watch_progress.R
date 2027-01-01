@@ -92,7 +92,7 @@ test_that("only the run that wrote last is shown, with all its studies", {
 
 test_that("a run of which nothing is back yet can be shown", {
   study <- local_study()
-  local_mocked_bindings(create_batches = function(run, needed) {
+  local_mocked_bindings(run_batches = function(run) {
     lines <<- capture.output(watch_progress(project_of(study), once = TRUE))
     stop("seen")
   })

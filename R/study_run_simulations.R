@@ -4,8 +4,13 @@
 #' the design, and a batch some of its datasets. With `methods`, a batch is for
 #' one method, and the methods of a task are measured together: it is done when
 #' all of them are. When the last batch of a task is back, its precision is
-#' measured. If that is not enough, the datasets it still lacks join the queue,
-#' where the longest batch goes first. No task waits for another.
+#' measured. If that is not enough, the datasets it still lacks join the queue.
+#' No task waits for another.
+#'
+#' Every task first gets one batch, so that you soon know how long all of it
+#' takes. Then come the rest of the first datasets of each task, and after that
+#' all others. Within these the longest batch goes first. The order never
+#' changes the results.
 #'
 #' When you change `target`, the next run measures again from `first_datasets`
 #' on. It uses the saved batches, so nothing runs twice.

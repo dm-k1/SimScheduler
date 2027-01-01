@@ -136,11 +136,13 @@ test_that("in an estimate, no method starts early", {
 first_round_back <- function(study) {
   run <- new.env()
   run$settings <- list(max_failed = Inf, only_first_round = FALSE)
+  run$cores_per_worker <- 1
   run$studies <- list(open_study(study))
   list_tasks(run)
   for (id in names(run$tasks)) {
     run$tasks[[id]]$datasets <- data.frame(
       dataset = seq_len(run$tasks[[id]]$round),
+      seconds = 1,
       error = NA_character_
     )
   }
@@ -158,7 +160,7 @@ test_that("one method that is back asks for more early, only when it is not prec
   one_back <- function() {
     run <- first_round_back(local_compare())
     run$tasks[[2]]$datasets <- run$tasks[[2]]$datasets[0, ]
-    next_step(run, names(run$groups))
+    measure_saved(run)
     run
   }
   expect_equal(wanted(one_back()), c(10, 10))
@@ -166,7 +168,8 @@ test_that("one method that is back asks for more early, only when it is not prec
   run <- one_back()
   expect_equal(wanted(run), c(25, 25))
   # and not again when nothing else is back
-  next_step(run, names(run$groups))
+  track_tasks(run, changed = names(run$groups))
+  expect_length(run$to_measure, 0)
   expect_identical(measured, c("mean", "mean"))
 })
 
@@ -180,7 +183,7 @@ test_that("what a method asked for early does not change how many datasets there
   })
   group <- names(run$groups)
   run$status[[group]]$measured_early <- "mean"
-  next_step(run, group)
+  measure_saved(run)
   expect_equal(wanted(run), c(15, 15)) # one batch more
   # in the new round, each method can be measured early again
   expect_null(run$status[[group]]$measured_early)

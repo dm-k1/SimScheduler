@@ -11,7 +11,7 @@
 ##    |                               create_seeds.R
 ##    |- a seed per group             for a study's own function in
 ##    |                               `stop_rule`: group_seed() in
-##    |                               track_measure_target.R
+##    |                               measure_tasks.R
 ##    `- a seed for `summarise`       summary_seed() in finalise_save_tables.R
 ##
 ##  A seed is made from names only: not from the batch, the worker or the order.

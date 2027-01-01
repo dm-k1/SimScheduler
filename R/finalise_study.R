@@ -1,5 +1,5 @@
 ## =====================================================================
-##  What came out? A manager: load_scheduler.R starts it at the end of the run
+##  What came out? A step: load_scheduler.R starts it at the end of the run
 ## =====================================================================
 
 ## Every study of which all tasks are done gets its results, its tables and its

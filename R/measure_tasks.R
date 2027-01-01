@@ -1,7 +1,29 @@
 ## =====================================================================
 ##  How precise are the results of a group, and how many datasets do they need?
-##  Its target says so: here it gets the results, and its answer is checked
+##  A step of the line: load_scheduler.R starts it after save. The group's
+##  target says so: here it gets the results, and its answer is checked. This is
+##  the only step that reads saved results. Only track decides what happens then
 ## =====================================================================
+
+## Measures what track asked for, from what is saved. Gives per group what was
+## asked, and in `now` what measure() gives, or its error
+measure_tasks <- function(run) {
+  lapply(run$to_measure, function(asked) {
+    tasks <- lapply(run$tasks[asked$ids], in_this_round)
+    c(asked, list(now = tryCatch(measure(run, tasks), error = identity)))
+  })
+}
+
+## All rounds that are saved already, before anything runs. Several can be, so
+## track and measure take turns until nothing is left to measure
+measure_saved <- function(run) {
+  track_tasks(run, changed = names(run$groups))
+  while (length(run$to_measure) > 0) {
+    # apart: track empties `to_measure` first
+    measured <- measure_tasks(run)
+    track_tasks(run, measured = measured)
+  }
+}
 
 ## How precise a group is now: list(precision, target, needed). Only from what
 ## the study put in `measured`, and what the design says of a task: its name,

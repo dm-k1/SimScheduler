@@ -1,8 +1,16 @@
 ## =====================================================================
-##  Starts each manager of a run and passes its result on to the next. A manager
-##  does not call another one: initialise_run(), track_tasks(),
-##  repeat_saved(), create_batches(), save_batches(), report_progress() and
-##  finalise_study()
+##  Starts each step (a manager) of a run and passes its result on to the next. The steps
+##  are one line, and the middle of it goes round:
+##
+##    initialise
+##    repeat: track, configure, run, save, measure
+##    finalise
+##
+##  The lists that they share, and who writes them:
+##    tasks       initialise makes it, and then only track
+##    needed      track
+##    to_measure  track
+##    queue       configure fills it, run takes from it
 ## =====================================================================
 
 ## `arguments`: those of run_simulations(). Gives the progress table
@@ -62,25 +70,27 @@ try_managers <- function(study_file, settings) {
   outcome
 }
 
-## What is needed is calculated, what is back is saved, and what is saved may
-## change what is needed: until no worker has anything to do and everything is
-## saved
+## The line of steps. It goes round until no worker has anything to do,
+## everything is saved and nothing is left to measure
 work <- function(run) {
   # as long as there are workers, so that they inherit it
   withr::local_envvar(settings_for_workers())
   on.exit(if (!is.null(run$pool)) run$pool$stop(), add = TRUE)
   on.exit(save_all(run), add = TRUE)
-  needed <- track_tasks(run)
+  initialise_tasks(run)
   report_progress(run)
-  repeat_saved(run, needed)
+  repeat_saved(run)
+  back <- saved <- measured <- list()
   repeat {
-    results <- create_batches(run, needed)
-    saved <- save_batches(run, results)
-    if (results$idle && length(saved) == 0) {
+    track_tasks(run, saved, measured, back$gave_up)
+    report_progress(run)
+    configure_batches(run)
+    back <- run_batches(run)
+    saved <- save_batches(run, back)
+    measured <- measure_tasks(run)
+    if (back$idle && length(saved) == 0) {
       break
     }
-    needed <- track_tasks(run, saved, results$gave_up)
-    report_progress(run)
   }
   if (run$over_budget) {
     track_stopped(run)

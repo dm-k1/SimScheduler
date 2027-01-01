@@ -4,44 +4,63 @@
 ## =====================================================================
 
 ## What a group does now. It leaves the group's state, and in `wanted` how many
-## datasets each task must have.
-## Its datasets come in rounds. When every task has those of the round, the
-## group is measured, and it is done or the next round begins.
-next_step <- function(run, group) {
-  ids <- run$groups[[group]]
+## datasets each task must have. Its datasets come in rounds. When every task
+## has those of the round, the group is measured: that is another step, so here
+## it is only asked for, in `to_measure`. `new_round`: one has just begun
+next_step <- function(run, group, new_round = FALSE) {
+  tasks <- lapply(run$tasks[run$groups[[group]]], in_this_round)
+  # each round again: what ran early can belong to this one
   most <- run$settings$max_failed
-  needs_more <- FALSE
-  repeat {
-    tasks <- lapply(run$tasks[ids], in_this_round)
-    # each round again: what ran early can belong to this one
-    failed <- lapply(tasks, failed_so_far, run$tasks)
-    if (any(lengths(failed) > most)) {
-      reasons <- too_many_failed(tasks, failed, most)
-      return(set_aside(run, group, reasons[[1]], names(reasons), reasons))
-    }
-    back <- vapply(tasks, round_is_back, NA, run$tasks)
-    if (!all(back)) {
-      if (needs_more) {
-        tell_more(run, group, tasks)
-      }
-      return(wait_for_round(run, group, tasks, back))
-    }
-    if (!tasks[[1]]$target$measured) {
-      return(finish(run, group))
-    }
-
-    now <- tryCatch(measure(run, tasks), error = identity)
-    if (inherits(now, "error")) {
-      return(set_aside(run, group, condition_text(now)))
-    }
-    found <- c("precision", "target")
-    run$status[[group]][found] <- now[found]
-    if (now$precision <= now$target) {
-      return(finish(run, group))
-    }
-    begin_round(run, group, tasks, now$needed)
-    needs_more <- TRUE
+  failed <- lapply(tasks, failed_so_far, run$tasks)
+  if (any(lengths(failed) > most)) {
+    reasons <- too_many_failed(tasks, failed, most)
+    return(set_aside(run, group, reasons[[1]], names(reasons), reasons))
   }
+  back <- vapply(tasks, round_is_back, NA, run$tasks)
+  if (!all(back)) {
+    if (new_round) {
+      tell_more(run, group, tasks)
+    }
+    return(wait_for_round(run, group, tasks, back))
+  }
+  if (!tasks[[1]]$target$measured) {
+    return(finish(run, group))
+  }
+  ask_to_measure(run, group, names(tasks))
+}
+
+## `ids`: the tasks of the group to measure together. `early`: only some of
+## them, before the round is back
+ask_to_measure <- function(run, group, ids, early = FALSE) {
+  run$to_measure[[group]] <- list(ids = ids, early = early)
+}
+
+## What a group does with its precision: it is done, it is set aside, or the
+## next round begins. Gives TRUE when that began. `measured`: what
+## measure_tasks() gives for it
+use_measured <- function(run, group, measured) {
+  now <- measured$now
+  failed <- inherits(now, "error")
+  tasks <- lapply(run$tasks[run$groups[[group]]], in_this_round)
+  if (measured$early) {
+    # with an error it may need the other methods too: then it waits for them
+    if (!failed && now$precision > now$target) {
+      ask_early(run, group, tasks, now$needed)
+    }
+    return(FALSE)
+  }
+  if (failed) {
+    set_aside(run, group, condition_text(now))
+    return(FALSE)
+  }
+  found <- c("precision", "target")
+  run$status[[group]][found] <- now[found]
+  if (now$precision <= now$target) {
+    finish(run, group)
+    return(FALSE)
+  }
+  begin_round(run, group, tasks, now$needed)
+  TRUE
 }
 
 ## `tasks`: with the datasets of the new round
@@ -92,8 +111,8 @@ begin_round <- function(run, group, tasks, needed) {
 
 ## With `methods`: some have the datasets of this round, others not yet. When
 ## one of those is not precise enough, all methods need more, so these can run
-## now. The least precise method decides in the end, so this changes when a
-## dataset runs and not how many there are.
+## now: see use_measured(). The least precise method decides in the end, so this
+## changes when a dataset runs and not how many there are.
 start_early <- function(run, group, tasks, back) {
   if (is.na(tasks[[1]]$row$methods) || !tasks[[1]]$target$measured) {
     return(invisible())
@@ -105,17 +124,7 @@ start_early <- function(run, group, tasks, back) {
     return(invisible())
   }
   run$status[[group]]$measured_early <- c(measured, new)
-  tryCatch(
-    {
-      now <- measure(run, tasks[method %in% new])
-      if (now$precision > now$target) {
-        ask_early(run, group, tasks, now$needed)
-      }
-    },
-    # it may need the other methods too: then it waits for them
-    error = function(e) NULL
-  )
-  invisible()
+  ask_to_measure(run, group, names(tasks)[method %in% new], early = TRUE)
 }
 
 ## A task with the datasets of the present round only

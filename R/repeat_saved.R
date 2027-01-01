@@ -1,5 +1,5 @@
 ## =====================================================================
-##  Does a study that goes on still give the same results? A manager:
+##  Does a study that goes on still give the same results? A step:
 ##  load_scheduler.R starts it once, before anything new runs. The last saved
 ##  dataset of each task runs again and is compared with what was saved. That
 ##  also shows what the code does not: another data file, or another program
@@ -9,12 +9,12 @@
 ## Only for tasks that still have something to run. It only tells: a difference
 ## can be meant, or come from another kind of processor. Nothing is saved, and
 ## the time is not in the core hours
-repeat_saved <- function(run, needed) {
+repeat_saved <- function(run) {
   # over the budget nothing new starts
-  if (!run$settings$check_saved || needed$hours >= run$settings$budget) {
+  if (!run$settings$check_saved || run$hours >= run$settings$budget) {
     return(invisible())
   }
-  runs <- Filter(function(task) length(task$datasets) > 0, needed$tasks)
+  runs <- Filter(function(task) length(task$datasets) > 0, run$needed)
   last <- vapply(run$tasks[names(runs)], last_good_dataset, 1)
   last <- last[!is.na(last)]
   if (length(last) == 0) {

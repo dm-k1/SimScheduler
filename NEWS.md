@@ -5,6 +5,9 @@
   scale = c(0.5, 1))`. Every combination is a method, `analyse` calls
   `method(data)` as before, and the results have a column for each setting. A
   list of functions works as it did, and its saved batches stay usable.
+* Every task now gets one batch first, so the time that is left is known sooner.
+  Then come the rest of the first datasets, and then all others, the longest
+  batch first. The results and saved batches stay the same.
 * When one of the `methods` fails too often, or its batch is lost too often, the
   message says that the whole task is set aside, and because of which method. In
   the progress table that method has the reason, and the others have `set aside

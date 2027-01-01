@@ -1,5 +1,5 @@
 ## =====================================================================
-##  How far is it? A manager: load_scheduler.R starts it during the run and at
+##  How far is it? A step: load_scheduler.R starts it during the run and at
 ##  the end
 ## =====================================================================
 

@@ -1,32 +1,43 @@
 ## =====================================================================
-##  What does each task still need? A manager: load_scheduler.R starts it, at
-##  the start of a run and each time something was saved
+##  What does each task still need? A step of the line: load_scheduler.R starts
+##  it each time round. Only track changes the list of tasks and the status of
+##  their groups
 ## =====================================================================
 
-## `saved`: the datasets that were saved just now, per task; NULL: the start of
-## the run. `gave_up`: a batch that was lost too often, list(group,
-## task, reason).
+## `saved`: the datasets that were saved just now, per task. `measured`: what
+## measure_tasks() gives. `gave_up`: a batch that was lost too often, list(group,
+## task, reason). `changed`: other groups to look at; at the start all of them.
 ## A task has only what is saved. So when it has all of its round, that is in
-## its file and can be measured. Gives what must be calculated, and how long all
-## of it takes: see what_is_needed()
-track_tasks <- function(run, saved = NULL, gave_up = NULL) {
-  if (is.null(saved)) {
-    list_tasks(run)
-    check_code(run, run$settings$extra, run$settings$accept)
-    changed <- names(run$groups)
-  } else {
-    for (id in names(saved)) {
-      add_datasets(run, id, saved[[id]])
-      tell_failed(run, id, saved[[id]]$error)
-    }
-    changed <- unique(vapply(run$tasks[names(saved)], `[[`, "", "group"))
+## its file and can be measured. Leaves in `to_measure` what must be measured
+## now, and the rest in `needed`: see what_is_needed()
+track_tasks <- function(
+  run,
+  saved = NULL,
+  measured = NULL,
+  gave_up = NULL,
+  changed = character()
+) {
+  run$to_measure <- list()
+  # before what is saved now: it was measured without that
+  new_round <- names(measured)[vapply(
+    names(measured),
+    function(group) use_measured(run, group, measured[[group]]),
+    NA
+  )]
+  for (id in names(saved)) {
+    add_datasets(run, id, saved[[id]])
+    tell_failed(run, id, saved[[id]]$error)
   }
+  with_saved <- vapply(run$tasks[names(saved)], `[[`, "", "group")
+  changed <- unique(c(changed, names(measured), with_saved))
   if (!is.null(gave_up) && !is_over(run, gave_up$group)) {
     set_aside(run, gave_up$group, gave_up$reason, gave_up$task)
     changed <- union(changed, gave_up$group)
   }
   for (group in changed) {
-    if (!is_over(run, group)) next_step(run, group)
+    if (!is_over(run, group)) {
+      next_step(run, group, new_round = group %in% new_round)
+    }
   }
   what_is_needed(run, changed)
 }
@@ -43,35 +54,39 @@ tell_failed <- function(run, id, errors) {
   }
 }
 
-## list(tasks, hours). `tasks`: what each task of the changed groups needs now:
+## Writes in `needed` what each task of the changed groups needs now:
 ##   datasets     the ones it lacks and that may run, also those that a worker
 ##                already has
-##   this_round   those of the present round, when others were asked for early
-##                (or else NULL)
+##   early        which of these were asked for before this round is back
 ##   seconds      per dataset, NA while none is back
 ##   over         its group is done or set aside: nothing of it has to start
-## `hours`: the core hours of the whole run, spent and still expected
+## and in `hours` the core hours of the whole run, spent and still expected.
+## `changed` has the tasks that configure must look at
 what_is_needed <- function(run, changed) {
   ids <- unlist(run$groups[changed], use.names = FALSE)
-  if (length(ids) > 0) {
-    run$hours_left[ids] <- hours_to_run_now(run, ids)
-    run$hours <- hours_spent(run) + sum(run$hours_left, na.rm = TRUE)
+  if (length(ids) == 0) {
+    return(invisible())
   }
-  tasks <- lapply(run$tasks[ids], function(task) {
+  run$hours_left[ids] <- hours_to_run_now(run, ids)
+  run$hours <- hours_spent(run) + sum(run$hours_left, na.rm = TRUE)
+  run$needed[ids] <- lapply(run$tasks[ids], function(task) {
     over <- is_over(run, task$group)
     datasets <- if (!over) to_run_now(task, run)
     if (length(datasets) > 0) {
       run$status[[task$group]]$state <- "running"
     }
-    early <- !is.null(run$status[[task$group]]$measured_early)
+    asked_early <- !is.null(run$status[[task$group]]$measured_early)
     list(
       datasets = datasets,
-      this_round = if (early) datasets_missing(in_this_round(task), run$tasks),
+      early = if (asked_early) {
+        setdiff(datasets, datasets_missing(in_this_round(task), run$tasks))
+      },
       seconds = seconds_per_dataset(task),
       over = over
     )
   })
-  list(tasks = tasks, hours = run$hours)
+  run$changed <- union(run$changed, ids)
+  invisible()
 }
 
 ## The budget was not enough for these
@@ -94,9 +109,10 @@ tasks_so_far <- function(opened) {
   run$seed <- opened$seed
   run$studies <- stats::setNames(list(opened), opened$folder)
   run$settings <- list(max_failed = Inf, only_first_round = TRUE)
+  run$cores_per_worker <- 1
   list_tasks(run)
+  suppressMessages(measure_saved(run))
   for (group in names(run$groups)) {
-    suppressMessages(next_step(run, group))
     state <- run$status[[group]]$state
     if (startsWith(state, "set aside")) {
       # nolint next: object_usage_linter. In the message.

@@ -30,7 +30,9 @@ test_that("a run that stops after any batch goes on to the same results", {
         started <- 0
         pool$start <- function(batch) {
           started <<- started + 1
-          if (started > batches) stop("stopped here")
+          if (started > batches) {
+            stop("stopped here")
+          }
           start(batch)
         }
         pool
@@ -57,4 +59,48 @@ test_that("a run that has spent its budget measures what is back, and starts not
   expect_length(saved_files(study), 1)
   expect_gt(progress$asked_for, 4)
   expect_false(is.na(progress$precision))
+})
+
+test_that("only the step that owns a list writes it", {
+  owners <- list(
+    tasks = c(
+      "list_tasks",
+      "add_datasets",
+      "begin_round",
+      "ask_early",
+      "finish",
+      "set_aside"
+    ),
+    needed = "what_is_needed",
+    to_measure = c("track_tasks", "ask_to_measure"),
+    # run empties it over the budget, and puts back a batch that was lost
+    queue = c("configure_batches", "run_batches", "hand_out", "take_back")
+  )
+  package <- asNamespace("SimScheduler")
+  functions <- Filter(is.function, as.list(package, all.names = TRUE))
+  ## The functions that assign to run$<name>, or to a part of it
+  writers <- function(name) {
+    list <- paste0("^run[$]", name, "($|[[$])")
+    assigns <- function(code) {
+      if (!is.call(code)) {
+        return(FALSE)
+      }
+      if (identical(code[[1]], as.name("<-"))) {
+        if (grepl(list, paste(deparse(code[[2]]), collapse = ""))) {
+          return(TRUE)
+        }
+      }
+      # x[, 1] has an empty part
+      parts <- Filter(
+        function(part) !identical(part, quote(expr = )),
+        as.list(code)
+      )
+      any(vapply(parts, assigns, NA))
+    }
+    names(Filter(function(fn) assigns(body(fn)), functions))
+  }
+  for (name in names(owners)) {
+    # new_run() makes them empty
+    expect_setequal(setdiff(writers(name), "new_run"), owners[[name]])
+  }
 })

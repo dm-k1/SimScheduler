@@ -100,13 +100,13 @@ test_that("what is back is saved when a run stops with an error", {
   # only the first batch is saved at once: more of the round is on its way
   study <- local_study("n = 1", "datasets_needed = 10")
   calls <- 0
-  original <- create_batches
-  local_mocked_bindings(create_batches = function(run, needed) {
+  original <- run_batches
+  local_mocked_bindings(run_batches = function(run) {
     calls <<- calls + 1
     if (calls == 4) {
       stop("stopped here")
     }
-    original(run, needed)
+    original(run)
   })
   expect_error(quiet_run(study), "stopped here")
   expect_length(saved_files(study), 3)

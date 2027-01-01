@@ -1,5 +1,5 @@
 ## =====================================================================
-##  What do we run, and may we? A manager: load_scheduler.R starts it first
+##  What do we run, and may we? The first step: load_scheduler.R starts it
 ## =====================================================================
 
 ## Once per call of run_simulations(): gives the settings, with what their mode
@@ -32,9 +32,17 @@ initialise_run <- function(study_files, settings) {
   run
 }
 
+## With the workers' settings in place: lists the tasks of the run, checks that
+## their code belongs to what is saved, and measures that
+initialise_tasks <- function(run) {
+  list_tasks(run)
+  check_code(run, run$settings$extra, run$settings$accept)
+  measure_saved(run)
+}
+
 ## Everything about a run, in an environment that changes as it goes. Each part
-## is changed by one manager. track_tasks() adds the tasks and the status of
-## their groups
+## is changed by one step: see load_scheduler.R. initialise_tasks() adds the
+## tasks and the status of their groups
 new_run <- function(study_files, settings, locks) {
   run <- new.env()
   run$seed <- settings$seed
@@ -51,6 +59,9 @@ new_run <- function(study_files, settings, locks) {
     check_seeds_made_with(opened)
   }
   names(run$studies) <- vapply(run$studies, `[[`, "", "folder")
+  run$needed <- list() # what each task needs: see what_is_needed()
+  run$changed <- character() # the tasks of which that is new
+  run$to_measure <- list() # per group: see ask_to_measure()
   run$queue <- list() # batches waiting for a worker
   run$running <- list() # batches at a worker
   run$in_batches <- list() # the datasets of each task that were in the queue
