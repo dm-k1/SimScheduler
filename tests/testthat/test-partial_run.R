@@ -1,7 +1,7 @@
 ## A run with two tasks, of which one already has datasets
 part_of <- function(study, asked, ...) {
   opened <- open_study(study)
-  settings <- list(workers = 0, max_minutes = Inf, cores_per_worker = 1)
+  settings <- list(workers = 0, cores_per_worker = 1)
   partial_new(opened$tasks, asked, opened$seed, settings, ...)
 }
 

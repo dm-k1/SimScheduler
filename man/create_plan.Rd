@@ -6,28 +6,40 @@
 \title{A plan: what runs, and until when}
 \usage{
 create_plan(
-  design,
-  target = NULL,
+  generate,
+  analyse = NULL,
+  tasks = NULL,
+  precision_measure = NULL,
   first_datasets = NULL,
-  batch = if (is.null(datasets_needed)) first_datasets else 1,
-  datasets_needed = NULL,
-  smoke = list(),
+  batch = 50,
   drop_failed = FALSE
 )
 
 write_plan(plan, file)
 }
 \arguments{
-\item{design}{What you vary, from \code{\link[=create_design]{create_design()}} or any data frame. Its
-columns cannot have the name of a setting; see below.}
+\item{generate}{The function that makes one dataset, or its name as text, for
+a plan in a file that does not have the function. With a name, a wrong
+argument is only found when the study is read.}
 
-\item{target, first_datasets, batch}{The numbers of the stopping rule, as in
-\code{\link[=simulation]{simulation()}}: one for all rows, or one per row.}
+\item{analyse}{The function that analyses it, its name, or what
+\code{\link[=create_analysis]{create_analysis()}} gives. Leave it out to give it to \code{\link[=simulation]{simulation()}}.}
 
-\item{datasets_needed}{A fixed number of datasets, instead of \code{target} and
-\code{first_datasets}.}
+\item{tasks}{What varies: a \code{\link[=create_task]{create_task()}}, such as \code{create_task(n = c(10, 50))}, a list of them, or a data frame with a row per task. Without it, one
+kind of dataset runs.}
 
-\item{smoke, drop_failed}{As in \code{\link[=simulation]{simulation()}}.}
+\item{precision_measure}{When a setting has enough datasets:
+\code{measure_mcse(0.02)}, until the mean is that precise, \code{measure_count(500)}, a fixed number, or
+one of your own. See \code{\link[=measure_mcse]{measure_mcse()}}.}
+
+\item{first_datasets}{How many datasets run before the first measurement.
+\code{NULL}: 100, and none with \code{measure_count()}.}
+
+\item{batch}{How many datasets one worker does at a time. When fewer are
+needed, the batch is smaller. Take fewer when one dataset takes long.}
+
+\item{drop_failed}{Leave the datasets that failed out of what \code{summarise}
+gets? They are always in the saved results. See \link{studies}.}
 
 \item{plan}{What \code{create_plan()} gives.}
 
@@ -35,14 +47,13 @@ columns cannot have the name of a setting; see below.}
 folder. The folder is made when it is not there.}
 }
 \value{
-\code{create_plan()}: a data frame, the design with a column for each
-setting. Put plans together with \code{\link[=rbind]{rbind()}}, such as for rows with other
-targets. \code{write_plan()}: the name of the file, invisibly.
+\code{create_plan()}: a data frame. \code{write_plan()}: the name of the file,
+invisibly.
 }
 \description{
-\code{create_plan()} puts the design of a study and all its settings in one table,
-with a row per task. \code{write_plan()} saves it as a CSV file. A study
-without a \code{design} uses the CSV file with its own name.
+\code{create_plan()} makes a table with a row per setting: its arguments and all
+options. \code{write_plan()} saves it as a CSV file. A study without tasks of its
+own uses the CSV file with its name.
 }
 \details{
 With the plan in a file of its own, a new target does not touch the study's
@@ -51,34 +62,45 @@ only functions, and a run needs only its name:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{plan/<study>.R      makes the plan, and ends with write_plan()
 plan/<study>.csv    what runs
-studies/<study>.R   the functions, and simulation() without a design
+studies/<study>.R   the functions, and simulation() without tasks
 }\if{html}{\out{</div>}}
 
 Only the CSV counts, so run the R file again after a change in it. For a small
-study, \code{design}, \code{target} and the others can be given to \code{\link[=simulation]{simulation()}}
-itself, without a plan.
+study, give the same arguments to \code{\link[=simulation]{simulation()}} itself, without a plan.
 }
-\section{The columns of the settings}{
+\section{The columns}{
 
-What you leave out gets no column.
+You write \code{n = 50}, and the plan has the name in full. So an argument can have
+any name, and a typing mistake is found.
 \itemize{
-\item \code{target}, \code{first_datasets}, \code{datasets_needed} and \code{batch}: numbers.
-\item \code{smoke}: the batches that a smoke test runs of that row. \verb{2 1} is a batch of
-two datasets and one of one; an empty cell is a row that is not tried. You
-can change it by hand, also per row.
-\item \code{smoke_methods}: the methods it tries, with a \verb{;} in between. The same in
-every row.
+\item \code{task}: a number. The rows of one \code{\link[=create_task]{create_task()}} have the same. It changes
+no data: it only says of which rows a smoke test tries the first.
+\item \code{generate}: the name of a function in the study's file.
+\item \code{arg_make_data_n}: the argument \code{n} of the function \code{make_data()}. An empty
+cell is not passed. The results and the names of settings have just \code{n}.
+\item \code{label_kind}: only for the results tables, as \code{kind}.
+\item \code{analyse}: the name of the function that analyses, when it was given here.
+\item \code{arg_fit_draws}: a value that \code{\link[=create_analysis]{create_analysis()}} gives the function \code{fit()}.
+\item \code{from_generate}: what \code{fit()} gets from the arguments of \code{generate}, such as
+\verb{n, truth = beta}.
+\item \code{precision_measure} and \code{target}: the name of the measure and its number.
+\item \code{first_datasets} and \code{batch}: numbers.
 \item \code{drop_failed}: \code{TRUE} or \code{FALSE}, the same in every row.
 }
+
+You can change the CSV by hand, also per row.
+
+Each plan counts its tasks from 1. When you put two together with \code{\link[=rbind]{rbind()}},
+rows with the same number become one task, so give the second other numbers
+first. A list of tasks in one \code{create_plan()} needs nothing.
 }
 
 \examples{
 plan <- create_plan(
-  create_design(shape = c("normal", "skewed"), n = c(10, 50)),
-  target = 0.015,
-  first_datasets = 100,
-  batch = 50,
-  smoke = list(rows = list(n = 10))
+  generate = "sample_of",
+  analyse = create_analysis("t_interval", .from_generate = c(truth = "mean")),
+  tasks = create_task(shape = c("normal", "skewed"), n = c(10, 50), mean = 1),
+  precision_measure = measure_mcse(0.015)
 )
 plan
 
@@ -87,11 +109,13 @@ cat(readLines(file), sep = "\n")
 }
 \seealso{
 Other running:
-\code{\link[=create_design]{create_design()}},
+\code{\link[=create_analysis]{create_analysis()}},
 \code{\link[=create_method]{create_method()}},
+\code{\link[=create_task]{create_task()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
+\code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},

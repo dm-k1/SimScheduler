@@ -1,24 +1,7 @@
 ## =====================================================================
-##  A plan of the user: a table with the design, and a column for each setting.
-##  In R, or as a CSV file, that must give the same tasks
+##  The plan as a CSV file: finding, writing and reading it. In R or as a file,
+##  it must give the same tasks
 ## =====================================================================
-
-## The columns that are not of the design. simulation() has arguments with these
-## names
-plan_numbers <- c(
-  "target",
-  "first_datasets",
-  "datasets_needed",
-  "batch"
-)
-
-## The arguments of simulation() that a plan has: the design, and the numbers
-## and settings that are there
-plan_parts <- function(plan) {
-  numbers <- intersect(plan_numbers, names(plan))
-  design <- plan[setdiff(names(plan), c(numbers, plan_settings))]
-  c(list(design = design), as.list(plan[numbers]), settings_from(plan))
-}
 
 ## `plan`: the argument of simulation(), a CSV file or a data frame
 plan_given <- function(plan) {
@@ -31,7 +14,7 @@ plan_given <- function(plan) {
       call = called_function()
     )
   }
-  plan_parts(plain_design(plan))
+  plan_check(plan)
 }
 
 ## Without a path: plan/<study>.csv, next to studies/. With one: that file, seen
@@ -43,7 +26,7 @@ check_plan_there <- function(file) {
     cli::cli_abort(
       c(
         "The plan {.file {file}} is not there.",
-        i = "Make it with {.fn write_plan}, or give {.fn simulation} its path in {.arg plan}, or a {.arg design}."
+        i = "Make it with {.fn write_plan}, or give {.fn simulation} its path in {.arg plan}, or {.arg generate} and {.arg tasks}."
       ),
       call = called_function()
     )
@@ -118,9 +101,7 @@ read_plan <- function(file) {
       )
     }
   )
-  # "3" is there a batch of three, and not a number
-  values <- !names(plan) %in% c("smoke", "smoke_methods")
-  plan[values] <- lapply(plan[values], as_values)
+  plan[] <- lapply(plan, as_values)
   plan
 }
 

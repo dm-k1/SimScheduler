@@ -31,7 +31,10 @@ make_reference <- function(study) {
   outcome <- reference_outcome(file, run_reference(file))
 
   # few datasets may fail
-  few <- suppressWarnings(run_reference(new_study(study), max_failed = 1))
+  few <- suppressWarnings(run_reference(
+    new_study(study),
+    max_failed_datasets = 1
+  ))
   outcome$set_aside <- reference_set_aside(few)
 
   # only the first round. Without task.rds, which has the versions of R and the

@@ -10,7 +10,7 @@
 next_step <- function(run, group, new_round = FALSE) {
   tasks <- lapply(run$tasks[run$groups[[group]]], in_this_round)
   # each round again: what ran early can belong to this one
-  most <- run$settings$max_failed
+  most <- run$settings$max_failed_datasets
   failed <- lapply(tasks, failed_so_far, run$tasks)
   if (any(lengths(failed) > most)) {
     reasons <- too_many_failed(tasks, failed, most)
@@ -187,19 +187,19 @@ finish <- function(run, group) {
 ## Of each task with too many: why, by its id, and the worst one first. With the
 ## first line of its first error, so it is clear at once what to look at.
 ## `failed`: the datasets of each task that count
-too_many_failed <- function(tasks, failed, max_failed) {
+too_many_failed <- function(tasks, failed, max_failed_datasets) {
   many <- lengths(failed)
   worst_first <- order(-many)
-  over <- names(tasks)[worst_first[many[worst_first] > max_failed]]
+  over <- names(tasks)[worst_first[many[worst_first] > max_failed_datasets]]
   vapply(
     over,
     function(id) {
       datasets <- tasks[[id]]$datasets
       error <- datasets$error[match(min(failed[[id]]), datasets$dataset)]
       sprintf(
-        "too many datasets failed, %d with max_failed = %s: %s",
+        "too many datasets failed, %d with max_failed_datasets = %s: %s",
         length(failed[[id]]),
-        format(max_failed),
+        format(max_failed_datasets),
         sub("\n.*", "", error)
       )
     },

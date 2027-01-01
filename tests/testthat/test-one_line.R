@@ -2,7 +2,7 @@
 ## however the steps are divided
 
 test_that("rounds that are saved already are all measured before anything runs", {
-  rounds <- "stop_rule = mcse, target = 0.2, first_datasets = 10, batch = 5"
+  rounds <- "precision_measure = measure_own(0.2), first_datasets = 10, batch = 5"
   study <- local_study("n = c(1, 2)", rounds)
   asked_for <- quiet_run(study)$asked_for
   expect_gt(max(asked_for), 10)
@@ -16,7 +16,7 @@ test_that("rounds that are saved already are all measured before anything runs",
 })
 
 test_that("a run that stops after any batch goes on to the same results", {
-  stopping <- "stop_rule = mcse_of_means, target = 0.12, first_datasets = 6, batch = 3"
+  stopping <- "precision_measure = measure_mcse(0.12), first_datasets = 6, batch = 3"
   whole <- local_compare(stopping = stopping)
   expected <- quiet_run(whole)
   expect_gt(expected$asked_for[1], 6)
@@ -50,7 +50,7 @@ test_that("a run that stops after any batch goes on to the same results", {
 test_that("a run that has spent its budget measures what is back, and starts nothing new", {
   study <- local_study(
     "n = 1",
-    "stop_rule = mcse, target = 0.01, first_datasets = 4, batch = 4",
+    "precision_measure = measure_own(0.01), first_datasets = 4, batch = 4",
     with_number("Sys.sleep(0.02)")
   )
   # enough for the first round, and not for what it then needs
@@ -108,11 +108,14 @@ test_that("only the step that owns a list writes it", {
 
 test_that("trying a saved dataset again does not change what a run gives", {
   for (workers in c(0, 2)) {
-    runs <- lapply(c(TRUE, FALSE), function(check_saved) {
+    runs <- lapply(c(TRUE, FALSE), function(again) {
       study <- local_compare()
       quiet_run(study)
-      change_study(study, "target = 0.1", "target = 0.08")
-      progress <- quiet_run(study, workers = workers, check_saved = check_saved)
+      change_study(study, "measure_mcse(0.1)", "measure_mcse(0.08)")
+      if (!again) {
+        local_mocked_bindings(repeat_saved = function(run) NULL)
+      }
+      progress <- quiet_run(study, workers = workers)
       seeds <- lapply(saved_batches(study), function(batch) {
         batch$datasets[c("dataset", "seed", "error", "warning")]
       })

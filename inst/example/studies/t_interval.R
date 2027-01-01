@@ -2,16 +2,18 @@
 
 library(SimScheduler)
 
-## One dataset. Both shapes have mean 1
-sample_of <- function(shape, n) {
-  switch(shape, normal = rnorm(n, mean = 1), skewed = rexp(n))
+## One dataset
+sample_of <- function(shape, n, mean) {
+  switch(shape, normal = rnorm(n, mean), skewed = rexp(n, rate = 1 / mean))
 }
 
-## Its analysis
-t_interval <- function(data) {
+## Its analysis. The plan says that the true mean comes from sample_of()
+t_interval <- function(data, truth) {
   interval <- t.test(data)$conf.int
   list(
-    measured = data.frame(covered = interval[1] <= 1 && 1 <= interval[2]),
+    measured = data.frame(
+      covered = interval[1] <= truth && truth <= interval[2]
+    ),
     other = data.frame(lower = interval[1], upper = interval[2])
   )
 }
@@ -33,9 +35,4 @@ coverage_table <- function(results) {
   )
 }
 
-simulation(
-  generate = sample_of,
-  analyse = t_interval,
-  stop_rule = mcse_of_means,
-  summarise = coverage_table
-)
+simulation(summarise = coverage_table)

@@ -22,7 +22,11 @@ test_that("a missing value is a blank cell in the final table", {
     as_it_is <- function(data) {
       list(measured = data.frame(value = data), other = data.frame(note = NA, text = 'a'))
     }"
-  study <- local_study("n = 1", "datasets_needed = 1", code)
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(1), batch = 1",
+    code
+  )
   quiet_run(study)
   lines <- readLines(file.path(
     project_of(study),
@@ -147,7 +151,11 @@ test_that("a result with the name of a column on how much to run is in the final
     as_it_is <- function(data) {
       list(measured = data.frame(first = 3), other = data.frame(target = 4))
     }"
-  study <- local_study("n = 1", "datasets_needed = 1", code)
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(1), batch = 1",
+    code
+  )
   quiet_run(study)
   expect_named(
     saved_table(study),
@@ -159,26 +167,33 @@ test_that("results that have a column of the design fail before all of them have
   code <- "
     number <- function(n) 1
     as_it_is <- function(data) list(measured = data.frame(n = 99))"
-  study <- local_study("n = 1", "datasets_needed = 100", code)
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(100), batch = 1",
+    code
+  )
   progress <- quiet_run(study)
-  expect_match(progress$status, "max_failed = 5: The results have a column `n`")
+  expect_match(
+    progress$status,
+    "max_failed_datasets = 5: The results have a column `n`"
+  )
   expect_equal(progress$failed, 6)
 })
 
 test_that("a label that is new does not replace a result, and the other way around", {
   study <- local_study()
   quiet_run(study)
-  change_study(study, "n = c(1, 2)", "n = 1, label_value = 'a'")
+  change_study(study, "n = c(1, 2)", "n = c(1, 2), .label_value = 'a'")
   change_study(study, "c(0.15, 0.3)", "0.2")
   expect_error(
     suppressWarnings(read_results(study)),
-    "a column `value`, but that comes from the design"
+    "a column `value`, but that comes from the plan"
   )
 })
 
 test_that("results of old code are given with a warning, also when they are saved", {
   study <- local_study()
-  quiet_run(study, extra = "1.0")
+  quiet_run(study, stop_if_changed = "1.0")
   results <- expect_no_warning(read_results(study)) # `extra` is not known here
   before <- snapshot(study)
   change_study(study, "sd = n", "sd = n + 1")
@@ -250,9 +265,10 @@ test_that("datasets without rows in `measured` are counted, and not silently lef
     fixed = TRUE
   )
   study <- local_study(
-    "n = c(1, 2)",
-    "datasets_needed = c(5, 3), batch = c(5, 3)",
-    code
+    "tasks = data.frame(n = c(1, 2), .target = c(5, 3), .batch = c(5, 3))",
+    "precision_measure = measure_count(5)",
+    code,
+    analyse = "create_analysis(as_it_is, .from_generate = 'n')"
   )
   empty <- "5 datasets gave no rows.*fake/number_n1: 2.*fake/number_n2: 3"
   expect_warning(progress <- quiet_run(study), empty)
@@ -260,8 +276,11 @@ test_that("datasets without rows in `measured` are counted, and not silently lef
   expect_warning(results <- read_results(study), empty)
   expect_equal(results$dataset, 3:5)
   # those that have not run yet are not counted
-  change_study(study, "n = c(1, 2)", "n = 1")
-  change_study(study, "= c(5, 3), batch = c(5, 3)", "= 9, batch = 5")
+  change_study(
+    study,
+    "n = c(1, 2), .target = c(5, 3), .batch = c(5, 3)",
+    "n = 1, .target = 9, .batch = 5"
+  )
   warnings <- capture_warnings(read_results(study))
   expect_match(warnings[2], "2 datasets gave no rows")
   expect_warning(

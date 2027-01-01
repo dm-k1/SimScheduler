@@ -6,7 +6,7 @@
 
 ways_to_show <- c("dashboard", "messages", "nothing")
 
-## `show`: that of run_simulations(). Gives "dashboard", "line", "messages" or
+## `show`: `progress` of run_simulations(). Gives "dashboard", "line", "messages" or
 ## "nothing". A session that nobody looks at gets messages: Rscript, a test, a
 ## document, or output that goes to a file
 pick_show <- function(show, mode) {
@@ -15,7 +15,7 @@ pick_show <- function(show, mode) {
   }
   if (!is.null(show) && length(show) != 1) {
     cli::cli_abort(
-      "{.arg show} must be one of {.or {.val {ways_to_show}}}, or NULL.",
+      "{.arg progress} must be one of {.or {.val {ways_to_show}}}, or NULL.",
       call = called_function()
     )
   }
@@ -48,7 +48,7 @@ is_rstudio_console <- function() {
 
 ## Runs `code`, the work of a run, with its live view
 with_live_view <- function(run, code) {
-  show <- run$settings$show
+  show <- run$settings$progress
   if (show == "dashboard") {
     run$draws <- TRUE
     on.exit(run$draws <- FALSE)
@@ -67,7 +67,7 @@ draw_live <- function(run) {
   if (isTRUE(run$draws)) {
     files <- unname(vapply(run$studies, run_file, ""))
     draw_dashboard(read_run_files(files))
-  } else if (run$settings$show == "line") {
+  } else if (run$settings$progress == "line") {
     clear_line()
     cat(substr(line_of_run(run), 1, cli::console_width() - 1))
     utils::flush.console()

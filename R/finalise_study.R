@@ -31,7 +31,7 @@ finalise_study <- function(run, progress) {
   }
   found <- check_criteria(run, progress)
   functions <- run$studies[[1]]$simulation$functions
-  stand_ins <- names(run$settings$replace)
+  stand_ins <- names(run$settings$dry_replacements)
   list(
     progress = progress,
     found = found,

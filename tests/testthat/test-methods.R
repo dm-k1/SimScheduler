@@ -39,12 +39,12 @@ test_that("generate does not get the method, also with `...`", {
 test_that("a dataset that fails with one method counts for none", {
   study <- local_compare(
     change("mean(x),", "if (x[1] > 0.5) stop('no fit') else mean(x),"),
-    stopping = "datasets_needed = 12, batch = 4"
+    stopping = "precision_measure = measure_count(12), batch = 4"
   )
   expect_message(
     progress <- run_simulations(
       study,
-      max_failed = 50,
+      max_failed_datasets = 50,
       workers = 0,
       budget = 1
     ),
@@ -74,9 +74,9 @@ test_that("the message and the table say which method sets the whole task aside"
   fails <- change("mean(x),", "stop('no fit'),")
   study <- local_compare(fails)
   said <- capture_messages(
-    progress <- run_simulations(study, workers = 0, max_failed = 3)
+    progress <- run_simulations(study, workers = 0, max_failed_datasets = 3)
   )
-  reason <- "too many datasets failed, 5 with max_failed = 3: no fit"
+  reason <- "too many datasets failed, 5 with max_failed_datasets = 3: no fit"
   expect_match(
     gsub("\\s+", " ", paste(said, collapse = " ")),
     paste("whole task set aside, because of mean:", reason),
@@ -187,9 +187,9 @@ test_that("methods that do not fit the study are refused", {
   }
   refused("'compared' not found", change("compared <-", "others <-"))
   refused("have the same name", change("`the median`", "Mean"))
-  refused("cannot be called `method`", design = "label_method = 5")
+  refused("cannot be called `method`", design = "n = 5, .label_method = 5")
   refused(
-    "has an argument `method`",
+    "needs an argument `method`",
     change("function(data, method)", "function(data)")
   )
   refused(
@@ -227,7 +227,7 @@ test_that("the next round starts when one method is back, and the results stay t
       fixed = TRUE
     )
   }
-  stopping <- "stop_rule = mcse_of_means, target = 0.05, first_datasets = 15, batch = 5"
+  stopping <- "precision_measure = measure_mcse(0.05), first_datasets = 15, batch = 5"
   study <- local_compare(with_time(0.1), stopping = stopping)
   progress <- quiet_run(study, workers = 2)
   expect_identical(progress$status, c("done", "done"))
@@ -263,31 +263,39 @@ test_that("a measure that needs all methods waits for them", {
   )
   progress <- quiet_run(local_compare(
     code,
-    stopping = "stop_rule = difference, target = 0.05, first_datasets = 10, batch = 5"
+    stopping = "precision_measure = create_measure(difference)(0.05), first_datasets = 10, batch = 5"
   ))
   expect_identical(progress$status, c("done", "done"))
 })
 
 test_that("the data and the analysis each get their own arguments", {
   code <- change("function(data, method)", "function(data, method, times)")
+  code <- sub("function(n)", "function(n, times)", code, fixed = TRUE)
   code <- sub("<- method(data)", "<- times * method(data)", code, fixed = TRUE)
   design <- "n = 5, times = 3"
-  one <- quiet_rerun(local_compare(code, design), "sample_of_n5_times3", 3)
+  analyse <- "create_analysis(centre, .from_generate = 'times')"
+  study <- local_compare(code, design, analyse = analyse)
+  one <- quiet_rerun(study, "sample_of_n5_times3", 3)
   expect_length(one$data[["3"]], 5)
   expect_equal(one$results$value[1], 3 * mean(one$data[["3"]]))
 
   refused <- function(from, to, why) {
-    study <- local_compare(sub(from, to, code, fixed = TRUE), design)
+    code <- sub(from, to, code, fixed = TRUE)
+    study <- local_compare(code, design, analyse = analyse)
     said <- expect_error(read_study(study), "cannot be read")
     expect_match(conditionMessage(said$parent), why)
   }
-  refused("function(n)", "function(n, method)", "must not depend on `method`")
+  refused(
+    "function(n, times)",
+    "function(n, times, method)",
+    "must not depend on `method`"
+  )
   refused(
     "function(data, method",
     "function(x, method",
     "needs an argument `data`"
   )
-  refused(", times)", ")", "neither function has an argument `times`")
+  refused("function(n, times)", "function(n)", "has no argument `times`")
 })
 
 test_that("datasets that were asked for early do not run when they are not needed", {
@@ -299,7 +307,7 @@ test_that("datasets that were asked for early do not run when they are not neede
   )
   study <- local_compare(
     code,
-    stopping = "stop_rule = pooled, target = 0.07, first_datasets = 10, batch = 5"
+    stopping = "precision_measure = create_measure(pooled)(0.07), first_datasets = 10, batch = 5"
   )
   progress <- quiet_run(study)
   expect_identical(progress$status, c("done", "done"))
@@ -310,11 +318,11 @@ test_that("datasets that were asked for early do not run when they are not neede
 test_that("a method that is added later also runs the datasets where another failed", {
   study <- local_compare(
     change("mean(x),", "if (x[1] > 0.5) stop('no fit') else mean(x),"),
-    stopping = "datasets_needed = 12, batch = 4"
+    stopping = "precision_measure = measure_count(12), batch = 4"
   )
-  quiet_run(study, max_failed = 50)
+  quiet_run(study, max_failed_datasets = 50)
   change_study(study, "compared <- list(", "compared <- list(first = min,")
-  quiet_run(study, max_failed = 50)
+  quiet_run(study, max_failed_datasets = 50)
   results <- read_results(study)
   by_method <- split(results, results$method)
   expect_gt(sum(!is.na(by_method$mean$error)), 0)

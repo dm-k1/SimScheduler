@@ -26,21 +26,21 @@ folder around it, or else its file.}
 file. \code{summarise_results()}: what \code{summarise} returns.
 }
 \description{
-\code{read_results()} gives every result so far, with a warning when some tasks do
+\code{read_results()} gives every result so far, with a warning when some settings do
 not have all their datasets yet. \code{save_results()} writes them to
 \verb{results/per_dataset/<study>.csv} in the project folder: \code{\link[=run_simulations]{run_simulations()}}
 does that itself when a study is done. \code{summarise_results()} gives them to
 the study's own function \code{summarise}, which makes the results tables.
 }
 \details{
-How many datasets a task uses follows from the study and what is saved, as in
+How many datasets a setting uses follows from the study and what is saved, as in
 a run. So after a change of the target, the results are those for the new
 target, with a warning when some of their datasets have not run yet. A
-study's own \code{stop_rule} runs for this too.
+study's own measure runs for this too.
 
 You get a warning when the code of the study has changed since its batches
 were saved, because the results are those of the old code. What is compared
-is in the help of \code{\link[=run_simulations]{run_simulations()}}, without its \code{extra}. The files in
+is in the help of \code{\link[=run_simulations]{run_simulations()}}, without its \code{stop_if_changed}. The files in
 \verb{results/} cannot warn you: they are of the last time that the study was
 done.
 
@@ -64,7 +64,7 @@ so does what is not a table, such as a plot. After a change in
 runs nothing twice.
 
 \verb{results/versions/<study>.txt} says with which versions of R and the packages
-each task started: those that were loaded in your own R session, and those
+each setting started: those that were loaded in your own R session, and those
 that the study's functions use with \code{::}. A package that a function loads
 itself, with \code{library()} inside it, is not there. To have it too, put
 \code{library()} at the top of the study's file.

@@ -2,7 +2,7 @@
 % Please edit documentation in R/study_targets.R
 \name{mcse_of_means}
 \alias{mcse_of_means}
-\title{Monte Carlo standard error of every mean}
+\title{Monte Carlo standard error of a mean}
 \usage{
 mcse_of_means(
   results,
@@ -12,17 +12,22 @@ mcse_of_means(
 \arguments{
 \item{results}{A data frame, with a column \code{dataset}.}
 
-\item{measured}{The names of the columns that the analysis put in \code{measured}.
+\item{measured}{The name of the column that the analysis put in \code{measured}.
 \code{\link[=run_simulations]{run_simulations()}} fills this in.}
 }
 \value{
-A number per mean.
+A number per mean: one, or one for each \code{task} and \code{method}.
 }
 \description{
-For \code{stop_rule} in \code{\link[=simulation]{simulation()}}: with \code{target = 0.015}, a task runs until
-the MCSE of every mean is at most 0.015. For a mean that is \code{sd(x) / sqrt(length(x))}, and for a column of \code{TRUE} and \code{FALSE}, or 1 and 0,
-\code{\link[=mcse_proportion]{mcse_proportion()}}. It is measured for every numeric column of \code{measured},
-apart for every combination of its other columns.
+What \code{\link[=measure_mcse]{measure_mcse()}} measures: with \code{measure_mcse(0.015)}, a setting runs
+until the MCSE of its mean is at most 0.015. For a mean that is \code{sd(x) / sqrt(length(x))}, and for a column of \code{TRUE} and \code{FALSE}, or 1 and 0,
+\code{\link[=mcse_proportion]{mcse_proportion()}}.
+}
+\details{
+It needs one column in \code{measured}, with one number per dataset. With methods
+there is an MCSE for each. When the analysis gives more, such as an estimate
+for every slope, you decide what must be precise enough: make a measure of your
+own with \code{\link[=create_measure]{create_measure()}}.
 }
 \examples{
 results <- data.frame(
@@ -34,11 +39,13 @@ mcse_of_means(results)
 }
 \seealso{
 Other running:
-\code{\link[=create_design]{create_design()}},
+\code{\link[=create_analysis]{create_analysis()}},
 \code{\link[=create_method]{create_method()}},
 \code{\link[=create_plan]{create_plan()}},
+\code{\link[=create_task]{create_task()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
+\code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},

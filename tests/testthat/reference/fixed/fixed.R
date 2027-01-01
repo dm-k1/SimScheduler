@@ -10,9 +10,9 @@ counts_of <- function(rate, dataset) {
 }
 
 simulation(
-  design = create_design(rate = c(0.5, 4)),
   generate = counts_of,
+  tasks = create_task(rate = c(0.5, 4)),
   analyse = function(data) list(measured = data.frame(total = sum(data))),
-  datasets_needed = 9,
+  precision_measure = measure_count(9),
   batch = 4
 )

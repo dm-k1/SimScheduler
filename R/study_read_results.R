@@ -1,19 +1,19 @@
 #' Read the results of a study
 #'
-#' `read_results()` gives every result so far, with a warning when some tasks do
+#' `read_results()` gives every result so far, with a warning when some settings do
 #' not have all their datasets yet. `save_results()` writes them to
 #' `results/per_dataset/<study>.csv` in the project folder: [run_simulations()]
 #' does that itself when a study is done. `summarise_results()` gives them to
 #' the study's own function `summarise`, which makes the results tables.
 #'
-#' How many datasets a task uses follows from the study and what is saved, as in
+#' How many datasets a setting uses follows from the study and what is saved, as in
 #' a run. So after a change of the target, the results are those for the new
 #' target, with a warning when some of their datasets have not run yet. A
-#' study's own `stop_rule` runs for this too.
+#' study's own measure runs for this too.
 #'
 #' You get a warning when the code of the study has changed since its batches
 #' were saved, because the results are those of the old code. What is compared
-#' is in the help of [run_simulations()], without its `extra`. The files in
+#' is in the help of [run_simulations()], without its `stop_if_changed`. The files in
 #' `results/` cannot warn you: they are of the last time that the study was
 #' done.
 #'
@@ -37,7 +37,7 @@
 #' runs nothing twice.
 #'
 #' `results/versions/<study>.txt` says with which versions of R and the packages
-#' each task started: those that were loaded in your own R session, and those
+#' each setting started: those that were loaded in your own R session, and those
 #' that the study's functions use with `::`. A package that a function loads
 #' itself, with `library()` inside it, is not there. To have it too, put
 #' `library()` at the top of the study's file.

@@ -11,7 +11,7 @@
 ## the time is not in the core hours
 repeat_saved <- function(run) {
   # over the budget nothing new starts
-  if (!run$settings$check_saved || run$hours >= run$settings$budget) {
+  if (run$hours >= run$settings$budget) {
     return(invisible())
   }
   runs <- Filter(function(task) length(task$datasets) > 0, run$needed)

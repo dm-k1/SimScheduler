@@ -49,7 +49,8 @@ test_that("the first error of a dataset says more than the status of its task", 
 test_that("a smoke test says what the first round will cost", {
   # `asked_for`: the study itself, and not its small copy
   opened <- open_study(local_study(
-    stopping = "stop_rule = mcse, target = 0.1, first_datasets = c(900, 300)"
+    "tasks = data.frame(n = c(1, 2), .first_datasets = c(900, 300))",
+    "precision_measure = measure_own(0.1)"
   ))
   run <- list(
     asked_for = opened$study_file,
@@ -64,7 +65,7 @@ test_that("a smoke test says what the first round will cost", {
     "first round will take about 3.0 hours on 2 workers (24.0 core hours)",
     fixed = TRUE
   )
-  # some rows say nothing about the others
-  run$asked_for <- local_study(smoke = "list(rows = list(n = 1))")
+  # one setting of a task says nothing about the others
+  run$asked_for <- local_study("n = c(1, 2)")
   expect_null(cost_known(run, progress))
 })

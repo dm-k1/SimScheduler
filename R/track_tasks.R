@@ -108,7 +108,7 @@ tasks_so_far <- function(opened) {
   run <- new.env()
   run$seed <- opened$seed
   run$studies <- stats::setNames(list(opened), opened$folder)
-  run$settings <- list(max_failed = Inf, only_first_round = TRUE)
+  run$settings <- list(max_failed_datasets = Inf, only_first_round = TRUE)
   run$cores_per_worker <- 1
   list_tasks(run)
   suppressMessages(measure_saved(run))

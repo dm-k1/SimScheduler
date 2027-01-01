@@ -20,7 +20,10 @@ test_that("a task runs until its MCSE is at most the target, and not further", {
 
 test_that("a count gets exactly its datasets and is not measured", {
   local_mocked_bindings(measure = function(...) stop("a count is measured"))
-  study <- local_study("n = 1", "datasets_needed = 7, batch = 3")
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(7), batch = 3"
+  )
   progress <- quiet_run(study)
   expect_identical(progress$status, "done")
   expect_equal(progress$asked_for, 7)
@@ -29,8 +32,8 @@ test_that("a count gets exactly its datasets and is not measured", {
 
 test_that("rows have the arguments and labels, which are not saved with the batches", {
   study <- local_study(
-    "n = 1, label_size = 'big'",
-    "stop_rule = mcse, target = 100, first_datasets = 4, batch = 2"
+    "n = 1, .label_size = 'big'",
+    "precision_measure = measure_own(100), first_datasets = 4, batch = 2"
   )
   quiet_run(study)
   expect_identical(read_results(study)$size, rep("big", 4))
@@ -51,9 +54,10 @@ test_that("a target function decides how many more, and at least one batch is ad
     quiet_run(local_study(
       "n = 1",
       paste0(
-        "stop_rule = own, target = 0.041, first_datasets = 10, batch = 5, ",
-        "datasets_needed = function(now, target, datasets) ",
-        needed
+        "first_datasets = 10, batch = 5, precision_measure = create_measure(",
+        "own, function(now, target, datasets) ",
+        needed,
+        ")(0.041)"
       ),
       code
     ))
@@ -66,10 +70,10 @@ test_that("a target function decides how many more, and at least one batch is ad
 })
 
 test_that("the results do not depend on the batch size or on the other rows", {
-  one <- local_study("n = 1", "datasets_needed = 7, batch = 7")
+  one <- local_study("n = 1", "precision_measure = measure_count(7), batch = 7")
   other <- local_study(
-    "n = c(5, 1)",
-    "datasets_needed = c(2, 7), batch = c(1, 2)"
+    "tasks = data.frame(n = c(5, 1), .target = c(2, 7), .batch = c(1, 2))",
+    "precision_measure = measure_count(2)"
   )
   quiet_run(one)
   quiet_run(other)
@@ -79,8 +83,8 @@ test_that("the results do not depend on the batch size or on the other rows", {
 
 test_that("the order in which batches come back, lost batches and stops change nothing", {
   code <- failing("dataset %in% c(2, 11)")
-  design <- "n = c(1, 2)"
-  stopping <- "stop_rule = mcse, target = 0.25, first_datasets = c(10, 6), batch = c(5, 4)"
+  design <- "tasks = data.frame(n = c(1, 2), .first_datasets = c(10, 6), .batch = c(5, 4))"
+  stopping <- "precision_measure = measure_own(0.25)"
   whole <- local_study(design, stopping, code)
   quiet_run(whole)
 
@@ -116,7 +120,7 @@ test_that("the order in which batches come back, lost batches and stops change n
     withr::local_seed(trial)
     study <- local_study(design, stopping, code)
     for (attempt in 1:100) {
-      progress <- try(quiet_run(study, max_lost = 100), silent = TRUE)
+      progress <- try(quiet_run(study, max_batch_crashes = 100), silent = TRUE)
       if (!inherits(progress, "try-error")) {
         break
       }
@@ -131,7 +135,7 @@ test_that("the order in which batches come back, lost batches and stops change n
 test_that("a group whose last batches come back during a budget stop is still measured", {
   study <- local_study(
     "n = 1",
-    "stop_rule = mcse, target = 100, first_datasets = 4, batch = 4",
+    "precision_measure = measure_own(100), first_datasets = 4, batch = 4",
     with_number("Sys.sleep(0.02)")
   )
   expect_identical(quiet_run(study, budget = 0.01 / 3600)$status, "done")
@@ -212,8 +216,9 @@ test_that("after a change of target, only what the new one needs is run", {
     local_study(
       "n = 1",
       paste0(
-        "stop_rule = mcse, first_datasets = 10, batch = 5, target = ",
-        target
+        "first_datasets = 10, batch = 5, precision_measure = measure_own(",
+        target,
+        ")"
       ),
       env = parent.frame()
     )
@@ -225,13 +230,13 @@ test_that("after a change of target, only what the new one needs is run", {
 
   study <- with_target(0.1)
   asked <- quiet_run(study, mode = "estimate")$asked_for
-  change_study(study, "target = 0.1", "target = 0.3")
+  change_study(study, "measure_own(0.1)", "measure_own(0.3)")
   # not more than there is
   expect_equal(suppressWarnings(nrow(read_results(study))), 10)
   expect_lt(quiet_run(study)$asked_for, asked)
   expect_identical(read_results(study), read_results(loose))
 
-  change_study(study, "target = 0.3", "target = 0.1")
+  change_study(study, "measure_own(0.3)", "measure_own(0.1)")
   expect_warning(some <- read_results(study), "not have all its datasets")
   expect_identical(nrow(some), nrow(read_results(loose)))
   quiet_run(study)
@@ -240,7 +245,11 @@ test_that("after a change of target, only what the new one needs is run", {
 
 test_that("a run stops when what it expects is over the budget, not only what it spent", {
   code <- with_number("Sys.sleep(0.02)")
-  study <- local_study("n = 1", "datasets_needed = 500", code)
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(500), batch = 1",
+    code
+  )
   progress <- quiet_run(study, budget = 2 / 3600) # it needs 10 seconds
   expect_identical(progress$status, "stopped")
   expect_lt(progress$core_hours, 1 / 3600)

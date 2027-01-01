@@ -7,7 +7,7 @@ made_up_run <- function(tasks = list(), about = list(), events = NULL) {
     task = c("mean_n10", "mean_n20", "mean_n30"),
     method = NA_character_,
     group = c("mean_n10", "mean_n20", "mean_n30"),
-    stop_rule = "mcse",
+    precision_measure = "measure_own",
     status = "running",
     asked_for = 50,
     still_needed = 20,

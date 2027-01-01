@@ -43,7 +43,7 @@ test_that("a study does not find global variables, with and without workers", {
   for (workers in 0:1) {
     study <- local_study(
       "n = 1",
-      "datasets_needed = 1, batch = 1",
+      "precision_measure = measure_count(1), batch = 1",
       with_number_line("draw(n) + only_global")
     )
     suppressWarnings(quiet_run(study, workers = workers))

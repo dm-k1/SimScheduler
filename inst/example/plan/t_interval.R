@@ -4,8 +4,10 @@
 library(SimScheduler)
 
 plan <- create_plan(
-  create_design(shape = c("normal", "skewed"), n = c(10, 50)),
-  target = 0.015,
+  generate = "sample_of",
+  analyse = create_analysis("t_interval", .from_generate = c(truth = "mean")),
+  tasks = create_task(shape = c("normal", "skewed"), n = c(10, 50), mean = 1),
+  precision_measure = measure_mcse(0.015),
   first_datasets = 100,
   batch = 50
 )

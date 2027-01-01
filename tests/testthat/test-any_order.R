@@ -18,12 +18,12 @@ test_that("a dataset that failed but was not needed does not set a task aside", 
   run <- function(back_first) {
     study <- local_compare(
       paste(code, pooled),
-      stopping = "stop_rule = pooled, target = 0.07, first_datasets = 10, batch = 5"
+      stopping = "precision_measure = create_measure(pooled)(0.07), first_datasets = 10, batch = 5"
     )
     progress <- run_in_order(
       study,
       function(batches) which.max(grepl(back_first, batches)),
-      max_failed = 3
+      max_failed_datasets = 3
     )
     list(progress, length(saved_files(study)))
   }
@@ -60,8 +60,8 @@ some_fail <- function() {
 study_with_failures <- function(env = parent.frame()) {
   local_compare(
     some_fail(),
-    design = "n = c(4, 5, 9)",
-    stopping = "stop_rule = mcse_of_means, target = c(0.1, 0.12, 0.08), first_datasets = 9, batch = 4",
+    design = "tasks = data.frame(n = c(4, 5, 9), .target = c(0.1, 0.12, 0.08))",
+    stopping = "precision_measure = measure_mcse(0.1), first_datasets = 9, batch = 4",
     env = env
   )
 }
@@ -82,7 +82,7 @@ saved_table <- function(study) {
 
 test_that("in any order a study decides the same and gives the same results", {
   study <- study_with_failures()
-  usual <- all_of_it(study, quiet_run(study, max_failed = 40))
+  usual <- all_of_it(study, quiet_run(study, max_failed_datasets = 40))
   expect_identical(unique(usual[[1]]$status), "done")
   expect_gt(sum(usual[[1]]$failed), 10)
   expect_gt(max(usual[[1]]$asked_for), 9)
@@ -94,7 +94,7 @@ test_that("in any order a study decides the same and gives the same results", {
       progress <- run_in_order(
         study,
         function(batches) sample(length(batches), 1),
-        max_failed = 40
+        max_failed_datasets = 40
       )
     })
     expect_identical(all_of_it(study, progress), usual)
@@ -105,10 +105,10 @@ test_that("in any order a study decides the same and gives the same results", {
 })
 
 test_that("in any order the same tasks are set aside", {
-  max_failed <- function(most, first) {
+  max_failed_datasets <- function(most, first) {
     study <- study_with_failures()
     withr::with_seed(1, {
-      progress <- run_in_order(study, first, max_failed = most)
+      progress <- run_in_order(study, first, max_failed_datasets = most)
     })
     startsWith(progress$status, "set aside")
   }
@@ -119,15 +119,15 @@ test_that("in any order the same tasks are set aside", {
     function(batches) which.max(grepl("/the-median/", batches))
   )
   for (most in c(2, 5, 8)) {
-    aside <- lapply(orders, function(first) max_failed(most, first))
+    aside <- lapply(orders, function(first) max_failed_datasets(most, first))
     expect_length(unique(aside), 1)
   }
 })
 
 test_that("real workers give the same results as no workers", {
   study <- study_with_failures()
-  usual <- all_of_it(study, quiet_run(study, max_failed = 40))
+  usual <- all_of_it(study, quiet_run(study, max_failed_datasets = 40))
   parallel <- study_with_failures()
-  progress <- quiet_run(parallel, max_failed = 40, workers = 2)
+  progress <- quiet_run(parallel, max_failed_datasets = 40, workers = 2)
   expect_identical(all_of_it(parallel, progress), usual)
 })

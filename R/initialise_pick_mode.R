@@ -38,7 +38,7 @@ pick_mode <- function(settings) {
   )
   if (settings$small) {
     settings$folder <- tempfile(paste0(settings$mode, "-run-"))
-    settings$max_failed <- 0
+    settings$max_failed_datasets <- 0
     if (anyDuplicated(basename(files))) {
       cli::cli_abort(
         "Two studies have the same name.",
@@ -78,8 +78,9 @@ read_small_run <- function(study_file) {
   if (file.exists(file)) readRDS(file)
 }
 
-## The simulation with the stand-ins, and only what `smoke` says. The stand-ins
-## come among the study's `functions`, before those of a package. Only for
+## The simulation with the stand-ins, and only the first setting of each task,
+## with all methods: a batch of two datasets and a batch of one. A batch of two
+## shows that a dataset does not depend on the one before it. The stand-ins come among the study's `functions`, before those of a package. Only for
 ## functions that this study can call
 small_simulation <- function(simulation, small, functions) {
   for (name in names(small$replace)) {
@@ -90,22 +91,15 @@ small_simulation <- function(simulation, small, functions) {
   # again, because a stand-in can be one of the functions in it
   again <- attr(simulation, "again")
   simulation <- eval(again$call, again$env)
-  smoke <- simulation$smoke
-  sizes <- batches_to_try(smoke, simulation$design)
-  tried <- lengths(sizes) > 0
-  sizes <- sizes[tried]
-  simulation$design <- simulation$design[tried, , drop = FALSE]
-  if (!is.null(smoke$methods)) {
-    tried <- match(smoke$methods, names(simulation$methods))
-    simulation$methods <- simulation$methods[tried]
-    simulation$settings <- simulation$settings[tried, , drop = FALSE]
-  }
-  together <- vapply(sizes, sum, 1)
-  measured <- !is.null(simulation$stopping$measure)
-  simulation$stopping$target <- if (measured) 1e6 else together
-  simulation$stopping$first <- if (measured) together else NA_real_
+  plan <- simulation$plan[!duplicated(simulation$plan$task), , drop = FALSE]
+  rownames(plan) <- NULL
+  sizes <- c(2, 1)
+  counted <- plan$precision_measure == "measure_count"
+  plan$target <- ifelse(counted, sum(sizes), 1e6)
+  plan$first_datasets <- ifelse(counted, 0, sum(sizes))
   # so that the first round has exactly these; batches_of() divides them
-  simulation$stopping$batch <- 1
+  plan$batch <- 1
+  simulation$plan <- plan
   simulation$batch_sizes <- sizes
   simulation
 }

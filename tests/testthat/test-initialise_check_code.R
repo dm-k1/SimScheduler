@@ -1,15 +1,15 @@
 test_that("changed code stops the run before anything runs or is overwritten", {
   study <- local_study()
-  quiet_run(study, extra = "1.0")
+  quiet_run(study, stop_if_changed = "1.0")
   before <- snapshot(study)
   stops <- function(why, ...) {
     expect_error(quiet_run(study, ...), why)
     expect_identical(snapshot(study), before)
   }
-  stops("fake/number_n1: extra", extra = "2.0")
+  stops("fake/number_n1: stop_if_changed", stop_if_changed = "2.0")
   # a function that number() calls
   change_study(study, "sd = n", "sd = n + 1")
-  stops("fake/number_n2: draw", extra = "1.0")
+  stops("fake/number_n2: draw", stop_if_changed = "1.0")
   # the measuring function, a comment and the target do not change saved batches
   change_study(study, "sd = n + 1", "sd = n")
   change_study(
@@ -19,7 +19,10 @@ test_that("changed code stops the run before anything runs or is overwritten", {
   )
   change_study(study, "sd(results$value)", "0 * sd(results$value)")
   change_study(study, "0.3", "0.25")
-  expect_identical(quiet_run(study, extra = "1.0")$status, c("done", "done"))
+  expect_identical(
+    quiet_run(study, stop_if_changed = "1.0")$status,
+    c("done", "done")
+  )
   expect_identical(snapshot(study), before)
 })
 
@@ -82,9 +85,10 @@ test_that("a run and reading say once that another version of rlang can be the r
     ))
   }
   # in the error and the warning, and not in messages of their own
-  said <- expect_no_message(expect_error(
-    run_simulations(study, workers = 0, budget = 1)
-  ))
+  messages <- capture_messages(
+    said <- expect_error(run_simulations(study, workers = 0, budget = 1))
+  )
+  expect_no_match(messages, "rlang")
   expect_match(conditionMessage(said), "fake/number_n1.*fake/number_n2")
   expect_identical(times(conditionMessage(said)), 1L)
   warnings <- expect_no_message(capture_warnings(read_results(study)))
@@ -92,17 +96,25 @@ test_that("a run and reading say once that another version of rlang can be the r
   expect_identical(times(warnings), 1L)
 })
 
-test_that("a change that is accepted keeps the batches, and does not have to be named again", {
+test_that("a change that is ignored keeps the batches, and does not have to be named again", {
   study <- local_study()
   quiet_run(study)
   before <- saved_batches(study)
   results <- read_results(study)
   change_study(study, "sd = n)", "sd = 1 * n)")
-  expect_error(quiet_run(study), "name it in `accept`")
-  expect_error(quiet_run(study, accept = "number"), "fake/number_n1: draw")
+  expect_error(quiet_run(study), "name it in `ignore_changed_code`")
+  expect_error(
+    quiet_run(study, ignore_changed_code = "number"),
+    "fake/number_n1: draw"
+  )
   expect_message(
-    run_simulations(study, accept = "draw", workers = 0, budget = 1),
-    "Accepted.*fake/number_n1: draw.*fake/number_n2: draw"
+    run_simulations(
+      study,
+      ignore_changed_code = "draw",
+      workers = 0,
+      budget = 1
+    ),
+    "Ignored.*fake/number_n1: draw.*fake/number_n2: draw"
   ) |>
     suppressMessages()
   expect_identical(saved_batches(study), before)
@@ -113,15 +125,20 @@ test_that("a change that is accepted keeps the batches, and does not have to be 
   expect_error(quiet_run(study), "fake/number_n1: draw")
 })
 
-test_that("nothing is accepted when a task has another change too", {
+test_that("no change is ignored when a task has another change too", {
   study <- local_study()
-  quiet_run(study, extra = "1.0")
+  quiet_run(study, stop_if_changed = "1.0")
   before <- snapshot(study)
   change_study(study, "sd = n)", "sd = 1 * n)")
   expect_error(
-    quiet_run(study, accept = "draw", extra = "2.0"),
-    "fake/number_n1: extra"
+    quiet_run(study, ignore_changed_code = "draw", stop_if_changed = "2.0"),
+    "fake/number_n1: stop_if_changed"
   )
   expect_identical(snapshot(study), before)
-  expect_error(quiet_run(study, accept = 1), "names of changes")
+  expect_error(quiet_run(study, ignore_changed_code = 1), "names of changes")
+  # the value itself can be ignored too, by the name of its argument
+  both <- c("draw", "stop_if_changed")
+  quiet_run(study, ignore_changed_code = both, stop_if_changed = "2.0")
+  expect_no_error(quiet_run(study, stop_if_changed = "2.0"))
+  expect_error(quiet_run(study, stop_if_changed = "3.0"), "stop_if_changed")
 })

@@ -47,15 +47,17 @@ study_name <- function(study_file) sub("[.]R$", "", basename(study_file))
 
 project_of <- function(study_file) dirname(dirname(study_file))
 
-## What one task runs: list(generate, analyse, method, settings), the last two
-## only with `methods`. `settings`: the arguments of the method itself. A method in the list is a function of its own, so a change in one
-## says nothing about the others.
+## What one task runs: list(generate, analyse, assigned, method, settings), the
+## last two only with `methods`. `assigned`: what `analyse` gets next to the
+## data. `settings`: the arguments of the method itself. A method in the list is
+## a function of its own, so a change in one says nothing about the others
 functions_of <- function(row, simulation) {
   with_method <- !is.na(row$methods)
   settings <- paste0("arg_", names(simulation$settings), recycle0 = TRUE)
   list(
-    generate = simulation$generate,
-    analyse = simulation$analyse,
+    generate = simulation$generate[[row$generate]],
+    analyse = simulation$analyse[[row$analyse]],
+    assigned = analysis_assigned(row),
     method = if (with_method) simulation$methods[[row$arg_method]],
     settings = if (with_method) arguments_of(row[settings], 1)
   )
@@ -72,7 +74,7 @@ arguments_for <- function(fn, arguments) {
 
 ## The plan with a row per method, that `analyse` gets as `method`, and its
 ## settings, which are arguments of that task only. `task` stays
-## that of the design's row; `id` is unique
+## that of the plan's row; `id` is unique
 with_methods <- function(plan, simulation) {
   if (is.null(simulation$methods)) {
     plan$id <- plan$task
@@ -93,8 +95,11 @@ with_methods <- function(plan, simulation) {
   each
 }
 
-## Before anything runs: do the functions take what the design gives them?
-check_task_arguments <- function(fns, given, task) {
+## Before anything runs: do the functions take what the plan gives them? `row`:
+## of the plan with a row per method
+check_task_arguments <- function(fns, row) {
+  task <- row$task
+  given <- setdiff(names(arguments_of(row, 1)), of_the_method(fns))
   takes <- list(
     generate = names(formals(fns$generate)),
     analyse = names(formals(fns$analyse))
@@ -105,24 +110,30 @@ check_task_arguments <- function(fns, given, task) {
       call = called_function()
     )
   }
+  if (!is.null(fns$method) && !any(c("method", "...") %in% takes$analyse)) {
+    cli::cli_abort(
+      "{task}: the function in {.code analyse} needs an argument {.arg method}, because there are {.arg methods}.",
+      call = called_function()
+    )
+  }
   check_settings_not_taken(takes, names(fns$settings), task)
-  given <- setdiff(given, names(fns$settings))
   if (!"data" %in% takes$analyse) {
     cli::cli_abort(
       "{task}: the function in {.code analyse} needs an argument {.arg data}.",
       call = called_function()
     )
   }
-  both <- unlist(takes)
-  extra <- if (!"..." %in% both) setdiff(given, both)
-  if (length(extra) > 0) {
+  plan_check_arguments(row$generate, fns$generate, given)
+  lacking <- lacking_values(fns$generate, given)
+  if (length(lacking) > 0) {
     cli::cli_abort(
-      "{task}: neither function has an argument {.arg {extra}}.",
+      "{task}: there is no value for the argument {.arg {lacking}}.",
       call = called_function()
     )
   }
-  check_values_given(fns$generate, given, task)
-  check_values_given(fns$analyse, c("data", given), task)
+  check_not_shortened(fns$generate, given, task)
+  from <- from_of_text(row$from_generate)
+  analysis_check(fns, from, given, task, row[what_runs])
 }
 
 ## Only the method gets its settings. An argument with that name would silently
@@ -133,7 +144,7 @@ check_settings_not_taken <- function(takes, settings, task) {
     if (length(both) > 0) {
       cli::cli_abort(
         c(
-          "{task}: the function in {.code {part}} has an argument {.arg {both[1]}}, but that is a setting of a method.",
+          "{task}: the function in {.code {part}} has an argument {.arg {both[1]}}, but that is also one of a method.",
           i = "Only the method gets it. Give one of them another name."
         ),
         call = called_function()
@@ -142,23 +153,14 @@ check_settings_not_taken <- function(takes, settings, task) {
   }
 }
 
-## Can the function be called with what the design has? `given`: all of it, also
-## what the function does not take
-check_values_given <- function(fn, given, task) {
-  takes <- names(formals(fn))
+## The arguments without a default that get no value from `given`
+lacking_values <- function(fn, given) {
   no_default <- vapply(
     formals(fn),
     function(x) is.name(x) && !nzchar(as.character(x)),
     NA
   )
-  lacking <- setdiff(takes[no_default], c(given, "dataset", "..."))
-  if (length(lacking) > 0) {
-    cli::cli_abort(
-      "{task}: the design has no value for the argument {.arg {lacking}}.",
-      call = called_function()
-    )
-  }
-  check_not_shortened(fn, given, task)
+  setdiff(names(formals(fn))[no_default], c(given, "dataset", "..."))
 }
 
 ## With `...`, R takes `n` for an argument that begins with it, such as
@@ -175,7 +177,7 @@ check_not_shortened <- function(fn, given, task) {
     if (length(longer) > 0) {
       cli::cli_abort(
         c(
-          "{task}: R would use the argument {.arg {name}} of the design as {.arg {longer[1]}}, because the function has {.arg ...}.",
+          "{task}: R would use the argument {.arg {name}} as {.arg {longer[1]}}, because the function has {.arg ...}.",
           i = "Give one of them another name."
         ),
         call = called_function()

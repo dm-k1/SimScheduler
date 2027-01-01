@@ -14,7 +14,7 @@
       run_simulations(study, mode = "dry")
     Condition
       Error in `run_simulations()`:
-      ! A dry run needs stand-ins in `replace`.
+      ! A dry run needs stand-ins in `dry_replacements`.
       i To try the real functions: `mode = "smoke"`.
     Code
       run_simulations(study, max_minute = 1)

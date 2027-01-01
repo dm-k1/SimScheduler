@@ -21,24 +21,34 @@ test_that("a rounding error does not add a dataset", {
   expect_equal(needed_for_mcse(0.07, 0.01, 1), 49)
 })
 
-test_that("an MCSE is measured for every column with numbers, apart from the others", {
+test_that("an MCSE is measured for one column with one number per dataset", {
   results <- data.frame(
     task = "t",
     dataset = 1:20,
     covered = TRUE,
     value = 1:20
   )
-  now <- mcse_of_means(results, c("covered", "value"))
-  mcse <- c(mcse_proportion(rep(TRUE, 20)), sd(1:20) / sqrt(20))
-  expect_equal(now, mcse)
-  expect_error(mcse_of_means(results, "task"), "no column with numbers")
-  expect_error(
-    mcse_of_means(rbind(results, results), "value"),
-    "several numbers for one mean"
+  expect_equal(mcse_of_means(results, "value"), sd(1:20) / sqrt(20))
+  expect_equal(
+    mcse_of_means(results, "covered"),
+    mcse_proportion(rep(TRUE, 20))
   )
   # 1 and 0 are TRUE and FALSE
   results$covered <- as.numeric(results$covered)
-  expect_equal(mcse_of_means(results, c("covered", "value")), now)
+  expect_equal(
+    mcse_of_means(results, "covered"),
+    mcse_proportion(rep(TRUE, 20))
+  )
+  expect_error(
+    mcse_of_means(results),
+    "one column.*has 2: `covered` and `value`.*create_measure"
+  )
+  expect_error(mcse_of_means(results, character()), "one column.*has 0")
+  expect_error(mcse_of_means(results, "task"), "needs numbers")
+  expect_error(
+    mcse_of_means(rbind(results, results), "value"),
+    "one number per dataset.*create_measure"
+  )
   results$value[3] <- NA
   expect_error(
     mcse_of_means(results, "value"),
@@ -46,38 +56,13 @@ test_that("an MCSE is measured for every column with numbers, apart from the oth
   )
 })
 
-test_that("a row with a missing label is measured too, and labels are not mixed up", {
+test_that("every method has an MCSE of its own", {
   results <- data.frame(
     task = "a",
-    dataset = rep(1:50, each = 3),
-    term = rep(c("x", NA, "NA"), 50),
-    value = rep(c(0.5, 1, 10), 50) * rep(c(-1, 1), each = 3, length.out = 150)
+    method = c("y", "x"),
+    dataset = rep(1:50, each = 2),
+    value = rep(c(0.5, 10), 50) * rep(c(-1, 1), each = 2, length.out = 100)
   )
-  now <- mcse_of_means(results, c("term", "value"))
-  sds <- vapply(c(0.5, 1, 10), function(x) sd(rep(c(-x, x), 25)), 1)
-  expect_equal(sort(now), sds / sqrt(50))
-  # "a.b" with "c", and "a" with "b.c"
-  results <- data.frame(
-    task = "a",
-    dataset = 1,
-    x = c("a.b", "a"),
-    y = c("c", "b.c"),
-    value = 1:2
-  )
-  expect_equal(length(mcse_of_means(results, c("x", "y", "value"))), 2)
-})
-
-test_that("a fixed number starts with all its datasets and is not measured", {
-  row <- data.frame(target = 30, batch = 7, first = 4)
-  part <- function(...) target_of(stopping_rule(..., batch = 1))
-  count <- part(NULL, "x", NULL, NULL, needed = 30)
-  expect_equal(c(count$starts_with(row), count$first_round(row)), c(30, 7))
-  expect_equal(count$first_round(data.frame(target = 5, batch = 7)), 5)
-  expect_false(count$measured)
-  mcse <- part(mcse_of_means, "x", 1, 4, needed = needed_for_mcse)
-  expect_equal(c(mcse$starts_with(row), mcse$first_round(row)), c(4, 4))
-  expect_true(mcse$measured)
-  expect_false(mcse$own)
-  own <- part(function(a) NULL, "x", 1, 4, needed = needed_for_mcse)
-  expect_true(own$own)
+  sds <- vapply(c(0.5, 10), function(x) sd(rep(c(-x, x), 25)), 1)
+  expect_equal(mcse_of_means(results), sds / sqrt(50))
 })

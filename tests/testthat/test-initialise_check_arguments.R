@@ -14,17 +14,17 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   }
   refused("`cores_per_worker` must be", cores_per_worker = 0)
   refused("`cores_per_worker` must be", cores_per_worker = 1.5)
-  refused("`max_failed` must be", max_failed = NA)
-  refused("`max_lost` must be", max_lost = 0)
-  refused("`max_minutes` must be", max_minutes = 0)
-  refused("`retry_failed` must be TRUE or FALSE", retry_failed = NA)
-  refused("`check_saved` must be TRUE or FALSE", check_saved = "no")
+  refused("`max_failed_datasets` must be", max_failed_datasets = NA)
+  refused("`max_batch_crashes` must be", max_batch_crashes = 0)
   refused("`mode` must be one of", mode = NULL)
-  refused("`replace` is only for", replace = list(draw = function(n) 1))
   refused(
-    "`replace` is only for",
+    "`dry_replacements` is only for",
+    dry_replacements = list(draw = function(n) 1)
+  )
+  refused(
+    "`dry_replacements` is only for",
     mode = "smoke",
-    replace = list(draw = function(n) 1)
+    dry_replacements = list(draw = function(n) 1)
   )
   expect_error(
     run_simulations(study, worker = 1, budget = 1),
@@ -32,7 +32,12 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   )
   expect_error(run_simulations(workers = 0, budget = 1), "at least one study")
   expect_length(saved_files(study), 0)
-  progress <- quiet_run(study, budget = Inf, max_failed = Inf, max_lost = Inf)
+  progress <- quiet_run(
+    study,
+    budget = Inf,
+    max_failed_datasets = Inf,
+    max_batch_crashes = Inf
+  )
   expect_identical(progress$status, c("done", "done"))
 })
 
@@ -42,13 +47,13 @@ test_that("a dry run and a smoke test check what only they have", {
     expect_error(run_simulations(study, ..., mode = mode), why)
   }
   refused("same name", study, mode = "smoke")
-  refused("each with the name", replace = list(function(n) 1))
-  refused("each with the name", replace = list(draw = 1))
+  refused("each with the name", dry_replacements = list(function(n) 1))
+  refused("each with the name", dry_replacements = list(draw = 1))
   expect_message(
     run_simulations(
       study,
       mode = "dry",
-      replace = list(no_such = function(n) 1)
+      dry_replacements = list(no_such = function(n) 1)
     ),
     "Not used.*no_such"
   ) |>

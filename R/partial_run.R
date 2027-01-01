@@ -29,10 +29,9 @@ partial_new <- function(
   # that a worker stopped, so a batch is not tried again
   run$settings <- utils::modifyList(
     settings,
-    list(budget = Inf, report_minutes = Inf, max_lost = 1)
+    list(budget = Inf, max_batch_crashes = 1)
   )
   run$hours <- 0
-  run$reported <- Sys.time()
   run$draws <- TRUE # no messages of its own: who asks says what happened
   run$pool <- pool
   run$full <- full

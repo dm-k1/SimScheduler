@@ -2,11 +2,11 @@
 #'
 #' Shows how far a run is, in a terminal, and keeps it up to date. At the top is
 #' the whole run: how long it runs, the time that is left, the workers and each
-#' study. Below that is a line for each task (with `methods`: each method) that
+#' study. Below that is a line for each setting (with `methods`: each method) that
 #' is running, and then what happened, newest first: what is done, needs more
 #' datasets or has a dataset that failed.
 #'
-#' A run in a terminal shows this by itself; see `show` in [run_simulations()].
+#' A run in a terminal shows this by itself; see `progress` in [run_simulations()].
 #' For any other run, start it in a second terminal, in the folder where the run
 #' was started:
 #'
@@ -19,11 +19,11 @@
 #' once: the run does not notice. It waits when there is no run yet, and stops
 #' by itself when the run is over.
 #'
-#' As many tasks are shown as fit in the window, and the others are counted. A
-#' task with a batch that takes more than three times as long as usual is on
-#' top, in red. After that come the tasks that a worker has now, with the newest
+#' As many settings are shown as fit in the window, and the others are counted. A
+#' setting with a batch that takes more than three times as long as usual is on
+#' top, in red. After that come the settings that a worker has now, with the newest
 #' batch first, and those that wait for their turn. A name that is too long for
-#' the window loses the parts that all tasks like it have, and then its middle.
+#' the window loses the parts that all settings like it have, and then its middle.
 #'
 #' When there is no terminal, as in a log file or the console of RStudio, it
 #' shows once how far the run is.
@@ -196,7 +196,7 @@ read_tasks <- function(run_file) {
   if (!file.exists(file)) {
     return(NULL)
   }
-  text <- c("study", "task", "method", "group", "stop_rule", "status")
+  text <- c("study", "task", "method", "group", "precision_measure", "status")
   tasks <- tryCatch(
     utils::read.csv(
       file,

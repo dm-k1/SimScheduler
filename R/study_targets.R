@@ -35,7 +35,7 @@ mcse_proportion <- function(x) {
 
 #' How many datasets would reach a target?
 #'
-#' The default of `datasets_needed` in [simulation()]. An MCSE is a spread
+#' The default of `needed` in [create_measure()]. An MCSE is a spread
 #' divided by the square root of the number of datasets, and the spread stays
 #' about the same. So half the MCSE takes four times the datasets.
 #'
@@ -57,18 +57,22 @@ needed_for_mcse <- function(mcse_now, mcse_target, datasets_now) {
 }
 
 
-#' Monte Carlo standard error of every mean
+#' Monte Carlo standard error of a mean
 #'
-#' For `stop_rule` in [simulation()]: with `target = 0.015`, a task runs until
-#' the MCSE of every mean is at most 0.015. For a mean that is `sd(x) /
+#' What [measure_mcse()] measures: with `measure_mcse(0.015)`, a setting runs
+#' until the MCSE of its mean is at most 0.015. For a mean that is `sd(x) /
 #' sqrt(length(x))`, and for a column of `TRUE` and `FALSE`, or 1 and 0,
-#' [mcse_proportion()]. It is measured for every numeric column of `measured`,
-#' apart for every combination of its other columns.
+#' [mcse_proportion()].
+#'
+#' It needs one column in `measured`, with one number per dataset. With methods
+#' there is an MCSE for each. When the analysis gives more, such as an estimate
+#' for every slope, you decide what must be precise enough: make a measure of your
+#' own with [create_measure()].
 #'
 #' @param results A data frame, with a column `dataset`.
-#' @param measured The names of the columns that the analysis put in `measured`.
+#' @param measured The name of the column that the analysis put in `measured`.
 #'   [run_simulations()] fills this in.
-#' @returns A number per mean.
+#' @returns A number per mean: one, or one for each `task` and `method`.
 #' @family running
 #' @export
 #' @examples
@@ -82,41 +86,34 @@ mcse_of_means <- function(
   results,
   measured = setdiff(names(results), c("task", "method", "dataset"))
 ) {
-  number <- vapply(
-    results[measured],
-    function(x) is.numeric(x) || is.logical(x),
-    NA
-  )
-  if (!any(number)) {
-    cli::cli_abort("{.code measured} has no column with numbers.")
+  own <- "For more, say yourself what must be precise enough, with {.fn create_measure}."
+  if (length(measured) != 1) {
+    cli::cli_abort(c(
+      "{.fn measure_mcse} needs one column in {.code measured}, and it has {length(measured)}{?/: /: }{.code {measured}}.",
+      i = own
+    ))
   }
-  belongs_to <- unique(c(
-    intersect(c("task", "method"), names(results)),
-    measured[!number]
-  ))
-  for (name in measured[number]) {
-    if (!all(is.finite(results[[name]]))) {
-      cli::cli_abort(
-        "{.code measured} has missing or infinite values in the column {.code {name}}."
-      )
-    }
-  }
-  # a number for each combination; a missing label is one like any other
-  numbered <- lapply(results[belongs_to], function(column) {
-    match(column, unique(column))
-  })
-  quantity <- do.call(paste, unname(numbered))
-  if (anyDuplicated(data.frame(quantity, results$dataset))) {
+  x <- results[[measured]]
+  if (!is.numeric(x) && !is.logical(x)) {
     cli::cli_abort(
-      "A dataset has several numbers for one mean: add a column to {.code measured} that says what each belongs to."
+      "{.fn measure_mcse} needs numbers, and {.code {measured}} in {.code measured} has none."
     )
   }
-  unlist(
-    lapply(results[measured[number]], function(column) {
-      vapply(split(column, quantity), mcse_of_mean, 1)
-    }),
-    use.names = FALSE
-  )
+  if (!all(is.finite(x))) {
+    cli::cli_abort(
+      "{.code measured} has missing or infinite values in the column {.code {measured}}."
+    )
+  }
+  belongs_to <- results[intersect(c("task", "method"), names(results))]
+  # a number for each mean, in the order of the rows
+  means <- do.call(paste, c(list(rep("", nrow(results))), unname(belongs_to)))
+  if (anyDuplicated(data.frame(means, results$dataset))) {
+    cli::cli_abort(c(
+      "{.fn measure_mcse} needs one number per dataset, and {.code measured} has several.",
+      i = own
+    ))
+  }
+  vapply(split(x, match(means, unique(means))), mcse_of_mean, 1) |> unname()
 }
 
 ## A column of 1 and 0 is one of TRUE and FALSE
@@ -129,19 +126,20 @@ mcse_of_mean <- function(x) {
 }
 
 
-## ---- What a task gets of its stopping rule ----------------------------------
+## ---- What a task gets of its measure ----------------------------------
 
 ##   starts_with(row)   how many datasets a task gets at first. `row`: its row
 ##                      of the plan
 ##   first_round(row)   how many of these an estimate runs
 ##   measured           FALSE: its datasets are enough, and nobody reads their
 ##                      results for it
-##   measure            `stop_rule`, how precise the results are. That of this
-##                      package also gets the names of the columns in `measured`
-##   needed             `datasets_needed`, a function
+##   measure            `precision` of the measure: how precise the results are.
+##                      That of this package also gets the names of the columns in
+##                      `measured`
+##   needed             how many datasets that takes, a function
 ##   own                TRUE: a function of the study
-target_of <- function(stopping) {
-  if (is.null(stopping$measure)) {
+target_of <- function(measure) {
+  if (is.null(measure$precision)) {
     return(fixed_number)
   }
   first <- function(row) row$first
@@ -149,9 +147,9 @@ target_of <- function(stopping) {
     starts_with = first,
     first_round = first,
     measured = TRUE,
-    measure = stopping$measure,
-    needed = stopping$needed,
-    own = !identical(stopping$measure, mcse_of_means)
+    measure = measure$precision,
+    needed = measure$needed,
+    own = !identical(measure$precision, mcse_of_means)
   )
 }
 

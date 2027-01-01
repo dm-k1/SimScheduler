@@ -184,7 +184,7 @@ test_that("the longest batch goes first, and what was asked for early last", {
 test_that("a run gives every task one batch before any task gets its second", {
   study <- local_study(
     "n = c(1, 2, 3)",
-    "stop_rule = mcse, target = 100, first_datasets = c(4, 4, 4), batch = 2"
+    "precision_measure = measure_own(100), first_datasets = 4, batch = 2"
   )
   started <- character()
   real <- start_workers

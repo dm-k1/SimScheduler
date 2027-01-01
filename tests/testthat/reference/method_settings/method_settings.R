@@ -35,16 +35,19 @@ table_of <- function(results) {
 }
 
 simulation(
-  design = create_design(n = c(6, 15), spread = c(0.5, 1)),
   generate = sample_of,
+  tasks = data.frame(
+    n = c(6, 6, 15, 15),
+    spread = c(0.5, 1, 0.5, 1),
+    .target = c(0.06, 0.06, 0.09, 0.06)
+  ),
   analyse = estimate,
   methods = list(
     resampled = create_method(resampled, trim = c(0, 0.2), draws = c(2, 5)),
     resampled = create_method(resampled, trim = 0.4, draws = 5),
     median = function(x) median(x)
   ),
-  stop_rule = mcse_of_means,
-  target = c(0.06, 0.06, 0.09, 0.06),
+  precision_measure = measure_mcse(0.06),
   first_datasets = 10,
   batch = 3,
   drop_failed = TRUE,

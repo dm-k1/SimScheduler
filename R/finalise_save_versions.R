@@ -37,21 +37,8 @@ save_versions <- function(tasks, opened) {
 ## The plan that was used, next to the versions: results without their targets
 ## say little, and those can change later
 save_plan <- function(opened) {
-  simulation <- opened$simulation
-  stopping <- simulation$stopping
-  plan <- plain_design(simulation$design)
-  numbers <- if (is.null(stopping$measure)) {
-    list(datasets_needed = stopping$target)
-  } else {
-    list(target = stopping$target, first_datasets = stopping$first)
-  }
-  numbers$batch <- stopping$batch
-  for (name in names(numbers)) {
-    plan[[name]] <- rep_len(numbers[[name]], nrow(plan))
-  }
-  plan <- add_settings(plan, simulation$smoke, simulation$drop_failed)
   write_whole(opened$plan_file, function(partial) {
-    write_plan_file(plan, partial)
+    write_plan_file(opened$simulation$plan, partial)
   })
 }
 

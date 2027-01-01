@@ -17,7 +17,7 @@ initialise_run <- function(study_files, settings) {
     study_files <- copy_small(
       study_files,
       settings$folder,
-      settings$replace
+      settings$dry_replacements
     )
   }
   locks <- list()
@@ -36,7 +36,14 @@ initialise_run <- function(study_files, settings) {
 ## their code belongs to what is saved, and measures that
 initialise_tasks <- function(run) {
   list_tasks(run)
-  check_code(run, run$settings$extra, run$settings$accept)
+  if (any(vapply(run$tasks, function(task) has_batches(task$folder), NA))) {
+    report_step(run, "Checking what is saved")
+  }
+  check_code(
+    run,
+    run$settings$stop_if_changed,
+    run$settings$ignore_changed_code
+  )
   measure_saved(run)
 }
 
@@ -49,12 +56,10 @@ new_run <- function(study_files, settings, locks) {
   run$cores_per_worker <- settings$cores_per_worker
   run$settings <- settings
   run$locks <- locks
-  run$studies <- lapply(
-    study_files,
-    open_study,
-    seed = settings$seed,
-    retry_failed = settings$retry_failed
-  )
+  run$studies <- lapply(study_files, function(file) {
+    report_step(run, paste("Loading study", study_name(file)))
+    open_study(file, seed = settings$seed)
+  })
   for (opened in run$studies) {
     check_seeds_made_with(opened)
   }
@@ -67,7 +72,11 @@ new_run <- function(study_files, settings, locks) {
   # for the messages and the files in progress/
   run$id <- basename(tempfile("run"))
   run$started <- Sys.time()
-  run$reported <- run$started # the last summary
+  # of its own, so that the next run leaves the log of a crash alone
+  run$log_folder <- file.path(
+    run$studies[[1]]$logs_folder,
+    format(run$started, "%Y-%m-%d_%H.%M.%S")
+  )
   run
 }
 

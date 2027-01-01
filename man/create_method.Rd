@@ -2,33 +2,33 @@
 % Please edit documentation in R/study_create_method.R
 \name{create_method}
 \alias{create_method}
-\title{Make a method, with settings to vary}
+\title{Make a method, with arguments to vary}
 \usage{
 create_method(.fn, ...)
 }
 \arguments{
 \item{.fn}{A function: the method. What \code{analyse} gives it comes first, and
-the settings are other arguments.}
+the values go to other arguments.}
 
-\item{...}{The settings: arguments of \code{.fn} with the values to try, as in
-\code{\link[=create_design]{create_design()}}. An \code{NA} is not passed, so \code{.fn} uses its default.}
+\item{...}{Arguments of \code{.fn}, each with the values to try, as in
+\code{\link[=create_task]{create_task()}}. An \code{NA} is not passed, so \code{.fn} uses its default.}
 }
 \value{
 A method, for the list \code{methods}. In that list it needs a name.
 }
 \description{
-For \code{methods} in \code{\link[=simulation]{simulation()}}, when a method has settings that you want to
-compare on the same datasets, such as the scale of a prior. Every combination
-of the settings is a method of its own.
+For \code{methods} in \code{\link[=simulation]{simulation()}}, when you want to compare several values of an
+argument of a method on the same datasets, such as the scale of a prior. Every
+combination of the values is a method of its own.
 }
 \details{
-The settings are filled in already in what \code{analyse} gets as \code{method}, so it
+The values are filled in already in what \code{analyse} gets as \code{method}, so it
 calls every method in the same way, such as \code{method(data)}. The results have
-a column for each setting, which is \code{NA} for a method without it.
+a column for each argument, which is \code{NA} for a method without it.
 
-The name of a method is its name in the list with its settings, such as
+The name of a method is its name in the list with these values, such as
 \code{bayes_normal_scale0.5}. Two items of the list may have the same name when
-their settings differ. That is how you leave a combination out: one item with
+the values differ. That is how you leave a combination out: one item with
 \verb{prior = "normal", scale = c(0.5, 1)} and one with \verb{prior = "cauchy", scale = 0.5}. See \link{studies} for what can be added later without
 running everything again.
 }
@@ -41,23 +41,25 @@ estimate <- function(data, method) {
   list(measured = data.frame(estimate = method(data)))
 }
 simulation(
-  design = create_design(n = c(10, 50)),
   generate = sample_of,
   analyse = estimate,
+  tasks = create_task(n = c(10, 50)),
   methods = list(
     trimmed = create_method(trimmed, trim = c(0.1, 0.2)),
     median = function(x) median(x)
   ),
-  datasets_needed = 500
+  precision_measure = measure_count(500)
 )
 }
 \seealso{
 Other running:
-\code{\link[=create_design]{create_design()}},
+\code{\link[=create_analysis]{create_analysis()}},
 \code{\link[=create_plan]{create_plan()}},
+\code{\link[=create_task]{create_task()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
+\code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},

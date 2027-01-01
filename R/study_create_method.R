@@ -1,24 +1,24 @@
-#' Make a method, with settings to vary
+#' Make a method, with arguments to vary
 #'
-#' For `methods` in [simulation()], when a method has settings that you want to
-#' compare on the same datasets, such as the scale of a prior. Every combination
-#' of the settings is a method of its own.
+#' For `methods` in [simulation()], when you want to compare several values of an
+#' argument of a method on the same datasets, such as the scale of a prior. Every
+#' combination of the values is a method of its own.
 #'
-#' The settings are filled in already in what `analyse` gets as `method`, so it
+#' The values are filled in already in what `analyse` gets as `method`, so it
 #' calls every method in the same way, such as `method(data)`. The results have
-#' a column for each setting, which is `NA` for a method without it.
+#' a column for each argument, which is `NA` for a method without it.
 #'
-#' The name of a method is its name in the list with its settings, such as
+#' The name of a method is its name in the list with these values, such as
 #' `bayes_normal_scale0.5`. Two items of the list may have the same name when
-#' their settings differ. That is how you leave a combination out: one item with
+#' the values differ. That is how you leave a combination out: one item with
 #' `prior = "normal", scale = c(0.5, 1)` and one with `prior = "cauchy", scale =
 #' 0.5`. See [studies] for what can be added later without
 #' running everything again.
 #'
 #' @param .fn A function: the method. What `analyse` gives it comes first, and
-#'   the settings are other arguments.
-#' @param ... The settings: arguments of `.fn` with the values to try, as in
-#'   [create_design()]. An `NA` is not passed, so `.fn` uses its default.
+#'   the values go to other arguments.
+#' @param ... Arguments of `.fn`, each with the values to try, as in
+#'   [create_task()]. An `NA` is not passed, so `.fn` uses its default.
 #' @returns A method, for the list `methods`. In that list it needs a name.
 #' @family running
 #' @export
@@ -31,14 +31,14 @@
 #'   list(measured = data.frame(estimate = method(data)))
 #' }
 #' simulation(
-#'   design = create_design(n = c(10, 50)),
 #'   generate = sample_of,
 #'   analyse = estimate,
+#'   tasks = create_task(n = c(10, 50)),
 #'   methods = list(
 #'     trimmed = create_method(trimmed, trim = c(0.1, 0.2)),
 #'     median = function(x) median(x)
 #'   ),
-#'   datasets_needed = 500
+#'   precision_measure = measure_count(500)
 #' )
 create_method <- function(.fn, ...) {
   if (missing(.fn) || !is.function(.fn)) {
@@ -48,12 +48,12 @@ create_method <- function(.fn, ...) {
   given <- names(settings) %||% rep("", length(settings))
   if (!all(nzchar(given))) {
     cli::cli_abort(
-      "Every setting needs a name, such as {.code scale = c(0.5, 1)}."
+      "Every argument needs a name, such as {.code scale = c(0.5, 1)}."
     )
   }
   if (anyDuplicated(given)) {
     cli::cli_abort(
-      "The setting {.arg {given[duplicated(given)][1]}} is given twice."
+      "The argument {.arg {given[duplicated(given)][1]}} is given twice."
     )
   }
   takes <- names(formals(args(.fn)))
@@ -62,8 +62,8 @@ create_method <- function(.fn, ...) {
     cli::cli_abort("The method has no argument {.arg {unknown}}.")
   }
   check_not_shortened(.fn, given, "The method")
-  settings <- create_design(...)
-  check_columns(settings, "...")
+  settings <- plan_combinations(settings)
+  check_columns(settings)
   structure(list(fn = .fn, settings = settings), class = "simulation_method")
 }
 
@@ -71,7 +71,7 @@ create_method <- function(.fn, ...) {
 print.simulation_method <- function(x, ...) {
   settings <- names(x$settings)
   text <- if (length(settings) == 0) {
-    "A method without settings."
+    "A method without arguments of its own."
   } else {
     "A method with {nrow(x$settings)} combination{?s} of {.arg {settings}}."
   }
@@ -117,7 +117,7 @@ expand_methods <- function(methods) {
 ## One item of that list: a function, or one with settings
 expand_method <- function(name, method) {
   if (is.function(method)) {
-    method <- list(fn = method, settings = create_design())
+    method <- list(fn = method, settings = plan_combinations(list()))
   }
   settings <- method$settings
   names <- vapply(
@@ -154,7 +154,7 @@ check_methods <- function(methods) {
       !all(nzchar(names(methods) %||% ""))
   ) {
     cli::cli_abort(
-      "{.arg methods} must be a list of functions with names. With settings, each is made by {.fn create_method}.",
+      "{.arg methods} must be a list of functions with names. With arguments of its own, one is made by {.fn create_method}.",
       call = called_function()
     )
   }
@@ -180,7 +180,7 @@ check_same_kind <- function(tables) {
   if (length(mixed) > 0) {
     cli::cli_abort(
       c(
-        "The setting {.arg {mixed[1]}} is text in one method and a number, or {.val {TRUE}} or {.val {FALSE}}, in another.",
+        "The argument {.arg {mixed[1]}} is text in one method and a number, or {.val {TRUE}} or {.val {FALSE}}, in another.",
         i = "Both would be in one column of the results. Give one of them another name."
       ),
       call = called_function()

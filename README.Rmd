@@ -36,17 +36,17 @@ It is made for studies where one dataset takes seconds or minutes, such as
 Bayesian models fitted with Stan and other computational methods. Running more
 datasets than you need is then expensive, and so is losing them.
 
-- **Nothing waits.** A task that needs more joins the queue again while the
+- **Nothing waits.** A setting that needs more joins the queue again while the
   others go on, which helps when one fit takes a second and another minutes. In
   a small test, with fits that differed up to 12 times in length and targets
   that took a second round, four workers were busy 97% of the time, from the
   first batch to the last.
-- **Every row has its own target.** A task gets more datasets until its
+- **Every setting stops by itself.** It gets more datasets until its
   measured precision, such as a Monte Carlo standard error, is good enough.
   Any function can measure it.
 - **Methods run next to each other.** Methods you compare get the same
   datasets, each on its own worker, and one can be added later.
-- **You see how far it is.** `watch_progress()` shows every task live, and how
+- **You see how far it is.** `watch_progress()` shows every setting live, and how
   long it still takes at least.
 - **You can stop it at any time.** Every batch is saved, and the next run goes
   on from there. A budget in core hours stops it for you.
@@ -86,14 +86,18 @@ The plan says what runs, and until when. This is `plan/t_interval.R`:
 cat(readLines("t_interval_example/plan/t_interval.R"), sep = "\n")
 ```
 
-It makes `plan/t_interval.csv`, with a row per task:
+`create_task()` has the values to vary. Every combination of them is a setting,
+with data of its own. The analysis gets only the data, and what the plan says:
+here the mean that the data were made with, as `truth`.
+
+This makes `plan/t_interval.csv`, with a row per setting:
 
 ```{r, echo = FALSE, comment = ""}
 cat(readLines("t_interval_example/plan/t_interval.csv"), sep = "\n")
 ```
 
 The study, `studies/t_interval.R`, has your functions, and ends with
-`simulation()`: which functions to use. It finds the plan by its name. Of what the analysis
+`simulation()`. It finds the plan by its name. Of what the analysis
 returns, `measured` must become precise enough, and `other` is only saved:
 
 ```{r, echo = FALSE, comment = ""}
@@ -101,11 +105,11 @@ cat(readLines(study), sep = "\n")
 ```
 
 So a new target changes the plan, and not the study. For a small study you can
-leave out the plan, and give `design`, `target` and the others to `simulation()`
-itself. For a fixed number of datasets, give `datasets_needed = 500` and no
-`stop_rule`.
+leave out the plan, and give the same to `simulation()` itself, as below. For a
+fixed number of datasets, use `precision_measure = measure_count(500)`.
 
-Run it, and look at how many datasets each task needed:
+Run it, and look at how many datasets each setting needed. The column `task` has
+its name:
 
 ```{r run}
 progress <- run_simulations(study, workers = 2)
@@ -113,9 +117,10 @@ progress[c("task", "status", "asked_for", "precision", "target")]
 summarise_results(study)
 ```
 
-In a terminal you see every task while it runs, and the time that is left. In a
-script or a log file there are messages, and a summary every minute. To look at
-such a run from a second terminal, also on a server:
+In a terminal you see every setting while it runs, and the time that is left. In a
+script or a log file there is a line for each step, and one when a setting is
+done or needs more. To see how far such a run is, also on a server, open a second
+terminal:
 
 ```{r watch, eval = FALSE}
 watch_progress()
@@ -123,13 +128,14 @@ watch_progress()
 
 When a study is done, `results/` in the project folder has everything: all
 results in `per_dataset/` and the tables of `summarise` in `tables/`, as CSV
-files, and the plan and the versions of R and the packages in `versions/`.
+files, and the plan and the versions of R and the packages in `versions/`. What
+the workers print is in `logs/`: after a crash, look there first.
 
-Coverage near 95% is known sooner than lower coverage, so those tasks stop
-earlier. Any dataset can run again, with its data and its results:
+Coverage near 95% is known sooner than lower coverage, so those settings
+stop earlier. Any dataset can run again, with its data and its results:
 
 ```{r one}
-again <- rerun_datasets(study, "sample_of_skewed_n10", 7)
+again <- rerun_datasets(study, "sample_of_skewed_n10_mean1", 7)
 again$data
 again$results
 ```
@@ -137,27 +143,24 @@ again$results
 ### Comparing methods
 
 To compare methods fairly, everything must be the same except the method. So
-methods are not a column of the design, but have an argument of their own: a
+methods are not an argument of a task, but have an argument of their own: a
 list with a name and a function for each. `analyse` gets one of them as
 `method`:
 
 ```{r methods, eval = FALSE}
-estimate <- function(data, method) {
-  list(measured = data.frame(error = method(data) - 1))
+estimate <- function(data, method, truth) {
+  list(measured = data.frame(error = method(data) - truth))
 }
 
 simulation(
-  design = create_design(shape = c("normal", "skewed"), n = c(10, 50)),
   generate = sample_of,
-  analyse = estimate,
+  analyse = create_analysis(estimate, .from_generate = c(truth = "mean")),
+  tasks = create_task(shape = c("normal", "skewed"), n = c(10, 50), mean = 1),
   methods = list(
     mean = function(x) mean(x),
     trimmed_mean = function(x) mean(x, trim = 0.1)
   ),
-  stop_rule = mcse_of_means,
-  target = 0.02,
-  first_datasets = 100,
-  batch = 50
+  precision_measure = measure_mcse(0.02)
 )
 ```
 
@@ -165,8 +168,8 @@ Every method gets the same data and as many datasets, on its own worker. The
 results have a column `method` with these names, and you can add a method later
 without running the others again.
 
-To compare settings of a method, such as the scale of a prior, make it with
-`create_method()`. Every combination of the settings is then a method:
+To compare several values of an argument of a method, such as the scale of a
+prior, make it with `create_method()`. Every combination is then a method:
 
 ```r
 methods = list(
@@ -180,24 +183,22 @@ methods = list(
 ```
 
 The names are such as `bayes_normal_scale0.5`, and the results also have the
-columns `prior` and `scale`. So you can plot an estimate by the design and a
-setting.
+columns `prior` and `scale`. So you can plot an estimate by all of them.
 
 ### Before a long run
 
 `mode` tries things out, from quick to slow:
 
-- `mode = "dry"`: does your own code work? Three datasets per task, with quick
-  stand-ins for the slow functions, in a temporary folder.
+- `mode = "dry"`: does your own code work? Three datasets for the first setting of
+  each task, with quick stand-ins for the slow functions, in a temporary folder.
 - `mode = "smoke"`: do the real functions work too? The same, without stand-ins.
-  When that takes too long, `smoke` in the plan says what to try, such as
-  `smoke = list(rows = list(n = 10), batches = c(2, 1))`.
-- `mode = "estimate"`: how long will it take? Runs the first round of every task
+  Put a quick value first, as in `n = c(10, 50)`.
+- `mode = "estimate"`: how long will it take? Runs the first round of every setting
   and says what is still needed, and how long the longest batches take. The full
   run goes on from there.
 
 ```{r dry, message = FALSE}
-run_simulations(study, mode = "dry", replace = list(
+run_simulations(study, mode = "dry", dry_replacements = list(
   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 ))
 ```
@@ -206,14 +207,14 @@ run_simulations(study, mode = "dry", replace = list(
 run_simulations(study, mode = "estimate", workers = 2)
 ```
 
-`?studies` explains the design, what the functions get and return, and how the
+`?studies` explains tasks and settings, what the functions get and return, and how the
 number of datasets is worked out.
 
 ## What it does not do
 
 - It does not make data or compute bias and coverage for you: that is your own
-  R code. It only calculates the MCSE of means and proportions; for anything
-  else you give a `stop_rule` of your own.
+  R code. It only calculates the MCSE of one mean or proportion; for anything
+  else you make a measure of your own, with `create_measure()`.
 - It runs on one machine. For a cluster, start it in a job on one node.
 - Stopping on a measured precision has a small price: results that look precise
   by chance stop earlier. Start with enough datasets (`first_datasets`).

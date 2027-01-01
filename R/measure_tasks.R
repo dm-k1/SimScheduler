@@ -26,11 +26,11 @@ measure_saved <- function(run) {
 }
 
 ## How precise a group is now: list(precision, target, needed). Only from what
-## the study put in `measured`, and what the design says of a task: its name,
+## the study put in `measured`, and what the plan says of a task: its name,
 ## method and arguments
 measure <- function(run, tasks) {
   chosen <- tasks[[1]]$target
-  name <- tasks[[1]]$row$stop_rule
+  name <- tasks[[1]]$row$precision_measure
   target <- as.numeric(tasks[[1]]$row$target)
   batches <- lapply(tasks, function(task) read_batches(task$folder))
   results <- dplyr::bind_rows(Map(
@@ -190,13 +190,13 @@ names_used <- function(fn) {
 
 ## ---- What it needs ----------------------------------------------------------
 
-## What a stopping rule gave, as a data frame with a row per quantity: its
+## What a measure gave, as a data frame with a row per quantity: its
 ## precision (such as an MCSE) and its target
 as_precision <- function(now, target, name) {
   if (is.data.frame(now)) {
     if ("needed" %in% names(now)) {
       cli::cli_abort(
-        "{name}() gives a column `needed`, which is not used. Leave it out, or calculate it in `datasets_needed` of simulation()"
+        "{name}() gives a column `needed`, which is not used. Leave it out, or calculate it in `needed` of create_measure()"
       )
     }
     now <- list(precision = now[["precision"]], target = now[["target"]])
@@ -216,8 +216,8 @@ as_precision <- function(now, target, name) {
   )
 }
 
-## How many datasets each quantity needs in all. `needed`: the function in
-## `datasets_needed`. One by one, so it need not work for several at once
+## How many datasets each quantity needs in all. `needed`: the function
+## of the measure. One by one, so it need not work for several at once
 needed_for <- function(now, datasets, needed) {
   each <- Map(
     function(precision, target) needed(precision, target, datasets),
@@ -230,7 +230,7 @@ needed_for <- function(now, datasets, needed) {
     NA
   )
   if (!all(usable)) {
-    cli::cli_abort("datasets_needed() gave no usable number of datasets")
+    cli::cli_abort("`needed` of the measure gave no usable number of datasets")
   }
   as.numeric(unlist(each))
 }

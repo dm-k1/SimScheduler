@@ -1,7 +1,7 @@
 test_that("failed datasets do not count: others take their place, and the error is saved", {
   study <- local_study(
     "n = 1",
-    "datasets_needed = 6, batch = 3",
+    "precision_measure = measure_count(6), batch = 3",
     failing("dataset %in% c(2, 7)")
   )
   progress <- quiet_run(study)
@@ -32,14 +32,14 @@ test_that("a task is not measured before it has its first number of successful d
 
 test_that("a task with too many failures is set aside and the others go on", {
   study <- local_study(
-    "n = c(1, 2)",
-    "datasets_needed = c(20, 4), batch = 2",
+    "tasks = data.frame(n = c(1, 2), .target = c(20, 4))",
+    "precision_measure = measure_count(4), batch = 2",
     with_number("if (n == 1) stop('no fit\\nand more')")
   )
-  progress <- quiet_run(study, max_failed = 3)
+  progress <- quiet_run(study, max_failed_datasets = 3)
   expect_identical(
     progress$status[1],
-    "set aside: too many datasets failed, 4 with max_failed = 3: no fit"
+    "set aside: too many datasets failed, 4 with max_failed_datasets = 3: no fit"
   )
   expect_identical(progress$status[2], "done")
   expect_equal(progress$failed[1], 4) # its other batches did not run
@@ -52,19 +52,21 @@ test_that("a task with too many failures is set aside and the others go on", {
 test_that("failed datasets are run again only when asked", {
   flag <- file_for_code()
   code <- failing(sprintf("dataset == 2 && !file.exists('%s')", flag))
-  study <- local_study("n = 1", "datasets_needed = 4, batch = 2", code)
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(4), batch = 2",
+    code
+  )
   quiet_run(study)
   expect_equal(
     read_results(study, drop_failed = TRUE)$dataset,
     c(1, 3, 4, 5)
   )
+  # a failed dataset stays as it is, also when it would succeed now
   file.create(flag)
   before <- saved_files(study)
   quiet_run(study)
   expect_identical(saved_files(study), before)
-  expect_equal(quiet_run(study, retry_failed = TRUE)$failed, 0)
-  expect_equal(read_results(study)$dataset, 1:4)
-  expect_equal(quiet_run(study)$failed, 0)
 })
 
 test_that("results that do not fit in one table are saved, and only their group is set aside", {
@@ -113,8 +115,8 @@ test_that("an estimate of a run that stopped says what is left, and runs nothing
 
 test_that("an estimate runs one batch of a fixed number of datasets", {
   study <- local_study(
-    "n = c(1, 2)",
-    "datasets_needed = c(500, 3), batch = 5"
+    "tasks = data.frame(n = c(1, 2), .target = c(500, 3))",
+    "precision_measure = measure_count(3), batch = 5"
   )
   progress <- quiet_run(study, mode = "estimate")
   expect_identical(progress$status, c("needs more", "done"))
@@ -124,7 +126,7 @@ test_that("an estimate runs one batch of a fixed number of datasets", {
 
 test_that("in an estimate, no method starts early", {
   study <- local_compare(
-    stopping = "stop_rule = mcse_of_means, target = 0.01, first_datasets = 10, batch = 5"
+    stopping = "precision_measure = measure_mcse(0.01), first_datasets = 10, batch = 5"
   )
   progress <- quiet_run(study, mode = "estimate")
   expect_identical(progress$status, c("needs more", "needs more"))
@@ -135,7 +137,7 @@ test_that("in an estimate, no method starts early", {
 ## round
 first_round_back <- function(study) {
   run <- new.env()
-  run$settings <- list(max_failed = Inf, only_first_round = FALSE)
+  run$settings <- list(max_failed_datasets = Inf, only_first_round = FALSE)
   run$cores_per_worker <- 1
   run$studies <- list(open_study(study))
   list_tasks(run)
@@ -197,7 +199,7 @@ test_that("a precision that is exactly the target is enough", {
   )
   progress <- quiet_run(local_study(
     "n = 1",
-    "stop_rule = exact, target = 0.1, first_datasets = 4, batch = 2",
+    "precision_measure = create_measure(exact)(0.1), first_datasets = 4, batch = 2",
     code
   ))
   expect_identical(progress$status, "done")

@@ -23,19 +23,19 @@ test_that("a run shows the dashboard in a terminal, and messages elsewhere", {
   local_mocked_bindings(is_rstudio_console = function() FALSE)
   expect_identical(pick_show("dashboard", "full"), "messages")
   for (wrong in list("line", 1, NA, ways_to_show, character())) {
-    expect_error(pick_show(wrong, "full"), "`show` must be one of")
+    expect_error(pick_show(wrong, "full"), "`progress` must be one of")
   }
 })
 
 test_that("a run draws the dashboard, and the last message comes after it", {
   local_terminal()
   said <- capture_messages(capture.output(
-    run_simulations(local_study(), workers = 0, show = "dashboard")
+    run_simulations(local_study(), workers = 0, progress = "dashboard")
   ))
   expect_match(said, "2 of 2 tasks done", all = FALSE)
   expect_no_match(said, "number_n1: done")
   drawn <- capture.output(suppressMessages(
-    run_simulations(local_study(), workers = 0, show = "dashboard")
+    run_simulations(local_study(), workers = 0, progress = "dashboard")
   ))
   drawn <- paste(drawn, collapse = "\n")
   expect_match(drawn, "^\033\\[[?]1049h.*Run: running.*\033\\[[?]1049l$")
@@ -74,7 +74,7 @@ test_that("the console of RStudio gets one line", {
   local_mocked_bindings(is_rstudio_console = function() TRUE)
   said <- capture_messages(
     drawn <- capture.output(
-      run_simulations(local_study(), workers = 0, show = "dashboard")
+      run_simulations(local_study(), workers = 0, progress = "dashboard")
     )
   )
   drawn <- paste(drawn, collapse = "\n")
@@ -84,7 +84,7 @@ test_that("the console of RStudio gets one line", {
 })
 
 test_that("nothing is shown when that is asked", {
-  expect_silent(run_simulations(local_study(), show = "nothing"))
+  expect_silent(run_simulations(local_study(), progress = "nothing"))
 })
 
 test_that("it says once that more workers can be faster", {
@@ -95,7 +95,7 @@ test_that("it says once that more workers can be faster", {
   local_mocked_bindings(cores_here = function() 8)
   expect_message(
     suppressWarnings(run_simulations(local_study())),
-    "Running on 1 worker"
+    "8 cores: `workers = 7`"
   ) |>
     suppressMessages()
 })

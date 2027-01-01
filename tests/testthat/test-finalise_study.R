@@ -2,12 +2,12 @@ test_that("only a study of which every task is done gets its results, also in an
   # the first round is enough for one, and not for the other
   done <- local_study(
     "n = 1",
-    "stop_rule = mcse, target = 100, first_datasets = 10, batch = 5",
+    "precision_measure = measure_own(100), first_datasets = 10, batch = 5",
     name = "done"
   )
   more <- local_study(
     "n = 1",
-    "stop_rule = mcse, target = 0.01, first_datasets = 10, batch = 5",
+    "precision_measure = measure_own(0.01), first_datasets = 10, batch = 5",
     name = "more"
   )
   progress <- suppressMessages(
@@ -31,7 +31,7 @@ test_that("a run says how many datasets failed, and what `summarise` gets of the
       data.frame(rows = nrow(results), mean = mean(results$value))
     }"
   )
-  stopping <- "datasets_needed = 6, batch = 3"
+  stopping <- "precision_measure = measure_count(6), batch = 3"
   told <- function(...) {
     study <- local_study("n = 1", paste0(stopping, ...), code)
     said <- testthat::capture_messages(
@@ -67,9 +67,9 @@ test_that("a dataset that failed with one method is dropped for all", {
   )
   study <- local_compare(
     code,
-    stopping = "datasets_needed = 12, batch = 4, drop_failed = TRUE"
+    stopping = "precision_measure = measure_count(12), batch = 4, drop_failed = TRUE"
   )
-  quiet_run(study, max_failed = 50)
+  quiet_run(study, max_failed_datasets = 50)
   got <- summarise_results(study)
   expect_identical(got, read_results(study, drop_failed = TRUE))
   expect_equal(as.vector(table(got$method)), c(12, 12))

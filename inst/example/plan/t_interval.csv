@@ -1,5 +1,5 @@
-shape,n,target,first_datasets,batch
-normal,10,0.015,100,50
-normal,50,0.015,100,50
-skewed,10,0.015,100,50
-skewed,50,0.015,100,50
+task,generate,arg_sample_of_shape,arg_sample_of_n,arg_sample_of_mean,analyse,from_generate,precision_measure,target,first_datasets,batch
+1,sample_of,normal,10,1,t_interval,truth = mean,measure_mcse,0.015,100,50
+1,sample_of,normal,50,1,t_interval,truth = mean,measure_mcse,0.015,100,50
+1,sample_of,skewed,10,1,t_interval,truth = mean,measure_mcse,0.015,100,50
+1,sample_of,skewed,50,1,t_interval,truth = mean,measure_mcse,0.015,100,50

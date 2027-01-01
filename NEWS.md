@@ -5,18 +5,70 @@
   continued or run again: move or delete the folder of the study in `batches/`
   to run it from the start. A `summarise` that draws random numbers gives another
   table for older results too.
-* The order in which you write arguments, settings of a method, methods or rows
+* The order in which you write arguments, methods, tasks or rows
   no longer changes the random numbers. Names and folders stay as you write
   them.
+* Breaking change: `create_design()` and the argument `design` are gone. Use
+  `tasks` in `simulation()` and `create_plan()`, with the new `create_task()` or a
+  data frame. `create_task(n = c(10, 50))` gives all combinations of its values.
+  Each combination is a setting: one row of the plan, with its own data, that
+  stops by itself. Names with a dot are options and labels for that task only:
+  `create_task(n = 200, .target = 0.01, .label_kind = "large")`.
+* Breaking change: `analyse` no longer gets an argument of a task because it has
+  one with the same name. Say it with the new `create_analysis()`:
+  `create_analysis(fit, .from_generate = c(truth = "beta"), draws = 1000)`. That
+  also gives it values of its own. An argument that both functions have is an
+  error until you say what it is.
+* Breaking change: `precision_measure` replaces `stop_rule`, `target` and
+  `datasets_needed`. Use `measure_mcse(0.015)` for `mcse_of_means` with that
+  target, `measure_count(500)` for a fixed number, and the new
+  `create_measure()` for a function of your own.
+* Breaking change: `show` in `run_simulations()` is now `progress`.
+* Breaking change: `replace` is now `dry_replacements`.
+* Breaking change: `max_failed` is now `max_failed_datasets`.
+* Breaking change: `max_lost` is now `max_batch_crashes`. It counts the crashes of
+  one batch, not of all batches together.
+* Breaking change: `accept` is now `ignore_changed_code`.
+* Breaking change: `extra` is now `stop_if_changed`. Saved batches stay usable. To
+  go on with another value: `ignore_changed_code = "stop_if_changed"`.
+* Breaking change: `max_minutes` is gone. Give an analysis that may never end a
+  time limit of its own.
+* Breaking change: `retry_failed` is gone. To run failed datasets again, delete
+  the folder of the setting in `batches/`.
+* Breaking change: `check_saved` is gone. The last saved dataset of each setting
+  always runs again before a study goes on.
+* Breaking change: `log_folder` is gone. What the workers print is always kept,
+  in `logs/` in the project folder, with a folder for each run.
+* Breaking change: `report_minutes` is gone, and so is the summary every minute.
+  A run without a dashboard has a line for each step, one when something happened
+  to a setting, and a last one when it is finished. `watch_progress()` shows the
+  time that is left.
+* Breaking change: `measure_mcse()` and `mcse_of_means()` take one column with one
+  number per dataset, and no longer group by columns with text. For more, make a
+  measure of your own with `create_measure()`.
+* Breaking change: `smoke` is gone. `mode = "smoke"` and `"dry"` try the first
+  setting of each task, with all its methods.
+* Breaking change: a plan has a number for each task, and the names of the
+  functions and their arguments in full, such as `arg_make_data_n`. So an argument
+  can have any name, and a typing mistake is found. Make a CSV file of an older
+  version again with `create_plan()`. The results and the names of settings stay
+  short.
+* Breaking change: every argument of a task must be one of the `generate`
+  function.
+* Breaking change: `batch` is 50 by default, and `first_datasets` 100. Before,
+  `batch` was as large as `first_datasets`, or 1 for a fixed number.
+* Breaking change: the column `stop_rule` of the progress table in `progress/` is
+  now `precision_measure`.
+* Tasks of one study can have different `generate` and `analyse` functions, with
+  `.generate` and `.analyse` in `create_task()`.
 * The data now follow only from the master seed, the `generate` function and the
-  arguments that it gets. So a study can be renamed without other data. Rows that
-  differ only in an argument for `analyse`, and studies with the same `generate`
-  and arguments, get the same data. For independent data, use another `seed`. See
-  the section Seeds of `?studies`.
-* The new `create_method()` makes a method with settings to compare on the same
+  arguments that it gets. So a study can be renamed without other data. Studies
+  with the same `generate` and arguments get the same data. For independent data,
+  use another `seed`. See the section Seeds of `?studies`.
+* The new `create_method()` makes a method with values to compare on the same
   datasets, for `methods` in `simulation()`: `bayes = create_method(fit_bayes,
   scale = c(0.5, 1))`. Every combination is a method, `analyse` calls
-  `method(data)` as before, and the results have a column for each setting. A
+  `method(data)` as before, and the results have a column for each argument. A
   list of functions works as it did.
 * The new `rerun_datasets()` runs chosen datasets of a task again, also several
   at once and on workers. It gives their data, their results, if they are the

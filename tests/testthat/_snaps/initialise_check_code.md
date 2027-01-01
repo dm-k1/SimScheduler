@@ -8,5 +8,5 @@
       * fake {n}/number_n1: draw
       * fake {n}/number_n2: draw
       i To run a task again, delete its folder in 'batches/'.
-      i If the change cannot affect the results, name it in `accept`, and the batches are kept.
+      i If the change cannot affect the results, name it in `ignore_changed_code`, and the batches are kept.
 

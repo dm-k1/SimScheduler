@@ -14,7 +14,7 @@ test_that("what a task still costs is what it lacks, times its median dataset", 
 test_that("an estimate goes on when the whole run is over the budget, not when it is itself", {
   study <- local_study(
     "n = c(1, 2)",
-    "datasets_needed = 5000, batch = 2",
+    "precision_measure = measure_count(5000), batch = 2",
     with_number("Sys.sleep(0.02)")
   )
   expect_message(

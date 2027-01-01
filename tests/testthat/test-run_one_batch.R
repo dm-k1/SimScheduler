@@ -62,7 +62,11 @@ test_that("data that are R code are passed on, not run", {
     number <- function(n) quote(x + y)
     as_it_is <- function(data) list(measured = data.frame(names = length(all.vars(data))))
   "
-  study <- local_study("n = 1", "datasets_needed = 1", code)
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(1), batch = 1",
+    code
+  )
   quiet_run(study)
   expect_equal(read_results(study)$names, 2)
 })
@@ -71,7 +75,11 @@ test_that("warnings are saved per dataset and counted, and the results stay the 
   noisy <- with_number(
     "if (dataset == 2) { for (i in 1:2) warning('did not converge'); warning('check it') }"
   )
-  study <- local_study("n = 1", "datasets_needed = 3, batch = 3", noisy)
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(3), batch = 3",
+    noisy
+  )
   expect_no_warning(
     expect_message(
       progress <- run_simulations(study, workers = 0, budget = 1),

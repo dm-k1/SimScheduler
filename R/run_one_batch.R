@@ -73,7 +73,7 @@ try_dataset <- function(
       {
         data <- make_data(fns, arguments, seed)
         made <- list(data = data)
-        returned <- analyse_data(fns, arguments, data, analysis_seed)
+        returned <- analyse_data(fns, data, dataset, analysis_seed)
         results <- results_in(returned, taken)
         results$dataset <- rep(dataset, nrow(results))
         list(results = results, measured = names(returned$measured))
@@ -122,14 +122,17 @@ make_data <- function(fns, arguments, seed) {
   )
 }
 
-## What `analyse` returned for these data
-analyse_data <- function(fns, arguments, data, seed) {
-  arguments <- arguments_for(fns$analyse, arguments)
-  arguments$data <- data
-  if (!is.null(fns$method)) {
-    arguments$method <- fill_in(fns$method, fns$settings)
+## What `analyse` returned for these data. It gets only what is assigned to it
+analyse_data <- function(fns, data, dataset, seed) {
+  gets <- fns$assigned
+  gets$data <- data
+  if ("dataset" %in% names(formals(fns$analyse))) {
+    gets$dataset <- dataset
   }
-  from_seed(seed, call_with(fns$analyse, arguments))
+  if (!is.null(fns$method)) {
+    gets$method <- fill_in(fns$method, fns$settings)
+  }
+  from_seed(seed, call_with(fns$analyse, gets))
 }
 
 ## With quote: data that are R code themselves, such as a call, are passed and

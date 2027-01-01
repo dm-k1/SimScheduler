@@ -9,14 +9,11 @@
 ##                   with the reason when its worker stopped. NULL: none was
 ##                   back within `wait` seconds stop() ends the workers
 ##
-##  A batch that takes longer than `max_minutes` is cancelled and comes back as
-##  lost. crew has a time limit of its own, but in version 1.3.3 that gives an
-##  error.
+##  There is no time limit: an analysis that may never end needs one of its own
 ## =====================================================================
 start_workers <- function(
   workers,
   log_folder = NULL,
-  max_minutes = Inf,
   cores_per_worker = 1
 ) {
   if (workers == 0) {
@@ -47,14 +44,9 @@ start_workers <- function(
   # nothing is read again. A worker loads this package itself, for run_batch()
   attached <- rev(setdiff(.packages(), c("base", getOption("defaultPackages"))))
   folders <- .libPaths()
-  started <- list() # when, of the batches that run
-  minutes <- function(id) {
-    as.numeric(difftime(Sys.time(), started[[id]], units = "mins"))
-  }
   list(
     size = workers,
     start = function(batch) {
-      started[[batch$id]] <<- Sys.time()
       controller$push(
         command = {
           # again: a startup file such as .Rprofile can have changed them
@@ -75,26 +67,13 @@ start_workers <- function(
     next_back = function(wait) {
       finished <- controller$pop()
       if (is.null(finished)) {
-        left <- max_minutes - max(vapply(names(started), minutes, 1))
-        finished <- wait_for_one(controller, min(wait, max(0.1, 60 * left)))
-        late <- Filter(function(id) minutes(id) >= max_minutes, names(started))
-        if (length(late) > 0) {
-          controller$cancel(names = late)
-        }
-        finished <- finished %||% controller$pop()
+        finished <- wait_for_one(controller, wait)
       }
       if (is.null(finished)) {
         return(NULL)
       }
-      started[[finished$name]] <<- NULL
       if (identical(finished$status, "success")) {
         return(list(id = finished$name, result = finished$result[[1]]))
-      }
-      if (identical(finished$status, "cancel")) {
-        return(list(
-          id = finished$name,
-          lost = paste("it took more than", max_minutes, "minutes")
-        ))
       }
       list(id = finished$name, lost = paste(finished$status, finished$error))
     },

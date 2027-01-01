@@ -18,7 +18,7 @@ rerun_datasets(
 \item{study}{The study's name, when the working folder is its project or the
 folder around it, or else its file.}
 
-\item{task}{The name of one task, as in the column \code{task} of the results.}
+\item{task}{The name of one setting, as in the column \code{task} of the results.}
 
 \item{datasets}{The numbers of the datasets, as in the column \code{dataset}.}
 
@@ -48,14 +48,14 @@ succeeded) and warnings (\code{NA}: none), as in \code{\link[=read_batch]{read_b
 }
 }
 \description{
-Makes these datasets of one task again and analyses them, with the seeds they
+Makes these datasets of one setting again and analyses them, with the seeds they
 have in a run and the present code. Use it to find out why a dataset failed,
 to look at its data, or to see what a change in the code does. It works for
 any dataset, also one that never ran, and while a run is busy. What a run
 saved in \verb{batches/} always stays as it is.
 }
 \details{
-When the code or the arguments of the task have changed since its batches
+When the code or the arguments of the setting have changed since its batches
 were saved, you get a warning. The datasets run all the same, and
 \code{compared} says what the change does to them. As when a study goes on, a
 difference in \code{other}, such as a time, does not count.
@@ -72,7 +72,7 @@ runs in your own R session, so \code{\link[=browser]{browser()}} and \code{\link
 \examples{
 study <- example_study()
 run_simulations(study, workers = 0)
-again <- rerun_datasets(study, "sample_of_skewed_n10", c(3, 7))
+again <- rerun_datasets(study, "sample_of_skewed_n10_mean1", c(3, 7))
 again$data[["7"]]
 again$results
 again$compared

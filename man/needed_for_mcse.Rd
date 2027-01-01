@@ -17,7 +17,7 @@ needed_for_mcse(mcse_now, mcse_target, datasets_now)
 The total number of datasets, not the extra ones.
 }
 \description{
-The default of \code{datasets_needed} in \code{\link[=simulation]{simulation()}}. An MCSE is a spread
+The default of \code{needed} in \code{\link[=create_measure]{create_measure()}}. An MCSE is a spread
 divided by the square root of the number of datasets, and the spread stays
 about the same. So half the MCSE takes four times the datasets.
 }
@@ -31,12 +31,14 @@ needed_for_mcse(0.10, 0.05, datasets_now = 50)
 }
 \seealso{
 Other running:
-\code{\link[=create_design]{create_design()}},
+\code{\link[=create_analysis]{create_analysis()}},
 \code{\link[=create_method]{create_method()}},
 \code{\link[=create_plan]{create_plan()}},
+\code{\link[=create_task]{create_task()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
+\code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},

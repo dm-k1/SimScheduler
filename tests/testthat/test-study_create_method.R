@@ -16,17 +16,15 @@ local_settings <- function(
   methods = two_methods,
   code = settings_code,
   design = "n = 5, beta = c(0, 1)",
-  smoke = "list()",
   env = parent.frame()
 ) {
   local_study(
     design,
-    "datasets_needed = 4, batch = 2",
+    "precision_measure = measure_count(4), batch = 2",
     code,
     generate = "make",
     analyse = "centre",
     methods = methods,
-    smoke = smoke,
     env = env
   )
 }
@@ -137,21 +135,6 @@ test_that("an NA is not passed, and is not in the name", {
   expect_equal(3 * (by$moved_by1 - 1), by$moved_by1_times3 - 1)
 })
 
-test_that("a smoke test can try some of the combinations", {
-  study <- local_settings(
-    code = paste0(
-      settings_code,
-      "summarise_study <- function(results) aggregate(value ~ method, results, mean)"
-    ),
-    smoke = "list(methods = c('plain', 'moved_by10_times2'))"
-  )
-  progress <- suppressMessages(
-    run_simulations(study, workers = 0, budget = 1, mode = "smoke")
-  )
-  expect_setequal(progress$method, c("plain", "moved_by10_times2"))
-  expect_equal(progress$failed, rep(0, 4))
-})
-
 test_that("two items can have the same name, to leave a combination out", {
   first <- "moved = create_method(shift, by = c(0, 10), times = c(1, 2))"
   study <- local_settings(paste0("list(", first, ")"))
@@ -181,13 +164,16 @@ test_that("a repair for one setting can leave the batches of the others", {
       fixed = TRUE
     )
   )
-  quiet_run(study, max_failed = 1)
+  quiet_run(study, max_failed_datasets = 1)
   before <- snapshot(study)
   change_study(study, "stop('typo')", "mean(x) + 10")
   expect_error(quiet_run(study), "moved_by0: method")
   folders <- list.dirs(file.path(project_of(study), "batches"))
   unlink(folders[basename(folders) == "moved_by10"], recursive = TRUE)
-  expect_identical(quiet_run(study, accept = "method")$status, rep("done", 4))
+  expect_identical(
+    quiet_run(study, ignore_changed_code = "method")$status,
+    rep("done", 4)
+  )
   # what is saved of the code does change
   kept <- grep("moved_by0/batch", names(before), value = TRUE)
   expect_length(kept, 2)
@@ -213,7 +199,7 @@ test_that("settings that do not fit the study are refused", {
     "centre <- function(data, method"
   )) {
     refused(
-      "has an argument `by`, but that is a setting",
+      "has an argument `by`, but that is also one of a method",
       code = sub(part, paste0(part, ", by = 1"), settings_code, fixed = TRUE)
     )
   }
@@ -253,10 +239,10 @@ test_that("create_method() checks its settings", {
   expect_error(create_method(fit, sc = 1), "would use the argument `sc`")
   expect_error(create_method(fit, scale = 0.29 * 100), "almost 29")
   expect_error(create_method(fit, scale = ""), "empty text")
-  expect_error(create_method(fit, scale = list(1)), "only text, numbers")
+  expect_error(create_method(fit, scale = list(1)), "only be text, numbers")
   expect_output(
     print(create_method(fit, scale = 1:2)),
     "2 combinations of `scale`"
   )
-  expect_output(print(create_method(fit)), "without settings")
+  expect_output(print(create_method(fit)), "without arguments")
 })

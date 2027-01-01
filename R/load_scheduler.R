@@ -18,7 +18,7 @@
 
 ## `arguments`: those of run_simulations(). Gives the progress table
 schedule <- function(arguments) {
-  if (identical(arguments$show, "nothing")) {
+  if (identical(arguments$progress, "nothing")) {
     return(suppressMessages(start_managers(arguments)))
   }
   start_managers(arguments)
@@ -49,7 +49,11 @@ run_managers <- function(study_files, settings) {
     interrupt = function(e) run$interrupted <- TRUE
   )
   progress <- report_end(run)
-  finalise_study(run, progress)
+  # the last message is that it finished, also when `summarise` has an error
+  tryCatch(
+    finalise_study(run, progress),
+    finally = report_finished(run)
+  )
 }
 
 ## The same for a small copy, where a problem is an outcome. A warning about so

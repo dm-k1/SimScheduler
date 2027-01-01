@@ -2,7 +2,7 @@
 ##  The list of tasks: what each must have, has, failed and took. It decides
 ##  nothing
 ##
-##  A row of the design with `methods` is a task per method, each with its own
+##  A row of the plan with `methods` is a task per method, each with its own
 ##  folder: <task>/<method>/. They have the same datasets, because the method is
 ##  not in a dataset's seed: see tool_seed.R.
 ##
@@ -17,7 +17,7 @@
 ## ---- The list ---------------------------------------------------------------
 
 ## How many tasks are these for the user? For the user a task is a row of the
-## design, also with `methods`: then it is done when all its methods are. In the
+## plan, also with `methods`: then it is done when all its methods are. In the
 ## code a task is one method of a row, and `group` is the row
 count_rows <- function(tasks) {
   length(unique(vapply(tasks, `[[`, "", "group")))
@@ -128,7 +128,7 @@ track_add_failed <- function(results, failed) {
 ## With the arguments and labels of the task, and its name
 track_add_plan <- function(results, task) {
   from_plan <- cbind(for_results(task$row), task$row["task"])
-  # what is NA in the design can be a column of the results
+  # what is NA in the plan can be a column of the results
   from_plan <- from_plan[setdiff(names(from_plan), names(results))]
   cbind(
     results,

@@ -1,12 +1,12 @@
 #' Run datasets again
 #'
-#' Makes these datasets of one task again and analyses them, with the seeds they
+#' Makes these datasets of one setting again and analyses them, with the seeds they
 #' have in a run and the present code. Use it to find out why a dataset failed,
 #' to look at its data, or to see what a change in the code does. It works for
 #' any dataset, also one that never ran, and while a run is busy. What a run
 #' saved in `batches/` always stays as it is.
 #'
-#' When the code or the arguments of the task have changed since its batches
+#' When the code or the arguments of the setting have changed since its batches
 #' were saved, you get a warning. The datasets run all the same, and
 #' `compared` says what the change does to them. As when a study goes on, a
 #' difference in `other`, such as a time, does not count.
@@ -20,7 +20,7 @@
 #'
 #' @param study The study's name, when the working folder is its project or the
 #'   folder around it, or else its file.
-#' @param task The name of one task, as in the column `task` of the results.
+#' @param task The name of one setting, as in the column `task` of the results.
 #' @param datasets The numbers of the datasets, as in the column `dataset`.
 #' @param method For a study with `methods`: one of them. `NULL`: all.
 #' @param workers How many datasets, or batches of them, run at the same time. 0
@@ -45,7 +45,7 @@
 #' @examples
 #' study <- example_study()
 #' run_simulations(study, workers = 0)
-#' again <- rerun_datasets(study, "sample_of_skewed_n10", c(3, 7))
+#' again <- rerun_datasets(study, "sample_of_skewed_n10_mean1", c(3, 7))
 #' again$data[["7"]]
 #' again$results
 #' again$compared
@@ -100,7 +100,7 @@ rerun_datasets <- function(
 #' @examples
 #' study <- example_study()
 #' run_simulations(study, workers = 0)
-#' batch <- read_batch(study, "sample_of_skewed_n10", 1)
+#' batch <- read_batch(study, "sample_of_skewed_n10_mean1", 1)
 #' batch$datasets
 read_batch <- function(study, task, number, method = NULL) {
   opened <- open_study(study_file_of(study))
@@ -175,7 +175,6 @@ rerun_on_workers <- function(opened, tasks, datasets, workers) {
     seed = opened$seed,
     settings = list(
       workers = workers,
-      max_minutes = Inf,
       cores_per_worker = 1
     ),
     full = TRUE
@@ -414,7 +413,7 @@ new_rerun_folder <- function(reruns, now = Sys.time()) {
 
 ## ---- Finding a task ---------------------------------------------------------
 
-## The tasks of a row of the design: one, or one per method. `method`: only that
+## The tasks of a row of the plan: one, or one per method. `method`: only that
 ## one
 find_tasks <- function(opened, task, method = NULL) {
   if (length(task) != 1) {

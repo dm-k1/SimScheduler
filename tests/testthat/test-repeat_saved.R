@@ -61,15 +61,13 @@ test_that("a change that the code does not show gives a warning, and the run goe
   expect_gt(length(saved_files(one$study)), length(before))
 })
 
-test_that("nothing runs again when it is turned off or nothing else will run", {
+test_that("nothing runs again when nothing else will run", {
   one <- local_continued()
   writeLines("2", one$factor)
   off <- told(one$study, budget = 0) # nothing new may start
   expect_no_match(off$warned, "results as before")
   expect_no_match(off$said, "runs? again")
-  off <- told(one$study, budget = 1, check_saved = FALSE)
-  expect_length(off$warned, 0)
-  expect_no_match(off$said, "runs? again")
+  quiet_run(one$study) |> suppressWarnings()
   done <- told(one$study, budget = 1)
   expect_length(done$warned, 0)
   expect_no_match(done$said, "runs? again")
@@ -87,7 +85,7 @@ test_that("the last dataset that did not fail runs again", {
 test_that("every task that goes on is compared, also on workers and with methods", {
   study <- local_compare()
   quiet_run(study)
-  change_study(study, "target = 0.1", "target = 0.08")
+  change_study(study, "measure_mcse(0.1)", "measure_mcse(0.08)")
   expect_message(
     suppressWarnings(run_simulations(study, workers = 2, budget = 1)),
     "The same results as before for 1 task\\."

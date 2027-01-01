@@ -78,7 +78,7 @@ test_that("a run stops when another one has taken over, and leaves its lock alon
 test_that("nothing is left behind by a study with a mistake", {
   study <- local_study(
     "n = 1",
-    "stop_rule = mcse, target = 1, first_datasets = 0"
+    "precision_measure = measure_own(1), first_datasets = 0"
   )
   expect_error(quiet_run(study), "cannot be read")
   expect_false(dir.exists(file.path(project_of(study), "batches")))

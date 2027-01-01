@@ -13,19 +13,23 @@ mcse <- function(results) {
 summarise_study <- function(results) aggregate(value ~ n, results, mean)
 "
 
-## The arguments are code, as text: of create_design() and simulation(). The
-## study's file ends with simulation(), after `code`
+own_measure <- "measure_own <- create_measure(mcse)"
+
+## The arguments are code, as text: `design` has the tasks, or the values of one.
+## The study's file ends with simulation(), after `code`
 local_study <- function(
-  design = "n = c(1, 2)",
-  stopping = "stop_rule = mcse, target = c(0.15, 0.3), first_datasets = 10, batch = 5",
+  design = "tasks = data.frame(n = c(1, 2), .target = c(0.15, 0.3))",
+  stopping = "precision_measure = measure_own(0.15), first_datasets = 10, batch = 5",
   code = fake_code,
   name = "fake",
   generate = "number",
   analyse = "as_it_is",
   methods = "NULL",
-  smoke = "list()",
   env = parent.frame()
 ) {
+  if (!grepl("^(tasks =.*)?$", gsub("\n", " ", design))) {
+    design <- paste0("tasks = create_task(", design, ")")
+  }
   folder <- withr::local_tempdir("project-", .local_envir = env)
   dir.create(file.path(folder, "studies"))
   file <- file.path(folder, "studies", paste0(name, ".R"))
@@ -33,8 +37,10 @@ local_study <- function(
   writeLines(
     c(
       code,
+      # after it, so that a test can write another mcse()
+      if (any(grepl("mcse <-", code, fixed = TRUE))) own_measure,
       "simulation(",
-      paste0("  design = create_design(", design, "),"),
+      if (nzchar(design)) paste0("  ", design, ","),
       paste0("  generate = ", generate, ","),
       paste0("  analyse = ", analyse, ","),
       paste0("  ", stopping, ","),
@@ -43,8 +49,7 @@ local_study <- function(
         if (has_table) "summarise_study" else "NULL",
         ","
       ),
-      paste0("  methods = ", methods, ","),
-      paste0("  smoke = ", smoke),
+      paste0("  methods = ", methods),
       ")"
     ),
     file
@@ -139,8 +144,8 @@ summarise_study <- function(results) aggregate(value ~ method, results, mean)
 local_compare <- function(
   code = compare_code,
   design = "n = 5",
-  stopping = "stop_rule = mcse_of_means, target = 0.1, first_datasets = 10, batch = 5",
-  smoke = "list()",
+  stopping = "precision_measure = measure_mcse(0.1), first_datasets = 10, batch = 5",
+  analyse = "centre",
   env = parent.frame()
 ) {
   local_study(
@@ -148,9 +153,8 @@ local_compare <- function(
     stopping,
     code,
     generate = "sample_of",
-    analyse = "centre",
+    analyse = analyse,
     methods = "compared",
-    smoke = smoke,
     env = env
   )
 }

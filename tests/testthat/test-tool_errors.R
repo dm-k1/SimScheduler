@@ -11,7 +11,10 @@ test_that("an error names the function that the user called, however deep it is 
   expect_identical(called(read_study(study)), "read_study")
   expect_identical(called(mcse_proportion(2)), "mcse_proportion")
   # an exported function that uses another one
-  study <- local_study("n = 1", "datasets_needed = 1")
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(1), batch = 1"
+  )
   quiet_run(study)
   expect_identical(called(read_batch(study, "number_n1", 9)), "read_batch")
   expect_identical(

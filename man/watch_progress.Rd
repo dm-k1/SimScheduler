@@ -28,12 +28,12 @@ Nothing. It is called for what it shows.
 \description{
 Shows how far a run is, in a terminal, and keeps it up to date. At the top is
 the whole run: how long it runs, the time that is left, the workers and each
-study. Below that is a line for each task (with \code{methods}: each method) that
+study. Below that is a line for each setting (with \code{methods}: each method) that
 is running, and then what happened, newest first: what is done, needs more
 datasets or has a dataset that failed.
 }
 \details{
-A run in a terminal shows this by itself; see \code{show} in \code{\link[=run_simulations]{run_simulations()}}.
+A run in a terminal shows this by itself; see \code{progress} in \code{\link[=run_simulations]{run_simulations()}}.
 For any other run, start it in a second terminal, in the folder where the run
 was started:
 
@@ -45,11 +45,11 @@ seconds. So you can start it and stop it (Ctrl+C) at any time, and more than
 once: the run does not notice. It waits when there is no run yet, and stops
 by itself when the run is over.
 
-As many tasks are shown as fit in the window, and the others are counted. A
-task with a batch that takes more than three times as long as usual is on
-top, in red. After that come the tasks that a worker has now, with the newest
+As many settings are shown as fit in the window, and the others are counted. A
+setting with a batch that takes more than three times as long as usual is on
+top, in red. After that come the settings that a worker has now, with the newest
 batch first, and those that wait for their turn. A name that is too long for
-the window loses the parts that all tasks like it have, and then its middle.
+the window loses the parts that all settings like it have, and then its middle.
 
 When there is no terminal, as in a log file or the console of RStudio, it
 shows once how far the run is.
@@ -72,12 +72,14 @@ watch_progress(dirname(dirname(study)), once = TRUE)
 }
 \seealso{
 Other running:
-\code{\link[=create_design]{create_design()}},
+\code{\link[=create_analysis]{create_analysis()}},
 \code{\link[=create_method]{create_method()}},
 \code{\link[=create_plan]{create_plan()}},
+\code{\link[=create_task]{create_task()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
+\code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},

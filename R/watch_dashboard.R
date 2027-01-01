@@ -161,7 +161,7 @@ lines_of_studies <- function(tasks, about) {
         groups = length(over),
         # with a fixed number it is known how many it takes
         at_least = !estimate &&
-          any(some$to_run > 0 & some$stop_rule != "fixed number")
+          any(some$to_run > 0 & some$precision_measure != "measure_count")
       )
     }
   )

@@ -5,7 +5,7 @@ progress_files <- function(study) {
 test_that("a run writes a table, a file about itself and what happened", {
   study <- local_study(
     "n = 1",
-    "stop_rule = mcse, target = 0.2, first_datasets = 5, batch = 5",
+    "precision_measure = measure_own(0.2), first_datasets = 5, batch = 5",
     failing("dataset == 2")
   )
   quiet_run(study)

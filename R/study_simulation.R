@@ -8,55 +8,69 @@
 #' ```
 #' library(SimScheduler)
 #'
-#' sample_of <- function(shape, n) ...
-#' t_interval <- function(data) ...
+#' sample_of <- function(n, mean) rnorm(n, mean)
+#' t_interval <- function(data, truth) ...
 #' coverage_table <- function(results) ...
 #'
 #' simulation(
-#'   design = create_design(shape = c("normal", "skewed"), n = c(10, 50)),
 #'   generate = sample_of,
-#'   analyse = t_interval,
-#'   stop_rule = mcse_of_means,
-#'   target = 0.015,
-#'   first_datasets = 100,
-#'   batch = 50,
+#'   analyse = create_analysis(t_interval, .from_generate = c(truth = "mean")),
+#'   tasks = create_task(n = c(10, 50), mean = 1),
+#'   precision_measure = measure_mcse(0.015),
 #'   summarise = coverage_table
 #' )
 #' ```
+#'
+#' The analysis needs the true mean to see if the interval contains it, so it gets
+#' `mean` as `truth`. When it needs only the data, `analyse = t_interval` is
+#' enough.
 #'
 #' [run_simulations()] runs it. The folders `batches/`, `progress/` and
 #' `results/` come next to `studies/`.
 #'
 #' @section The plan:
 #' What runs and until when can be apart from the functions, in a table with a
-#' row per task: the design, with a column for each setting. The functions stay in
-#' the study, because a table has no code. There are three ways to give it, and they give the same results:
+#' row per setting. It has the arguments, the options, and the names of the
+#' functions. The functions themselves stay in the study,
+#' because a table has no code. There are three ways to give it, and they give
+#' the same results:
 #'
-#' * **In a CSV file**, for a study that lasts. `plan/<study>.R` makes it with
-#'   [create_plan()] and [write_plan()]. A study without a `design` uses that
-#'   file; for another place, give its path: `simulation(plan = "...")`. Git then
-#'   shows which rows changed, and a new target leaves the study's file as it
-#'   was. Only the CSV counts, so run the R file again after a change in it.
-#' * **As a table in R:** `simulation(plan = create_plan(...))`.
-#' * **Inside `simulation()`**, with `design`, `target` and the others, for a
+#' * **Inside `simulation()`**, with `tasks` and `precision_measure`, for a
 #'   small study in one file.
+#' * **In a CSV file**, for a study that lasts. `plan/<study>.R` makes it with
+#'   [create_plan()] and [write_plan()]. A study without `generate` and `tasks`
+#'   uses that file; for another place, give its path: `simulation(plan =
+#'   "...")`. Git then shows which rows changed, and a new target leaves the
+#'   study's file as it was. Only the CSV counts, so run the R file again after a
+#'   change in it.
+#' * **As a table in R:** `simulation(plan = create_plan(...))`.
 #'
 #' A change from one to another keeps the saved batches. The plan that the
 #' results were made with is saved next to them, in
 #' `results/versions/<study>_plan.csv`.
 #'
-#' @section The design:
-#' What you vary. Make it with [create_design()]: a row is one kind of dataset,
-#' and a column an argument of `generate`, `analyse` or both. Each of them gets
-#' the columns that it has an argument for, and `dataset`, the number of the
-#' dataset, if it has an argument with that name.
+#' @section Tasks and settings:
+#' A task is what you write: one [create_task()], with one or more values for each
+#' argument of the `generate` function. Every combination of the values is a
+#' setting. A setting is one kind of dataset: it has data of its own, and stops
+#' by itself. Methods are compared within a setting: see below.
+#'
+#' In the results and the progress table, the column `task` has the name of the
+#' setting, such as `sample_of_n10_mean1`.
+#'
+#' Every argument must be one of the `generate` function. It gets `dataset` too,
+#' the number of the dataset, if it has an argument with that name.
 #'
 #' * An `NA` is not passed, so the function's default counts.
-#' * A column that begins with `label_` is only for the results tables:
-#'   `label_criterion` is the column `criterion` there.
-#' * Methods that are compared on the same datasets do not get rows of their
-#'   own: see below. Kinds of data that need other arguments are easier to read
-#'   as two studies.
+#' * A name that begins with `.label_` is only for the results tables:
+#'   `.label_criterion` is the column `criterion` there.
+#' * What differs only in the analysis, such as the `alpha` of a test, is a method:
+#'   see below. One value for all goes in [create_analysis()].
+#' * An argument holds only text, numbers, `TRUE` and `FALSE`. A formula, a model
+#'   or a function is an error: make it in the study's file, and give its name.
+#'   So is a number that is almost whole, because a calculation such as `0.29 *
+#'   100` gives 28.999999999999996, and [rnorm()] then makes 28 numbers: use
+#'   `round(0.29 * 100)`.
 #'
 #' Only the functions and their arguments decide what a dataset is. The labels
 #' and how many datasets run can change without making saved results invalid.
@@ -64,16 +78,19 @@
 #' @section The functions:
 #' **`generate`** makes one dataset, in any form.
 #'
-#' **`analyse`** gets it as `data`, and returns a list:
+#' **`analyse`** gets it as `data`. Everything else that it needs, such as the
+#' true value, you say with [create_analysis()]: nothing is passed because the
+#' names happen to be the same. It returns a list:
 #'
-#' * `measured`: a data frame with what must become precise enough. Columns with
-#'   text say what a number belongs to, such as the name of a slope.
+#' * `measured`: a data frame with what must become precise enough. For
+#'   [measure_mcse()] that is one column, with one number per dataset. A measure
+#'   of your own can use more columns and rows.
 #' * `other`: a data frame with as many rows, with what is only saved, such as
-#'   diagnostics. May be left out. It is not used to decide when a task stops.
+#'   diagnostics. May be left out. It is not used to decide when a setting stops.
 #'
-#' Their columns need other names than the columns of the design, `method` and
-#' the settings of the methods (with `methods`), `task`, `dataset`, `master_seed` and `error`: the results get
-#' those from the design and from SimScheduler. A name that is taken is an
+#' Their columns need other names than the arguments and labels, `method` and
+#' the arguments of the methods (with `methods`), `task`, `dataset`, `master_seed` and `error`: the results get
+#' those from the plan and from SimScheduler. A name that is taken is an
 #' error, unless it is of a column that is `NA` in that row.
 #'
 #' `generate`, `analyse` and the methods find only what is in the study's file
@@ -84,12 +101,12 @@
 #' **`summarise`** makes the results tables: a data frame, or a list of them
 #' with names. [run_simulations()] saves them when the study is done, and
 #' [summarise_results()] gives them. It gets the rows of all datasets, with
-#' `measured`, `other`, `dataset`, `task` and the columns of the design, and
+#' `measured`, `other`, `dataset`, `task`, the arguments and the labels, and
 #' also the datasets that failed: see below.
 #'
 #' @section Datasets that fail:
 #' When `generate`, `analyse` or a method gives an error, that dataset failed.
-#' Others take its place, so it never counts for the stopping rule. It stays in
+#' Others take its place, so it never counts for the precision. It stays in
 #' the results, so that you can see it: as one row without `measured` and
 #' `other`, and with the error in the column `error`, which is empty for the
 #' others.
@@ -105,8 +122,8 @@
 #'
 #' @section Several methods:
 #' To compare methods fairly, everything must be the same except the method: the
-#' same rows of the design, the same data and as many datasets. That is why
-#' methods have an argument of their own, and are not a column of the design.
+#' same settings, the same data and as many datasets. That is why
+#' methods have an argument of their own, and are not an argument of a task.
 #'
 #' `methods` in [simulation()] is a list with a function per method, and
 #' `analyse` gets one of them as `method`:
@@ -133,17 +150,17 @@
 #' * **A dataset that fails with one method** does not count for the others
 #'   either. They do run it, so the results show what they gave there.
 #'   `drop_failed = TRUE` leaves it out for all of them.
-#' * **A method that fails too often** sets the whole task aside, with all its
-#'   methods: see `max_failed` in [run_simulations()].
+#' * **A method that fails too often** sets the whole setting aside, with all its
+#'   methods: see `max_failed_datasets` in [run_simulations()].
 #' * **A method can be added or changed** later, and only that one has to run.
-#'   Every task is saved for each method apart, so a change in one method leaves
+#'   Every setting is saved for each method apart, so a change in one method leaves
 #'   the others as they are. When `generate` or `analyse` changes, everything has
 #'   to run again.
 #'
 #' The results have a column `method`, with its name in the list.
 #'
-#' When a method has settings to compare, make it with [create_method()]. Every
-#' combination is then a method:
+#' To compare several values of an argument of a method, make it with
+#' [create_method()]. Every combination is then a method:
 #'
 #' ```
 #' fit_bayes <- function(data, prior, scale) ...
@@ -159,72 +176,28 @@
 #' )
 #' ```
 #'
-#' * `analyse` still calls `method(data)`: the settings are filled in. Only the
+#' * `analyse` still calls `method(data)`: the arguments are filled in. Only the
 #'   method gets them, and not `generate` or `analyse`.
-#' * The name has the settings in it, such as `bayes_normal_scale0.5`. The
-#'   results also have a column for each setting, `NA` for a method without it,
-#'   so you can plot an estimate by the design and a setting.
-#' * New values can be added later, and only those run. A new setting changes the
-#'   names, so that method runs again, except where the setting is `NA`.
-#' * Use settings for other values in the same code, and separate methods for
+#' * The name has the arguments in it, such as `bayes_normal_scale0.5`. The
+#'   results also have a column for each argument, `NA` for a method without it,
+#'   so you can plot an estimate by any of them.
+#' * New values can be added later, and only those run. A new argument changes the
+#'   names, so that method runs again, except where the argument is `NA`.
+#' * Use arguments for other values in the same code, and separate methods for
 #'   other code, such as `fit_normal()` and `fit_cauchy()`. A change in a function
-#'   is a change for all its settings.
+#'   is a change for all its arguments.
 #' * The data are made again for every combination. When that is slow and the
-#'   method is quick, let one method return a row for each setting in `measured`.
+#'   method is quick, let one method return a row for each value in `measured`,
+#'   with a measure of your own.
 #'
-#' @section The stopping rule:
-#' A task stops when its results are precise enough. For that, `simulation()`
-#' gets
+#' @section When a setting stops:
+#' `precision_measure` says it: `measure_mcse(0.015)` until the Monte Carlo
+#' standard error (MCSE) of the mean is at most 0.015, and `measure_count(500)`
+#' for a fixed number of datasets. For several means, or anything else than a
+#' mean, make a measure of your own with [create_measure()].
 #'
-#' * `stop_rule`: a function that measures how precise the results are, such as
-#'   [mcse_of_means()] for the Monte Carlo standard error (MCSE) of every mean,
-#' * `target`: what that should be at most,
-#' * `first_datasets`: how many datasets run before it is measured.
-#'
-#' For anything else than a mean, write the function yourself. It gets the
-#' results, and gives one number, or one for each method or other quantity. A
-#' smaller number is more precise, and the least precise one decides:
-#'
-#' ```
-#' mcse_of_median <- function(results) {
-#'   1.25 * sd(results$value) / sqrt(nrow(results))
-#' }
-#' ```
-#'
-#' Its `results` has the columns of `measured`, with `task`, `method`, `dataset`
-#' and the arguments, and nothing else. Using another column, such as one of
-#' `other`, is an error: put it in `measured` if the precision needs it.
-#'
-#' If the quantities need different targets, give the function an argument
-#' `target` too. It gets the `target` of `simulation()`, and returns a data
-#' frame with the columns `precision` and `target`, and a row per quantity. Here
-#' a mean is precise enough when its MCSE is at most `target` times the mean:
-#'
-#' ```
-#' relative_mcse <- function(results, target) {
-#'   by_method <- split(results$value, results$method)
-#'   data.frame(
-#'     precision = sapply(by_method, function(x) sd(x) / sqrt(length(x))),
-#'     target = target * abs(sapply(by_method, mean))
-#'   )
-#' }
-#' ```
-#'
-#' @section How many datasets:
-#' If a task is not precise enough, `datasets_needed` says how many datasets
-#' would be, and the largest number counts. They run in whole batches, at least
-#' one, and then it is measured again. You can normally leave this argument out:
-#' [needed_for_mcse()] is right for every precision that halves with four times
-#' the datasets, as an MCSE does. For another one, give a function of
-#' `(mcse_now, mcse_target, datasets_now)`. It is called for each quantity
-#' apart.
-#'
-#' For a fixed number of datasets, give that number, and no stopping rule:
-#' `datasets_needed = 500`.
-#'
-#' Stopping on the precision you measured has a small price: results that look
-#' precise by chance stop earlier. Take `first_datasets` large enough for a fair
-#' estimate of the SD.
+#' The first `first_datasets` datasets run before anything is measured. Then it
+#' is worked out how many a setting needs, and those run in batches.
 #'
 #' @section Seeds:
 #' Every dataset has one seed, made from the master seed of [run_simulations()],
@@ -234,21 +207,19 @@
 #' batches. So the same dataset always gives the same numbers, and can be made
 #' again on its own with [rerun_datasets()].
 #'
-#' The order in which you write arguments, settings, methods or rows does not
-#' change the seeds, and neither does the name of the study. Renaming the
+#' The order in which you write arguments, methods, tasks or rows does not
+#' change the seeds, and neither does the name of the study. Nor do the values that
+#' only the analysis gets. Renaming the
 #' `generate` function or one of its arguments does: that gives other random
 #' numbers.
 #'
-#' Two things get the same data, which is good to compare them, but they are not
-#' independent:
-#' * Rows that differ only in an argument that `generate` does not have, such as
-#'   the `alpha` of a test. With `...`, `generate` gets every argument, so then
-#'   they differ.
-#' * Studies with the same `generate` function, arguments and master seed. For
-#'   independent data, give [run_simulations()] another `seed`.
+#' Two studies with the same `generate` function, arguments and master seed get
+#' the same data, which is good to compare them, but they are not independent. For
+#' independent data, give [run_simulations()] another `seed`. The methods of a
+#' setting get the same data too.
 #'
 #' The analysis starts at a seed of its own, made from the dataset's seed and the
-#' name of the method with its settings. A `stop_rule` and `summarise` that draw
+#' name of the method with its arguments. A measure and `summarise` that draw
 #' random numbers have a seed too, so they give the same answer every time. The
 #' functions can also use `master_seed`.
 #'
@@ -263,52 +234,6 @@
 #' @family running
 NULL
 
-#' What a study varies
-#'
-#' `create_design()` makes a row for every combination of the values you give
-#' it. For rows that do not combine, make a design of each and put them together
-#' with [rbind()], or [dplyr::bind_rows()] when they have other columns. Any
-#' data frame will do.
-#'
-#' A design holds only text, numbers, `TRUE` and `FALSE`. A formula, a model or
-#' a function is an error: make it in the study's file, and give its name. So is
-#' a number that is almost whole, because a calculation such as `0.29 * 100`
-#' gives 28.999999999999996, and [rnorm()] then makes 28 numbers: use
-#' `round(0.29 * 100)`.
-#'
-#' @param ... The arguments of the study's functions, each with one or more
-#'   values, such as `n = c(50, 200)` for two rows, and columns `label_...` for
-#'   the results tables; see [studies].
-#' @returns A data frame. The first column changes slowest.
-#' @family running
-#' @export
-#' @examples
-#' create_design(shape = c("normal", "skewed"), n = c(10, 50))
-#'
-#' rbind(
-#'   create_design(prior = c("wide", "narrow"), n = 50, k = 3),
-#'   create_design(prior = c("wide", "narrow"), n = 200, k = 8)
-#' )
-create_design <- function(...) {
-  columns <- list(...)
-  if (length(columns) == 0) {
-    return(data.frame(row.names = 1L)) # one task, without arguments
-  }
-  if (is.null(names(columns)) || !all(nzchar(names(columns)))) {
-    cli::cli_abort(
-      "Everything in {.fn create_design} needs a name, such as {.code n = c(50, 200)}."
-    )
-  }
-  check_plain_columns(columns)
-  # the first column changes slowest
-  rows <- rev(expand.grid(
-    rev(columns),
-    KEEP.OUT.ATTRS = FALSE,
-    stringsAsFactors = FALSE
-  ))
-  plain_design(rows)
-}
-
 #' Describe a simulation study
 #'
 #' The end of a study's file: what to run, with which functions, and until when.
@@ -316,131 +241,129 @@ create_design <- function(...) {
 #' running, such as an argument that no function has, is an error right away.
 #' What the functions get and return is in [studies].
 #'
-#' @param design What you vary: a data frame, see [create_design()]. Give this
-#'   and the numbers below, or a `plan`.
-#' @param generate,analyse The functions that make one dataset and analyse it.
-#'   `generate` needs a name of its own, because the seeds are made from it.
-#' @param stop_rule A function that measures how precise the results are:
-#'   [mcse_of_means()], or one of the study. See [studies].
-#' @param target How small that must be.
-#' @param first_datasets How many datasets run before the first measurement.
-#' @param batch How many datasets one worker does at a time. Take more when a
-#'   dataset takes less than a second.
-#' @param datasets_needed How many datasets are needed in all: a function, that
-#'   you can normally leave out, or a fixed number instead of a stopping rule.
-#'   See [studies].
+#' @param generate The function that makes one dataset. It needs a name of its
+#'   own, because the seeds are made from it.
+#' @param analyse The function that analyses it. When it needs more than the data,
+#'   such as the true value: what [create_analysis()] gives.
+#' @param tasks What varies: a [create_task()], such as `create_task(n = c(10,
+#'   50))`, a list of them, or a data frame with a row per task. Without it, one
+#'   kind of dataset runs.
+#' @param precision_measure When a setting has enough datasets:
+#'   `measure_mcse(0.02)`, until the mean is that precise, `measure_count(500)`, a fixed number, or
+#'   one of your own. See [measure_mcse()].
 #' @param summarise A function of all results, that makes the results tables.
 #' @param methods Methods to compare when all the rest must stay the same: a
 #'   list of functions with names, or of what [create_method()] gives when a
-#'   method has settings. Each gets the same datasets, on its own worker. See
+#'   method has arguments to compare. Each gets the same datasets, on its own worker. See
 #'   [studies].
-#' @param smoke What `mode = "smoke"` and `"dry"` try, when that is not
-#'   everything: a list with one or more of these. The rest stays as it is.
-#'   * `rows`: which rows of the design, as a list of columns with the values to
-#'     try, such as `list(n = 50)`. With several columns a row must match all.
-#'   * `methods`: the names of the methods, with their settings, such as
-#'     `"bayes_scale0.5"`.
-#'   * `batches`: how many datasets each batch has, `c(2, 1)` by default: for
-#'     every task a batch of two and a batch of one. A spread can need a few more
-#'     datasets than a mean.
+#' @param first_datasets How many datasets run before the first measurement.
+#'   `NULL`: 100, and none with `measure_count()`.
+#' @param batch How many datasets one worker does at a time. When fewer are
+#'   needed, the batch is smaller. Take fewer when one dataset takes long.
 #' @param drop_failed Leave the datasets that failed out of what `summarise`
 #'   gets? They are always in the saved results. See [studies].
-#'
-#' `target`, `first_datasets`, `batch` and a fixed number are one number for all
-#' rows of the design, or one per row.
-#' @param plan The design, all these numbers, `smoke` and `drop_failed` in one
-#'   table, instead of the arguments with those names. Leave out both `plan` and `design` for the CSV
-#'   file `plan/<study>.csv` in the project folder. Or give the path of another
-#'   CSV file, seen from the working folder, or what [create_plan()] gives.
+#' @param plan All this in one table, except `analyse`, `summarise` and `methods`:
+#'   what [create_plan()] gives, or the path of a CSV file, seen from the working
+#'   folder. In the file of a study, leave out `plan` and the tasks for the CSV
+#'   file `plan/<study>.csv` in the project folder.
 #' @returns A list that describes the study.
 #' @family running
 #' @export
 #' @examples
-#' sample_of <- function(n) rnorm(n)
-#' mean_of <- function(data) list(measured = data.frame(mean = mean(data)))
+#' # how often does a 95% interval contain the true mean?
+#' sample_of <- function(n, mean) rnorm(n, mean)
+#' interval <- function(data, truth) {
+#'   limits <- t.test(data)$conf.int
+#'   covered <- limits[1] <= truth && truth <= limits[2]
+#'   list(measured = data.frame(covered))
+#' }
 #'
 #' simulation(
-#'   design = create_design(n = c(10, 50)),
 #'   generate = sample_of,
-#'   analyse = mean_of,
-#'   stop_rule = mcse_of_means,
-#'   target = 0.05,
-#'   first_datasets = 20
+#'   analyse = create_analysis(interval, .from_generate = c(truth = "mean")),
+#'   tasks = create_task(n = c(10, 50), mean = c(0, 1)),
+#'   precision_measure = measure_mcse(0.01)
 #' )
 #'
-#' # a fixed number of datasets
+#' # an analysis that needs only the data, and a fixed number of datasets
+#' mean_of <- function(data) list(measured = data.frame(mean = mean(data)))
 #' simulation(
-#'   design = create_design(n = c(10, 50)),
 #'   generate = sample_of,
 #'   analyse = mean_of,
-#'   datasets_needed = 500
+#'   tasks = create_task(n = 10, mean = 0),
+#'   precision_measure = measure_count(500)
 #' )
 simulation <- function(
-  design,
   generate,
-  analyse,
-  stop_rule = NULL,
-  target = NULL,
+  analyse = NULL,
+  tasks = NULL,
+  precision_measure = NULL,
   first_datasets = NULL,
-  batch = if (is.numeric(datasets_needed)) 1 else first_datasets,
-  datasets_needed = needed_for_mcse,
+  batch = 50,
   summarise = NULL,
   methods = NULL,
-  smoke = list(),
   drop_failed = FALSE,
   plan = NULL
 ) {
-  if (missing(design) && is.null(plan)) {
-    plan <- plan_of_study()
-  }
-  if (missing(design) && is.null(plan)) {
-    cli::cli_abort(
-      "Give a {.arg design} or a {.arg plan}. Only in the file of a study can both be left out: then it is {.file plan/<study>.csv}."
-    )
-  }
-  if (!is.null(plan)) {
-    check_only_in_plan(c(
-      design = !missing(design),
-      target = !is.null(target),
-      first_datasets = !is.null(first_datasets),
-      batch = !missing(batch),
-      datasets_needed = is.numeric(datasets_needed),
-      smoke = !missing(smoke),
-      drop_failed = !missing(drop_failed)
-    ))
-    plan <- plan_given(plan)
-    design <- plan$design
-    target <- plan$target
-    first_datasets <- plan$first_datasets
-    datasets_needed <- plan$datasets_needed %||% datasets_needed
-    batch <- plan$batch %||% batch
-    smoke <- plan$smoke
-    drop_failed <- plan$drop_failed
-  }
-  stopping <- stopping_rule(
-    stop_rule,
-    name_in_code(substitute(stop_rule)) %||% "stop_rule",
-    target,
-    first_datasets,
-    batch,
-    datasets_needed
+  env <- parent.frame()
+  given <- c(
+    generate = !missing(generate),
+    tasks = !is.null(tasks),
+    precision_measure = !is.null(precision_measure),
+    first_datasets = !is.null(first_datasets),
+    batch = !missing(batch),
+    drop_failed = !missing(drop_failed)
   )
+  if (!given[["generate"]] && !given[["tasks"]] && is.null(plan)) {
+    plan <- plan_of_study()
+    if (is.null(plan)) {
+      cli::cli_abort(
+        "Give {.arg generate} and {.arg tasks}, or a {.arg plan}. Only in the file of a study can they be left out: then it is {.file plan/<study>.csv}."
+      )
+    }
+  }
+  direct <- list(
+    generate = if (given[["generate"]]) {
+      function_given(generate, name_in_code(substitute(generate)), "generate")
+    },
+    analyse = analyse_given(analyse, name_in_code(substitute(analyse))),
+    measure = precision_measure
+  )
+  if (is.null(plan)) {
+    plan <- plan_build(
+      tasks,
+      direct$generate,
+      NULL,
+      precision_measure,
+      first_datasets,
+      batch,
+      drop_failed
+    )
+  } else {
+    check_only_in_plan(given)
+    plan <- plan_given(plan)
+  }
   expanded <- expand_methods(methods)
+  analyses <- analyses_of(plan, direct$analyse, env)
+  plan <- with_analysis(plan, direct$analyse)
   described <- structure(
     list(
-      design = design,
-      generate = generate,
-      analyse = analyse,
-      stopping = stopping,
+      plan = plan,
+      generate = plan_functions(
+        plan$generate,
+        direct$generate,
+        env,
+        "generate"
+      ),
+      analyse = analyses,
+      measures = measures_of(plan, direct$measure, env),
       summarise = summarise,
       methods = expanded$methods,
       method_names = expanded$names,
       settings = expanded$settings,
-      smoke = smoke,
-      drop_failed = drop_failed,
       names = list(
-        generate = name_in_code(substitute(generate)),
-        analyse = name_in_code(substitute(analyse)) %||% "analyse",
+        # for the tasks of which the plan does not say it
+        analyse = direct$analyse$name,
         summarise = name_in_code(substitute(summarise)) %||% "summarise"
       )
     ),
@@ -448,73 +371,91 @@ simulation <- function(
   )
   check_simulation(described)
   # for load_study(): to make it again with stand-ins
-  attr(described, "again") <- list(call = sys.call(), env = parent.frame())
+  attr(described, "again") <- list(call = sys.call(), env = env)
   if (!is.null(being_loaded$found)) {
     being_loaded$found <- c(being_loaded$found, list(described))
   }
   described
 }
 
-## When a task stops, from the arguments of simulation(). `measure`: NULL for a
-## fixed number of datasets, which is then the `target`
-stopping_rule <- function(rule, name, target, first, batch, needed) {
-  wrong <- function(text) {
-    cli::cli_abort(text, call = called_function(), .envir = parent.frame())
+## A function that simulation() gets itself, with its name: list(name, fn)
+function_given <- function(fn, name, argument) {
+  if (!is.function(fn)) {
+    cli::cli_abort(
+      "{.arg {argument}} must be a function, and not its name as text.",
+      call = called_function()
+    )
   }
-  rule_parts <- list(stop_rule = rule, target = target, first_datasets = first)
-  fixed <- is.numeric(needed)
-  check_numbers_given(!vapply(rule_parts, is.null, NA), fixed)
-  if (fixed) {
-    check_numbers(needed, "datasets_needed", whole = TRUE)
-  } else {
-    if (!takes_arguments(needed, 3)) {
-      wrong(
-        "{.arg datasets_needed} must be a number, or a function of {.code (mcse_now, mcse_target, datasets_now)}."
-      )
-    }
-    if (!is.function(rule) || !takes_arguments(rule, 1, "target")) {
-      wrong(
-        "{.arg stop_rule} must be a function of {.code (results)} or {.code (results, target)}."
-      )
-    }
-    check_numbers(target, "target")
-    # one dataset has no spread
-    least <- if (identical(rule, mcse_of_means)) 2 else 1
-    check_numbers(first, "first_datasets", whole = TRUE, least = least)
-  }
-  check_numbers(batch, "batch", whole = TRUE)
-  list(
-    measure = rule,
-    name = if (fixed) "fixed number" else name,
-    needed = if (!fixed) needed,
-    target = as.double(if (fixed) needed else target),
-    first = as.double(first %||% NA),
-    batch = as.double(batch)
-  )
+  task_function(fn, name, argument)
 }
 
-## Either a fixed number of datasets or a whole stopping rule. `given`: which
-## parts of the rule are there, by name
-check_numbers_given <- function(given, fixed) {
-  if (fixed && any(given)) {
+## The same for `analyse`, which create_analysis() can have made: list(name, fn,
+## values, from_generate). One without a name is called `analyse`
+analyse_given <- function(analyse, name) {
+  if (is.null(analyse)) {
+    return(NULL)
+  }
+  if (!inherits(analyse, "simulation_analysis")) {
+    return(function_given(analyse, name %||% "analyse", "analyse"))
+  }
+  # a name as text is for a plan
+  function_given(analyse$fn, analyse$name %||% "analyse", "analyse")
+  analyse$name <- analyse$name %||% "analyse"
+  analyse
+}
+
+## What `analyse` in simulation() gives the function goes in the plan, for the
+## tasks of which the plan does not name one
+with_analysis <- function(plan, direct) {
+  if (length(direct$values) + length(direct$from_generate) == 0) {
+    return(plan)
+  }
+  not_named <- is.na(plan$analyse %||% rep(NA, nrow(plan)))
+  analyses <- lapply(not_named, function(here) if (here) direct)
+  analysis_columns(plan, analyses)
+}
+
+## The functions that analyse, by name. `direct`: for the tasks of which the plan
+## does not name one
+analyses_of <- function(plan, direct, env) {
+  named <- plan$analyse[!is.na(plan$analyse)]
+  if (length(named) == nrow(plan) && !is.null(direct)) {
     cli::cli_abort(
-      c(
-        "{.arg datasets_needed} is a fixed number of datasets, so it cannot go with {.arg {names(given)[given]}}.",
-        i = "Leave out one of the two."
-      ),
+      "{.arg analyse} is in the plan for every task, so {.fn simulation} cannot have it too.",
       call = called_function()
     )
   }
-  if (!fixed && !all(given)) {
+  if (length(named) < nrow(plan) && is.null(direct)) {
     cli::cli_abort(
-      c(
-        "{.arg {names(given)[!given]}} {?is/are} missing.",
-        i = "To stop when the results are precise enough, give {.arg {names(given)}}.",
-        i = "For a fixed number of datasets, give only that: {.code datasets_needed = 500}."
-      ),
+      "{.arg analyse} is missing: the function that analyses one dataset.",
       call = called_function()
     )
   }
+  found <- plan_functions(named, NULL, env, "analyse")
+  # one without a name is called `analyse` too
+  same <- found[[direct$name %||% ""]]
+  if (!is.null(same) && !identical(same, direct$fn)) {
+    cli::cli_abort(
+      "Two functions for {.arg analyse} are called {.fn {direct$name}}. Give one of them another name.",
+      call = called_function()
+    )
+  }
+  if (!is.null(direct)) {
+    found[[direct$name]] <- direct$fn
+  }
+  found
+}
+
+## The measures, by name. `direct`: the one that simulation() gets itself
+measures_of <- function(plan, direct, env) {
+  names <- unique(plan$precision_measure)
+  measures <- lapply(names, function(name) {
+    if (!is.null(direct) && name == direct$name %||% measure_unnamed) {
+      return(direct)
+    }
+    measure_by_name(name, env)
+  })
+  stats::setNames(measures, names)
 }
 
 ## With a plan, its settings are only there. `inside`: which are given to
@@ -578,17 +519,20 @@ print.simulation <- function(x, ...) {
     paste(" with", length(x$methods), "methods each")
   }
   # nolint next: object_usage_linter. In the message.
-  target <- toString(unique(x$stopping$target))
+  until <- paste(
+    Map(
+      measure_in_words,
+      names(x$measures),
+      split(plan$target, factor(plan$precision_measure, names(x$measures)))
+    ),
+    collapse = ", or "
+  )
   # nolint next: object_usage_linter. In the message.
-  until <- if (is.null(x$stopping$measure)) {
-    paste(target, "datasets each")
-  } else {
-    paste0(x$stopping$name, "() is at most ", target)
-  }
+  functions <- unique(paste0(plan$generate, "() and then ", plan$analyse, "()"))
   cat(
     cli::format_message(c(
-      "A simulation with {nrow(plan)} task{?s}{each}, until {until}:",
-      " " = "{x$names$generate}() and then {x$names$analyse}()",
+      "A simulation with {nrow(plan)} setting{?s}{each}, until {until}:",
+      " " = "{functions}",
       i = "To run it, save it in a file {.file studies/<study>.R}: see {.fn run_simulations}."
     )),
     sep = "\n"
@@ -608,7 +552,7 @@ check_plain_columns <- function(columns) {
     if (!one_kind || !is.null(dim(column))) {
       cli::cli_abort(
         c(
-          "{.code {name}} is {.obj_type_friendly {column}}, but a design holds only text, numbers, {.val {TRUE}} and {.val {FALSE}}.",
+          "{.code {name}} is {.obj_type_friendly {column}}, but an argument can only be text, numbers, {.val {TRUE}} and {.val {FALSE}}.",
           i = "Make it in the study's file, and give its name here as text."
         ),
         call = called_function()

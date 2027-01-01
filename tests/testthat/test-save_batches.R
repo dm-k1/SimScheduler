@@ -56,10 +56,10 @@ test_that("a dataset that failed is saved at once: its task may have to stop", {
   progress <- quiet_run(
     local_study(
       "n = 1",
-      "datasets_needed = 30",
+      "precision_measure = measure_count(30), batch = 1",
       failing("dataset > 2")
     ),
-    max_failed = 3
+    max_failed_datasets = 3
   )
   expect_match(progress$status, "set aside: too many datasets failed")
   expect_equal(progress$failed, 4)
@@ -86,8 +86,8 @@ test_that("only what is in the file counts, for every task, and so is measured",
   # results of the second task wait while the slow last batch of the first one
   # runs
   study <- local_study(
-    "n = c(1, 2)",
-    "stop_rule = mcse, target = 100, first_datasets = c(5, 60), batch = 1",
+    "tasks = data.frame(n = c(1, 2), .first_datasets = c(5, 60))",
+    "precision_measure = measure_own(100), batch = 1",
     with_number("if (n == 1) Sys.sleep(0.15)")
   )
   quiet_run(study, workers = 2)
@@ -98,7 +98,10 @@ test_that("only what is in the file counts, for every task, and so is measured",
 
 test_that("what is back is saved when a run stops with an error", {
   # only the first batch is saved at once: more of the round is on its way
-  study <- local_study("n = 1", "datasets_needed = 10")
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(10), batch = 1"
+  )
   calls <- 0
   original <- run_batches
   local_mocked_bindings(run_batches = function(run) {
@@ -113,7 +116,10 @@ test_that("what is back is saved when a run stops with an error", {
 })
 
 test_that("a run stops as soon as another one has taken over, and saves nothing more", {
-  study <- local_study("n = 1", "datasets_needed = 4")
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(4), batch = 1"
+  )
   file <- gsub("\\", "/", lock_file(study), fixed = TRUE)
   take_over <- sprintf(
     "if (dataset == 2) writeLines('of another run', '%s')",

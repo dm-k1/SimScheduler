@@ -19,7 +19,7 @@ make_tables <- function(opened, results, ...) {
       call = called_function()
     )
   }
-  if (opened$simulation$drop_failed) {
+  if (drop_failed_from(opened$simulation$plan)) {
     results <- without_failed(results)
   }
   from_seed(

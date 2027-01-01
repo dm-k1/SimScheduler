@@ -28,14 +28,19 @@ reference_study <- function(from, study, project, saved = FALSE) {
   file.path(project, "studies", file)
 }
 
-run_reference <- function(file, mode = "full", max_failed = 20, workers = 0) {
+run_reference <- function(
+  file,
+  mode = "full",
+  max_failed_datasets = 20,
+  workers = 0
+) {
   suppressMessages(SimScheduler::run_simulations(
     file,
     mode = mode,
     seed = 2026,
     workers = workers,
     budget = 1,
-    max_failed = max_failed
+    max_failed_datasets = max_failed_datasets
   ))
 }
 

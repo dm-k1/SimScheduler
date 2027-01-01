@@ -1,8 +1,12 @@
 quiet_smoke <- function(...) {
   suppressMessages(run_simulations(..., mode = "smoke"))
 }
-quiet_dry <- function(..., replace) {
-  suppressMessages(run_simulations(..., mode = "dry", replace = replace))
+quiet_dry <- function(..., dry_replacements) {
+  suppressMessages(run_simulations(
+    ...,
+    mode = "dry",
+    dry_replacements = dry_replacements
+  ))
 }
 says <- function(code) {
   paste(testthat::capture_messages(try(code, silent = TRUE)), collapse = "")
@@ -35,12 +39,16 @@ test_that("the stand-ins take the place of a study's functions, and of a package
   study <- local_study(code = slow)
   expect_error(quiet_smoke(study), "problem in fake")
   expect_identical(
-    quiet_dry(study, replace = list(draw = random))$status,
+    quiet_dry(study, dry_replacements = list(draw = random))$status,
     c("done", "done")
   )
 
   replace <- list(rnorm = function(n, sd) 100 + stats::runif(1))
-  said <- says(run_simulations(local_study(), mode = "dry", replace = replace))
+  said <- says(run_simulations(
+    local_study(),
+    mode = "dry",
+    dry_replacements = replace
+  ))
   expect_true(all(summarise_results(tried_study(said))$value > 100))
 })
 
@@ -50,18 +58,23 @@ test_that("a stand-in can take the place of a function that simulation() names",
   said <- says(run_simulations(
     study,
     mode = "dry",
-    replace = list(number = constant)
+    dry_replacements = list(number = constant)
   ))
   expect_equal(summarise_results(tried_study(said))$value[2], 7)
 })
 
-test_that("only the rows in `smoke` are tried, and a full run has all", {
-  study <- local_study(smoke = "list(rows = list(n = 2))")
-  said <- says(progress <- run_simulations(study, mode = "smoke"))
-  expect_identical(progress$task, "number_n2")
-  expect_match(said, "fake: fine")
-  expect_no_match(said, "first round")
-  expect_identical(quiet_run(study)$task, c("number_n1", "number_n2"))
+test_that("the first setting of each task is tried, and a full run has all", {
+  study <- local_study(
+    "tasks = list(create_task(n = c(3, 1)), create_task(n = c(2, 4)))",
+    "precision_measure = measure_count(4)"
+  )
+  for (mode in c("smoke", "dry")) {
+    said <- says(progress <- run_simulations(study, mode = mode))
+    expect_identical(progress$task, c("number_n3", "number_n2"))
+    expect_equal(progress$asked_for, c(3, 3))
+    expect_no_match(said, "first round")
+  }
+  expect_length(quiet_run(study)$task, 4)
 })
 
 test_that("every task gets the datasets asked for, whatever its stopping rule", {
@@ -71,11 +84,17 @@ test_that("every task gets the datasets asked for, whatever its stopping rule", 
     fake_code,
     fixed = TRUE
   )
-  for (stopping in c(
-    "stop_rule = mcse, target = 0.001, first_datasets = c(1000, 20), batch = 500",
-    "datasets_needed = c(900, 2), batch = 300"
+  for (own in c(
+    ".precision_measure = measure_own(0.001), .first_datasets = 1000",
+    ".precision_measure = measure_count(900)"
   )) {
-    asked <- quiet_smoke(local_study("n = c(1, 1000)", stopping, code))
+    tasks <- paste0(
+      "tasks = list(create_task(n = 1, ",
+      own,
+      "), create_task(n = 1000))"
+    )
+    stopping <- "precision_measure = measure_count(2), batch = 300"
+    asked <- quiet_smoke(local_study(tasks, stopping, code))
     expect_equal(asked$asked_for, c(3, 3))
   }
 })
@@ -94,7 +113,7 @@ test_that("it says what is wrong, and tries the other studies too", {
   )
   arguments <- local_study(
     "m = 1",
-    "stop_rule = mcse, target = 1, first_datasets = 10, batch = 5",
+    "precision_measure = measure_own(1), first_datasets = 10, batch = 5",
     name = "arguments"
   )
   precision <- local_study(
@@ -118,7 +137,7 @@ test_that("it says what is wrong, and tries the other studies too", {
   expect_match(said, "tables: summarise: no table", fixed = TRUE)
   expect_match(
     said,
-    "arguments: The study arguments cannot be read.*neither .* an argument `m`"
+    "arguments: The study arguments cannot be read.*has no argument `m`"
   )
   expect_match(said, "precision: number_n1: .*no usable precision")
   expect_match(said, "good: fine")
@@ -148,7 +167,7 @@ test_that("it works with a worker", {
   skip_on_cran()
   progress <- quiet_dry(
     local_study(),
-    replace = list(draw = random),
+    dry_replacements = list(draw = random),
     workers = 1
   )
   expect_identical(progress$status, c("done", "done"))
@@ -165,7 +184,7 @@ test_that("a dry run and a smoke test warn about them, and are no error", {
   expect_identical(progress$status, rep("done", 4))
   expect_match(said, "good: fine.*fake: no errors, but see the warning")
   expect_warning(
-    quiet_dry(study, replace = list(draw = random)),
+    quiet_dry(study, dry_replacements = list(draw = random)),
     "from a stand-in"
   )
   expect_no_warning(quiet_smoke(good))
@@ -176,7 +195,7 @@ test_that("a mode says what runs, how far, and which checks there are", {
     mode,
     studies = list(local_study(name = "a"), local_study(name = "b"))
   ) {
-    pick_mode(list(mode = mode, studies = studies, max_failed = 5))
+    pick_mode(list(mode = mode, studies = studies, max_failed_datasets = 5))
   }
   full <- picked("full")
   expect_length(full$runs, 1)
@@ -185,24 +204,18 @@ test_that("a mode says what runs, how far, and which checks there are", {
   expect_true(picked("estimate")$only_first_round)
   smoke <- picked("smoke")
   expect_length(smoke$runs, 2)
-  expect_equal(smoke$max_failed, 0)
+  expect_equal(smoke$max_failed_datasets, 0)
   expect_true("cost_known" %in% smoke$checks)
   expect_false("cost_known" %in% picked("dry")$checks)
   expect_true(all(unlist(lapply(modes, `[[`, "checks")) %in% names(criteria)))
 })
 
-test_that("a smoke test has the methods and the batches of `smoke`", {
-  study <- local_compare(
-    design = "n = c(5, 6)",
-    smoke = "list(methods = 'mean', batches = c(1, 3, 2))"
-  )
+test_that("a smoke test has every method, in a batch of two and a batch of one", {
+  study <- local_compare(design = "n = c(5, 6)")
   said <- says(progress <- run_simulations(study, mode = "smoke"))
-  expect_identical(progress$method, c("mean", "mean"))
-  expect_equal(progress$asked_for, c(6, 6))
+  expect_identical(progress$task, rep("sample_of_n5", 2))
+  expect_identical(progress$method, c("mean", "the median"))
   batches <- saved_batches(tried_study(said))
   datasets <- lapply(unname(batches), function(one) one$datasets$dataset)
-  expect_equal(datasets, rep(list(1, 2:4, 5:6), 2))
-  # a full run has every method
-  change_study(study, "target = 0.1", "target = 5")
-  expect_length(quiet_run(study)$method, 4)
+  expect_equal(datasets, rep(list(1:2, 3), 2))
 })

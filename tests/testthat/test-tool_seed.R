@@ -92,7 +92,7 @@ test_that("another order of arguments, settings, methods or rows gives the same 
   results_with <- function(design, methods) {
     study <- local_study(
       design,
-      "datasets_needed = 3",
+      "precision_measure = measure_count(3), batch = 1",
       code,
       generate = "sample_of",
       analyse = "estimate",
@@ -142,7 +142,7 @@ test_that("the name of the study is in no seed", {
   outcome <- function(name) {
     study <- local_study(
       "n = 1",
-      "stop_rule = drawn, target = 2, first_datasets = 2, batch = 2",
+      "precision_measure = create_measure(drawn)(2), first_datasets = 2, batch = 2",
       code,
       name = name
     )
@@ -153,42 +153,72 @@ test_that("the name of the study is in no seed", {
 })
 
 test_that("a study can be renamed with its saved batches, and goes on", {
-  study <- local_study(stopping = "datasets_needed = 2")
+  study <- local_study(
+    "n = c(1, 2)",
+    "precision_measure = measure_count(2), batch = 1"
+  )
   quiet_run(study)
   renamed <- file.path(dirname(study), "renamed.R")
   file.rename(study, renamed)
   batches <- file.path(project_of(study), "batches")
   file.rename(file.path(batches, "fake"), file.path(batches, "renamed"))
   before <- snapshot(renamed)
-  change_study(renamed, "datasets_needed = 2", "datasets_needed = 3")
+  change_study(
+    renamed,
+    "precision_measure = measure_count(2), batch = 1",
+    "precision_measure = measure_count(3), batch = 1"
+  )
   expect_no_warning(quiet_run(renamed))
   expect_true(all(names(before) %in% names(snapshot(renamed))))
-  whole <- local_study(stopping = "datasets_needed = 3")
+  whole <- local_study(
+    "n = c(1, 2)",
+    "precision_measure = measure_count(3), batch = 1"
+  )
   quiet_run(whole)
   expect_identical(read_results(renamed), read_results(whole))
 })
 
-test_that("rows that differ only for the analysis get the same data", {
+test_that("every argument of a task is one of `generate`, so each task has data of its own", {
   code <- "
     number <- function(n) rnorm(1)
-    as_it_is <- function(data, alpha) {
-      list(measured = data.frame(value = data, drawn = rnorm(1)))
-    }
+    as_it_is <- function(data, alpha) list(measured = data.frame(value = data))
   "
   study <- local_study(
     "n = 1, alpha = c(0.1, 0.2)",
-    "datasets_needed = 2",
+    "precision_measure = measure_count(2)",
     code
   )
-  quiet_run(study)
-  results <- split(read_results(study), ~alpha)
-  expect_identical(results[[1]]$value, results[[2]]$value)
-  expect_identical(results[[1]]$drawn, results[[2]]$drawn)
+  said <- expect_error(quiet_run(study))
+  expect_match(
+    conditionMessage(said$parent),
+    "`number\\(\\)` has no argument `alpha`.*create_analysis\\(\\)"
+  )
+})
+
+test_that("the three ways to write a plan give the same seeds and names", {
+  outcome <- function(study) {
+    progress <- quiet_run(study)
+    list(progress$task, progress$asked_for, as.data.frame(read_results(study)))
+  }
+  stopping <- "precision_measure = measure_count(3)"
+  values <- outcome(local_study("n = c(1, 2)", stopping))
+  tasks <- "tasks = list(create_task(n = 1), create_task(n = 2))"
+  expect_identical(outcome(local_study(tasks, stopping)), values)
+  planned <- planned_study(create_plan(
+    generate = "number",
+    tasks = create_task(n = 1:2),
+    precision_measure = measure_count(3)
+  ))
+  expect_identical(outcome(planned), values)
 })
 
 test_that("the seed of `summarise` follows from the name of its function", {
   named <- function(summarise) {
-    study <- local_study("n = 1", "datasets_needed = 1", name = "one")
+    study <- local_study(
+      "n = 1",
+      "precision_measure = measure_count(1), batch = 1",
+      name = "one"
+    )
     change_study(study, "summarise = summarise_study", summarise)
     open_study(study)$simulation$names$summarise
   }
@@ -225,7 +255,7 @@ test_that("a target function and summarise_study() do not depend on RNGkind()", 
   both <- function() {
     study <- local_study(
       "n = 1",
-      "stop_rule = drawn, target = 2, first_datasets = 2, batch = 2",
+      "precision_measure = create_measure(drawn)(2), first_datasets = 2, batch = 2",
       code
     )
     c(quiet_run(study)$precision, summarise_results(study))

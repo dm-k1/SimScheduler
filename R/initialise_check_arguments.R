@@ -5,10 +5,11 @@
 ## `arguments`: those of run_simulations(). Gives them complete
 complete_arguments <- function(arguments) {
   check_no_names(arguments$studies)
-  with(arguments, check_mode(mode, replace))
+  with(arguments, check_mode(mode, dry_replacements))
   arguments$budget <- arguments$budget %||% Inf
   check_settings(arguments)
-  arguments$show <- pick_show(arguments$show, arguments$mode)
+  arguments$progress <- pick_show(arguments$progress, arguments$mode)
+  cli::cli_inform("Initialising SimScheduler")
   warn_about_cores(arguments$workers, arguments$cores_per_worker)
   if (!arguments$workers_given && arguments$mode != "dry") {
     tell_about_workers(arguments$cores_per_worker)
@@ -45,27 +46,21 @@ check_settings <- function(settings) {
     "a whole number, 1 or more"
   )
   must(
-    "max_failed",
+    "max_failed_datasets",
     function(x) x >= 0 && whole(x),
     "a whole number, 0 or more"
   )
-  must("max_lost", function(x) x >= 1 && whole(x), "a whole number, 1 or more")
-  must("max_minutes", function(x) x > 0, "one number above 0")
-  must("report_minutes", function(x) x > 0, "one number above 0")
-  accept <- settings$accept
-  if (!is.null(accept) && (!is.character(accept) || anyNA(accept))) {
+  must(
+    "max_batch_crashes",
+    function(x) x >= 1 && whole(x),
+    "a whole number, 1 or more"
+  )
+  ignored <- settings$ignore_changed_code
+  if (!is.null(ignored) && (!is.character(ignored) || anyNA(ignored))) {
     cli::cli_abort(
-      "{.arg accept} must be the names of changes, as text.",
+      "{.arg ignore_changed_code} must be the names of changes, as text.",
       call = called_function()
     )
-  }
-  for (name in c("retry_failed", "check_saved")) {
-    if (!isTRUE(settings[[name]]) && !isFALSE(settings[[name]])) {
-      cli::cli_abort(
-        "{.arg {name}} must be TRUE or FALSE.",
-        call = called_function()
-      )
-    }
   }
 }
 
@@ -93,7 +88,7 @@ tell_about_workers <- function(cores_per_worker, cores = cores_here()) {
   fit <- (cores - 1) %/% cores_per_worker
   if (fit > 1) {
     cli::cli_inform(
-      "Running on 1 worker. This computer has {cores} cores: {.code workers = {fit}} can be faster."
+      "This computer has {cores} cores: {.code workers = {fit}} can be faster than 1."
     )
   }
 }
@@ -109,7 +104,7 @@ cores_here <- function() {
   unname(parallelly::availableCores(methods = setdiff(ways, "mc.cores")))
 }
 
-## `replace` is refused where it would do nothing
+## `dry_replacements` is refused where it would do nothing
 check_mode <- function(mode, replace) {
   modes <- c("full", "estimate", "smoke", "dry")
   if (!is.character(mode) || length(mode) != 1 || !mode %in% modes) {
@@ -121,7 +116,7 @@ check_mode <- function(mode, replace) {
   if (mode == "dry" && length(replace) == 0) {
     cli::cli_abort(
       c(
-        "A dry run needs stand-ins in {.arg replace}.",
+        "A dry run needs stand-ins in {.arg dry_replacements}.",
         i = "To try the real functions: {.code mode = \"smoke\"}."
       ),
       call = called_function()
@@ -129,7 +124,7 @@ check_mode <- function(mode, replace) {
   }
   if (mode != "dry" && length(replace) > 0) {
     cli::cli_abort(
-      "{.arg replace} is only for {.code mode = \"dry\"}.",
+      "{.arg dry_replacements} is only for {.code mode = \"dry\"}.",
       call = called_function()
     )
   }
@@ -139,7 +134,7 @@ check_mode <- function(mode, replace) {
       (is.null(names(replace)) || !all(nzchar(names(replace)), functions))
   ) {
     cli::cli_abort(
-      "{.arg replace} must be a list of functions, each with the name it replaces.",
+      "{.arg dry_replacements} must be a list of functions, each with the name it replaces.",
       call = called_function()
     )
   }

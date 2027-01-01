@@ -7,21 +7,16 @@
 run_simulations(
   ...,
   mode = "full",
-  replace = list(),
+  dry_replacements = list(),
   seed = 0,
   workers = 1,
   budget = NULL,
   cores_per_worker = 1,
-  accept = NULL,
-  extra = NULL,
-  max_failed = 5,
-  max_lost = 3,
-  max_minutes = Inf,
-  retry_failed = FALSE,
-  log_folder = NULL,
-  show = NULL,
-  report_minutes = 1,
-  check_saved = TRUE
+  ignore_changed_code = NULL,
+  stop_if_changed = NULL,
+  max_failed_datasets = 5,
+  max_batch_crashes = 3,
+  progress = NULL
 )
 }
 \arguments{
@@ -31,7 +26,7 @@ run_simulations(
 \item{mode}{What kind of run: \code{"full"}, \code{"estimate"}, \code{"smoke"} or \code{"dry"}.
 See below.}
 
-\item{replace}{For \code{mode = "dry"}: a named list of stand-ins.
+\item{dry_replacements}{For \code{mode = "dry"}: a named list of stand-ins.
 \code{list(slow_fit = function(...) 1)} replaces \code{slow_fit()} wherever the
 studies call it. This can be a function of the study or one of a package,
 when it is called without \verb{package::}. A stand-in must return what the real
@@ -57,41 +52,33 @@ study gives them no number itself. Core hours are counted with it. You get
 a warning when all workers together need more cores than there are (on a
 cluster: than the job has).}
 
-\item{accept}{Names of changes in the code that do not matter; see below.}
+\item{ignore_changed_code}{Names of changes that do not matter, so that the
+saved batches are kept; see below.}
 
-\item{extra}{What the results also depend on and the code does not show, such
-as a program's version.}
+\item{stop_if_changed}{Something that the results depend on and the code does
+not show, such as the version of a program outside R. Give the value, which
+you look up yourself, and not the program:
+\code{stop_if_changed = list(cmdstan = cmdstanr::cmdstan_version())}. It is saved
+with the batches and compared in the next run. When it has changed, or when
+you leave it out, the run stops before anything runs. To go on with the saved
+batches: \code{ignore_changed_code = "stop_if_changed"}.}
 
-\item{max_failed}{A task with more failed datasets than this is set aside.
-With \code{methods} that is the whole task when one of them has more, because the
-task is the comparison. The message and the progress table name that method.
+\item{max_failed_datasets}{A setting with more failed datasets than this is set aside.
+With \code{methods} that is the whole setting when one of them has more, because the
+setting is the comparison. The message and the progress table name that method.
 Others take the place of a failed dataset. What ran early and is not needed
 does not count here.}
 
-\item{max_lost}{How often a batch may lose its worker (a crash) or take too
-long before its task is set aside.}
+\item{max_batch_crashes}{How often the worker of a batch may crash before its
+setting is set aside. It counts the crashes of one batch, not of all batches
+together. Until then the batch runs again.}
 
-\item{max_minutes}{How long one batch may take, for a fit that never ends.
-Then it is stopped and counts as lost. Take it much longer than a batch
-needs: a dataset that is only slow should not be left out. Not used with
-\code{workers = 0}.}
-
-\item{retry_failed}{Run the datasets that failed in earlier runs again?}
-
-\item{log_folder}{Folder for what the workers print. \code{NULL}: not kept.}
-
-\item{show}{What you see while it runs: \code{"dashboard"}, \code{"messages"} or
+\item{progress}{What you see while it runs: \code{"dashboard"}, \code{"messages"} or
 \code{"nothing"}, which leaves only warnings and errors. \code{NULL}: the dashboard
 when you work in a terminal, and messages elsewhere.}
-
-\item{report_minutes}{How often there is a summary in the messages, in
-minutes. \code{Inf}: only at the end.}
-
-\item{check_saved}{When a study goes on: first run the last saved dataset of
-each task again, and compare? See below.}
 }
 \value{
-The progress table, invisibly: a row per task (and method) with its
+The progress table, invisibly: a row per setting (and method) with its
 status, how many datasets it was given, how many failed or gave a warning,
 how precise it is, the median time of a dataset (\code{seconds_per_dataset}),
 and the core hours it took and still needs (\code{core_hours_left}). Both are
@@ -99,28 +86,28 @@ and the core hours it took and still needs (\code{core_hours_left}). Both are
 of the stand-ins. \code{\link[=read_batch]{read_batch()}} has the errors and warnings themselves.
 }
 \description{
-Runs the tasks of one or more studies on several workers. A task is a row of
-the design, and a batch some of its datasets. With \code{methods}, a batch is for
-one method, and the methods of a task are measured together: it is done when
-all of them are. When the last batch of a task is back, its precision is
+Runs the settings of one or more studies on several workers. A setting is a row of
+the plan, and a batch some of its datasets. With \code{methods}, a batch is for
+one method, and the methods of a setting are measured together: it is done when
+all of them are. When the last batch of a setting is back, its precision is
 measured. If that is not enough, the datasets it still lacks join the queue.
-No task waits for another.
+No setting waits for another.
 }
 \details{
-Every task first gets one batch, so that you soon know how long all of it
-takes. Then come the rest of the first datasets of each task, and after that
+Every setting first gets one batch, so that you soon know how long all of it
+takes. Then come the rest of the first datasets of each setting, and after that
 all others. Within these the longest batch goes first. The order never
 changes the results.
 
 When you change \code{target}, the next run measures again from \code{first_datasets}
 on. It uses the saved batches, so nothing runs twice.
 
-Batches are saved in \verb{batches/} in the project folder, in one file per task
+Batches are saved in \verb{batches/} in the project folder, in one file per setting
 and method. That is at once, or within a minute or so when they are short and
 many. So a run that stopped goes on where it was when you call
 \code{run_simulations()} again. Two runs cannot work on the same study at the same
-time: the second one stops with an error. \verb{progress/} shows how far each task
-is, and a study whose tasks are all done gets its final table in
+time: the second one stops with an error. \verb{progress/} shows how far each setting
+is, and a study whose settings are all done gets its final table in
 \verb{results/per_dataset/} and its results tables in \verb{results/tables/}, and the
 versions of R and the packages in \verb{results/versions/} (see \code{\link[=save_results]{save_results()}}).
 }
@@ -128,15 +115,14 @@ versions of R and the packages in \verb{results/versions/} (see \code{\link[=sav
 
 \code{mode} says what kind of run it is. From quick to slow:
 \itemize{
-\item \code{"dry"}: does your own code work? Three datasets per task and
-method, in a batch of two and a batch of one, with quick stand-ins (\code{replace}) for
-the functions that take long, such as a fit with Stan. Everything around
-them is real.
+\item \code{"dry"}: does your own code work? The first setting of each task, with every
+method: three datasets, in a batch of two and a batch of one. Quick
+stand-ins (\code{dry_replacements}) take the place of functions that take long, such as a
+fit with Stan. Everything around them is real.
 \item \code{"smoke"}: do the real functions work too? The same without stand-ins. It
-also says what the first round will cost, and which tasks are slowest. A
-study can say which rows and methods to try, and in which batches: see
-\code{smoke} in \code{\link[=simulation]{simulation()}}. What the others cost is then not known.
-\item \code{"estimate"}: how long will it take? Runs the first round of every task
+says which settings are slowest, and what the first round will cost when
+every task has one setting. So put a quick value first, as in \code{n = c(50, 1000)}. Must another one be tried too, give it a \code{\link[=create_task]{create_task()}} of its own.
+\item \code{"estimate"}: how long will it take? Runs the first round of every setting
 (\code{first_datasets}, or one batch when the number of datasets is fixed),
 works out what is still needed, and stops. Nothing is lost: the full run
 goes on from there. When the first round is there already nothing runs, so
@@ -145,8 +131,8 @@ the longest batches take. Start with a small \code{batch} if you do not
 know that yet, and change it before the full run if needed. Then leave
 it as it is: datasets come in whole batches, so another \code{batch} can give a
 few more or less of them.
-\item \code{"full"}: until every task is precise enough. At the end it says which
-tasks were slowest.
+\item \code{"full"}: until every setting is precise enough. At the end it says which
+settings were slowest.
 }
 
 \code{"dry"} and \code{"smoke"} work in a temporary folder, so nothing in your project
@@ -167,12 +153,14 @@ was on the screen, with a short summary below it. In the console of RStudio it
 is one line with the time that is left. With \code{workers = 0} both wait until a
 batch is ready.
 
-Elsewhere, such as with \code{Rscript} or in a log file, there are messages. One
-says when a task is done, needs more datasets, is set aside or has
-a dataset that failed. Every minute (\code{report_minutes}) there is a summary
-with the time that is left. That is "not known yet" until every task is
-timed, and "at least" while a task can still need more once it is measured.
-An estimate gives two times: its own, and that of the full run after it.
+Elsewhere, such as with \code{Rscript} or in a log file, there are messages: a line
+for each step, such as loading a study, and one when a setting is done, needs
+more datasets, is set aside or has a dataset that failed. In between there is
+nothing, so with slow fits it can be quiet for hours. \code{\link[=watch_progress]{watch_progress()}} then
+shows that it still runs, and the time that is left. That is "not known yet"
+until every setting is timed, and "at least" while a setting can still need
+more once it is measured. An estimate gives two times: its own, and that of the
+full run after it.
 
 The dashboard can also be opened in a second terminal, with
 \code{\link[=watch_progress]{watch_progress()}}. Core hours are shown when there is a \code{budget}, and for an
@@ -181,13 +169,13 @@ estimate and a smoke test.
 
 \section{When the code changes}{
 
-Before anything runs, the code of each task, its arguments and the versions
+Before anything runs, the code of each setting, its arguments and the versions
 of the packages it uses are compared with those its saved batches were made
 with. If they differ the run stops, says what changed, and leaves the batches
 alone. What is compared, and what is not, is in the help of
 \code{\link[cached:cached]{cached::cached()}}.
 
-With \code{methods}, every task is compared and saved for each method apart. A
+With \code{methods}, every setting is compared and saved for each method apart. A
 method counts as changed when code that it uses has changed. Code that several
 methods share, such as a function that all of them call, counts for all of
 them, also when the change matters for only one.
@@ -197,15 +185,15 @@ from GitHub. So a change in a package without a new version goes unnoticed:
 give your own package a new version when you change it.
 
 If you are sure that the change cannot affect the results, such as a clearer
-message, name it in \code{accept}, as the error does: \code{accept = "draw"}. The saved
+message, name it as the error does: \code{ignore_changed_code = "draw"}. The saved
 batches are then kept, and count as made with the code you have now. Use it
 for one run, and leave it out after that. Otherwise delete the folder of the
-task in \verb{batches/}, and it runs again.
+setting in \verb{batches/}, and it runs again.
 
-The settings of a method share its function: see \code{\link[=create_method]{create_method()}}. If you
+The arguments of a method share its function: see \code{\link[=create_method]{create_method()}}. If you
 repaired something that only matters for \code{prior = "cauchy"}, delete the folders
 of those combinations, such as \verb{batches/<study>/*/bayes_cauchy_*}, and run once
-with \code{accept = "method"}. The others then keep their batches. It accepts every
+with \code{ignore_changed_code = "method"}. The others then keep their batches. It ignores every
 change in a method, so look at the list that the error gives first.
 }
 
@@ -213,14 +201,32 @@ change in a method, so look at the list that the error gives first.
 
 Results can also depend on something that the code does not show, such as a
 data file or a program outside R. So before anything new runs, the last saved
-dataset that did not fail runs again, for each task that still has something
+dataset that did not fail runs again, for each setting that still has something
 to run. A message says that the results are the same, or a warning says which
-task and dataset are not. The run goes on in both cases: a difference can be
+setting and dataset are not. The run goes on in both cases: a difference can be
 meant, and another kind of processor can give small ones.
 
 Only \code{measured} decides: what is in \code{other}, such as a time, may change. It
-costs one dataset per task, on the workers, and that is not in the core
-hours. \code{check_saved = FALSE} turns it off.
+costs one dataset per setting, on the workers, and that is not in the core
+hours.
+
+For a program outside R, such as CmdStan, you can also stop the run as soon as
+its version changes: see \code{stop_if_changed}.
+}
+
+\section{When something goes wrong}{
+
+A dataset that failed stays failed, also in later runs: with the same seed it
+mostly fails again. If the reason was outside the code, such as a full disk,
+delete the folder of the setting in \verb{batches/}, and all of it runs again.
+
+What the workers print is kept in \verb{logs/} in the project folder, next to
+\verb{batches/}. Each run has a folder there with its date and time. After a crash
+it is the first place to look. Nothing is deleted from it, so you can do that
+yourself.
+
+There is no time limit. A fit that never ends keeps its worker busy until you
+stop the run, so give such an analysis a limit of its own.
 }
 
 \examples{
@@ -230,18 +236,20 @@ progress[c("task", "status", "asked_for", "precision", "target")]
 summarise_results(study)
 
 # before a long run: with a stand-in for a slow function, here t.test()
-run_simulations(study, mode = "dry", workers = 0, replace = list(
+run_simulations(study, mode = "dry", workers = 0, dry_replacements = list(
   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 ))
 }
 \seealso{
 Other running:
-\code{\link[=create_design]{create_design()}},
+\code{\link[=create_analysis]{create_analysis()}},
 \code{\link[=create_method]{create_method()}},
 \code{\link[=create_plan]{create_plan()}},
+\code{\link[=create_task]{create_task()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
+\code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=read_study]{read_study()}},
 \code{\link[=simulation]{simulation()}},

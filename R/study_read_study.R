@@ -5,16 +5,16 @@
 #'
 #' @inheritParams rerun_datasets
 #' @param seed The master seed the functions make their own seeds from.
-#' @returns A list with `tasks`, a data frame with the name of each task, its
-#'   arguments and labels, and how much runs; `arguments`, per task what its
-#'   functions get (with `methods`: per method, as `<task>/<method>`); and
+#' @returns A list with `tasks`, a data frame with the name of each setting, its
+#'   arguments and labels, and how much runs; `arguments`, per setting what
+#'   `generate` and the method get (with `methods`: as `<task>/<method>`); and
 #'   `functions`, an environment with all that the file makes.
 #' @family running
 #' @export
 #' @examples
 #' study <- read_study(example_study())
 #' study$tasks
-#' study$functions$sample_of(shape = "normal", n = 10)
+#' study$functions$sample_of(shape = "normal", n = 10, mean = 1)
 read_study <- function(study, seed = 0) {
   simulation <- load_study(study_file_of(study), seed)
   plan <- make_plan(simulation)

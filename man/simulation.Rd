@@ -5,71 +5,52 @@
 \title{Describe a simulation study}
 \usage{
 simulation(
-  design,
   generate,
-  analyse,
-  stop_rule = NULL,
-  target = NULL,
+  analyse = NULL,
+  tasks = NULL,
+  precision_measure = NULL,
   first_datasets = NULL,
-  batch = if (is.numeric(datasets_needed)) 1 else first_datasets,
-  datasets_needed = needed_for_mcse,
+  batch = 50,
   summarise = NULL,
   methods = NULL,
-  smoke = list(),
   drop_failed = FALSE,
   plan = NULL
 )
 }
 \arguments{
-\item{design}{What you vary: a data frame, see \code{\link[=create_design]{create_design()}}. Give this
-and the numbers below, or a \code{plan}.}
+\item{generate}{The function that makes one dataset. It needs a name of its
+own, because the seeds are made from it.}
 
-\item{generate, analyse}{The functions that make one dataset and analyse it.
-\code{generate} needs a name of its own, because the seeds are made from it.}
+\item{analyse}{The function that analyses it. When it needs more than the data,
+such as the true value: what \code{\link[=create_analysis]{create_analysis()}} gives.}
 
-\item{stop_rule}{A function that measures how precise the results are:
-\code{\link[=mcse_of_means]{mcse_of_means()}}, or one of the study. See \link{studies}.}
+\item{tasks}{What varies: a \code{\link[=create_task]{create_task()}}, such as \code{create_task(n = c(10, 50))}, a list of them, or a data frame with a row per task. Without it, one
+kind of dataset runs.}
 
-\item{target}{How small that must be.}
+\item{precision_measure}{When a setting has enough datasets:
+\code{measure_mcse(0.02)}, until the mean is that precise, \code{measure_count(500)}, a fixed number, or
+one of your own. See \code{\link[=measure_mcse]{measure_mcse()}}.}
 
-\item{first_datasets}{How many datasets run before the first measurement.}
+\item{first_datasets}{How many datasets run before the first measurement.
+\code{NULL}: 100, and none with \code{measure_count()}.}
 
-\item{batch}{How many datasets one worker does at a time. Take more when a
-dataset takes less than a second.}
-
-\item{datasets_needed}{How many datasets are needed in all: a function, that
-you can normally leave out, or a fixed number instead of a stopping rule.
-See \link{studies}.}
+\item{batch}{How many datasets one worker does at a time. When fewer are
+needed, the batch is smaller. Take fewer when one dataset takes long.}
 
 \item{summarise}{A function of all results, that makes the results tables.}
 
 \item{methods}{Methods to compare when all the rest must stay the same: a
 list of functions with names, or of what \code{\link[=create_method]{create_method()}} gives when a
-method has settings. Each gets the same datasets, on its own worker. See
+method has arguments to compare. Each gets the same datasets, on its own worker. See
 \link{studies}.}
 
-\item{smoke}{What \code{mode = "smoke"} and \code{"dry"} try, when that is not
-everything: a list with one or more of these. The rest stays as it is.
-\itemize{
-\item \code{rows}: which rows of the design, as a list of columns with the values to
-try, such as \code{list(n = 50)}. With several columns a row must match all.
-\item \code{methods}: the names of the methods, with their settings, such as
-\code{"bayes_scale0.5"}.
-\item \code{batches}: how many datasets each batch has, \code{c(2, 1)} by default: for
-every task a batch of two and a batch of one. A spread can need a few more
-datasets than a mean.
-}}
-
 \item{drop_failed}{Leave the datasets that failed out of what \code{summarise}
-gets? They are always in the saved results. See \link{studies}.
+gets? They are always in the saved results. See \link{studies}.}
 
-\code{target}, \code{first_datasets}, \code{batch} and a fixed number are one number for all
-rows of the design, or one per row.}
-
-\item{plan}{The design, all these numbers, \code{smoke} and \code{drop_failed} in one
-table, instead of the arguments with those names. Leave out both \code{plan} and \code{design} for the CSV
-file \verb{plan/<study>.csv} in the project folder. Or give the path of another
-CSV file, seen from the working folder, or what \code{\link[=create_plan]{create_plan()}} gives.}
+\item{plan}{All this in one table, except \code{analyse}, \code{summarise} and \code{methods}:
+what \code{\link[=create_plan]{create_plan()}} gives, or the path of a CSV file, seen from the working
+folder. In the file of a study, leave out \code{plan} and the tasks for the CSV
+file \verb{plan/<study>.csv} in the project folder.}
 }
 \value{
 A list that describes the study.
@@ -81,34 +62,40 @@ running, such as an argument that no function has, is an error right away.
 What the functions get and return is in \link{studies}.
 }
 \examples{
-sample_of <- function(n) rnorm(n)
-mean_of <- function(data) list(measured = data.frame(mean = mean(data)))
+# how often does a 95\% interval contain the true mean?
+sample_of <- function(n, mean) rnorm(n, mean)
+interval <- function(data, truth) {
+  limits <- t.test(data)$conf.int
+  covered <- limits[1] <= truth && truth <= limits[2]
+  list(measured = data.frame(covered))
+}
 
 simulation(
-  design = create_design(n = c(10, 50)),
   generate = sample_of,
-  analyse = mean_of,
-  stop_rule = mcse_of_means,
-  target = 0.05,
-  first_datasets = 20
+  analyse = create_analysis(interval, .from_generate = c(truth = "mean")),
+  tasks = create_task(n = c(10, 50), mean = c(0, 1)),
+  precision_measure = measure_mcse(0.01)
 )
 
-# a fixed number of datasets
+# an analysis that needs only the data, and a fixed number of datasets
+mean_of <- function(data) list(measured = data.frame(mean = mean(data)))
 simulation(
-  design = create_design(n = c(10, 50)),
   generate = sample_of,
   analyse = mean_of,
-  datasets_needed = 500
+  tasks = create_task(n = 10, mean = 0),
+  precision_measure = measure_count(500)
 )
 }
 \seealso{
 Other running:
-\code{\link[=create_design]{create_design()}},
+\code{\link[=create_analysis]{create_analysis()}},
 \code{\link[=create_method]{create_method()}},
 \code{\link[=create_plan]{create_plan()}},
+\code{\link[=create_task]{create_task()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
+\code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},

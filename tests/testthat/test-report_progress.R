@@ -99,7 +99,10 @@ test_that("the report does not promise less than it can take", {
 })
 
 test_that("an estimate also tells of a fixed number of datasets what it still needs", {
-  study <- local_study("n = 1", "datasets_needed = 9, batch = 4")
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(9), batch = 4"
+  )
   said <- capture_messages(run_simulations(
     study,
     mode = "estimate",
@@ -136,13 +139,13 @@ test_that("a smoke test and a full run say which tasks are slowest, a dry run do
   expect_match(said(mode = "smoke"), slowest)
   expect_match(said(workers = 0, budget = 1), slowest)
   stand_in <- list(draw = function(n) stats::rnorm(1))
-  expect_no_match(said(mode = "dry", replace = stand_in), "slowest")
+  expect_no_match(said(mode = "dry", dry_replacements = stand_in), "slowest")
 })
 
 test_that("the progress table has the median time of a dataset", {
   study <- local_study(
     "n = 1",
-    "datasets_needed = 3, batch = 3",
+    "precision_measure = measure_count(3), batch = 3",
     with_number("Sys.sleep(if (dataset == 1) 0.3 else 0.03)")
   )
   progress <- quiet_run(study)
@@ -160,7 +163,7 @@ busy_run <- function(tasks, states, only_first_round = FALSE, workers = 2) {
     mode = if (only_first_round) "estimate" else "full",
     workers = workers,
     budget = 10,
-    show = "messages",
+    progress = "messages",
     only_first_round = only_first_round
   )
   run$tasks <- Map(
@@ -181,22 +184,22 @@ busy_run <- function(tasks, states, only_first_round = FALSE, workers = 2) {
   run$running <- list()
   run$busy <- 2
   run$over_budget <- FALSE
-  run$started <- run$reported <- Sys.time() - 60
+  run$started <- Sys.time() - 60
   run
 }
 measured <- list(target = list(measured = TRUE))
-test_that("the summary counts groups and datasets, so it moves while a group is busy", {
+test_that("the last message counts groups and datasets", {
   tasks <- list(a = list(), done = list(wanted = 3), aside = list(wanted = 9))
   states <- c("running", "done", "set aside: why")
   # 3 of 5, and 3 of 3; those of a task that is set aside are not needed
   expect_message(
-    report(busy_run(tasks, states)),
-    "Running 0:01:0.*1 of 3 tasks done, 1 set aside. Datasets: 6 of 8. 2 of 2 workers busy.*Time left: about 0:00:40. Core hours: 0.2 of 10 spent"
+    report_last(busy_run(tasks, states)),
+    "Finished after 0:01:0.*1 of 3 tasks done, 1 set aside. Datasets: 6 of 8[.].*Core hours: 0.2 of 10 spent"
   )
   tasks$a <- measured
   expect_message(
-    report(busy_run(tasks, states)),
-    "Datasets: 6 of at least 8.*Time left: at least 0:00:40"
+    report_last(busy_run(tasks, states)),
+    "Datasets: 6 of at least 8"
   )
 })
 
@@ -242,9 +245,6 @@ test_that("an estimate gives its own time and that of the full run apart", {
     after_in_words(left),
     "The full run after this: not known yet (1 task not measured)."
   )
-  said <- paste(capture_messages(report(run)), collapse = "")
-  expect_match(said, "1 of 2 tasks ready.*Datasets: 6 of 8[.]")
-
   run$status$a$state <- "done"
   run$tasks$a$wanted <- 3
   left <- time_left(run)
@@ -255,20 +255,45 @@ test_that("an estimate gives its own time and that of the full run apart", {
   )
 })
 
-test_that("a summary comes when it is time, also when nothing was done", {
-  run <- busy_run(list(a = list()), "running")
-  run$written <- Sys.time()
-  run$settings$report_minutes <- 2
-  expect_no_message(report_progress(run))
-  run$settings$report_minutes <- 1
-  expect_message(report_progress(run), "Time left")
-  expect_no_message(report_progress(run))
+test_that("a run says what it does, in a line for each step, and no more in between", {
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(4), batch = 1"
+  )
+  said <- capture_messages(run_simulations(study, workers = 0))
+  steps <- c(
+    "^Initialising SimScheduler",
+    "^Loading study fake",
+    "^Running 1 task in this session",
+    "fake/number_n1: done",
+    "^fake: all results in",
+    "^fake: results tables in",
+    "Finished after 0:00:"
+  )
+  expect_length(said, length(steps))
+  for (i in seq_along(steps)) {
+    expect_match(said[i], steps[i])
+  }
+  # with everything saved nothing runs
+  said <- capture_messages(run_simulations(study, workers = 0))
+  expect_match(said, "^Checking what is saved", all = FALSE)
+  expect_no_match(said, "^Running")
+})
+
+test_that("it says how many tasks run, and how to look at them", {
+  study <- local_study()
+  said <- capture_messages(run_simulations(study, workers = 2))
+  expect_match(
+    said,
+    "^Running 2 tasks on 2 workers.*watch_progress",
+    all = FALSE
+  )
 })
 
 test_that("a run tells when a task needs more, is done or has a failed dataset", {
   study <- local_study(
     "n = 1",
-    "stop_rule = mcse, target = 0.2, first_datasets = 5, batch = 5",
+    "precision_measure = measure_own(0.2), first_datasets = 5, batch = 5",
     failing("dataset == 2")
   )
   said <- capture_messages(run_simulations(study, workers = 0, budget = 1))

@@ -13,9 +13,9 @@ folder around it, or else its file.}
 \item{seed}{The master seed the functions make their own seeds from.}
 }
 \value{
-A list with \code{tasks}, a data frame with the name of each task, its
-arguments and labels, and how much runs; \code{arguments}, per task what its
-functions get (with \code{methods}: per method, as \verb{<task>/<method>}); and
+A list with \code{tasks}, a data frame with the name of each setting, its
+arguments and labels, and how much runs; \code{arguments}, per setting what
+\code{generate} and the method get (with \code{methods}: as \verb{<task>/<method>}); and
 \code{functions}, an environment with all that the file makes.
 }
 \description{
@@ -25,16 +25,18 @@ to try or test a study's functions on their own.
 \examples{
 study <- read_study(example_study())
 study$tasks
-study$functions$sample_of(shape = "normal", n = 10)
+study$functions$sample_of(shape = "normal", n = 10, mean = 1)
 }
 \seealso{
 Other running:
-\code{\link[=create_design]{create_design()}},
+\code{\link[=create_analysis]{create_analysis()}},
 \code{\link[=create_method]{create_method()}},
 \code{\link[=create_plan]{create_plan()}},
+\code{\link[=create_task]{create_task()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
+\code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},

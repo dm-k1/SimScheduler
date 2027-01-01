@@ -1,5 +1,5 @@
 ## Two methods on the same data, one of them with random numbers of its own. The
-## stop rule and the summary draw random numbers too. Some datasets fail with
+## measure and the summary draw random numbers too. Some datasets fail with
 ## one method, so they count for none. Each round is one batch more
 
 library(SimScheduler)
@@ -40,6 +40,11 @@ bootstrapped <- function(results) {
   max(errors)
 }
 
+measure_bootstrap <- create_measure(
+  bootstrapped,
+  needed = function(now, target, datasets) datasets + 1
+)
+
 table_of <- function(results) {
   tasks <- split(results, paste(results$task, results$method))
   rows <- lapply(names(tasks), function(name) {
@@ -56,17 +61,16 @@ table_of <- function(results) {
 }
 
 simulation(
-  design = create_design(
-    shape = c("normal", "skewed"),
-    n = c(8, 20),
-    label_kind = "small"
-  ),
   generate = sample_of,
+  tasks = data.frame(
+    shape = c("normal", "normal", "skewed", "skewed"),
+    n = c(8, 20, 8, 20),
+    .label_kind = "small",
+    .target = c(0.07, 0.05, 0.05, 0.03)
+  ),
   analyse = estimate,
   methods = estimators,
-  stop_rule = bootstrapped,
-  target = c(0.07, 0.05, 0.05, 0.03),
-  datasets_needed = function(now, target, datasets) datasets + 1,
+  precision_measure = measure_bootstrap(0.05),
   first_datasets = 10,
   batch = 4,
   summarise = table_of

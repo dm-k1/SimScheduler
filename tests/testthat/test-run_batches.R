@@ -3,7 +3,7 @@
 two_workers <- function(back) {
   run <- new.env()
   run$seed <- 0
-  run$settings <- list(max_lost = 2, budget = 1)
+  run$settings <- list(max_batch_crashes = 2, budget = 1, workers = 1)
   run$tasks <- list(
     a = list(
       group = "g",
@@ -19,7 +19,6 @@ two_workers <- function(back) {
   run$queue <- run$running <- run$in_batches <- run$new_batches <- list()
   run$over_budget <- FALSE
   run$started <- character()
-  run$reported <- Sys.time()
   run$pool <- list(
     size = 2,
     start = function(batch) run$started <- c(run$started, basename(batch$id)),

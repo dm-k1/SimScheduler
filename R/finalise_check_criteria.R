@@ -81,10 +81,11 @@ same_again <- function(run, progress) {
 }
 
 ## What the first round of the real run takes, from the time each task took
-## here. NULL when only some were tried: the others can take much longer
+## here. NULL when a task has more settings than the one that was tried: the
+## others can take much longer
 cost_known <- function(run, progress) {
   simulation <- load_study(run$asked_for)
-  if (!tries_all(simulation)) {
+  if (anyDuplicated(simulation$plan$task) > 0) {
     return(NULL)
   }
   plan <- make_plan(simulation)
@@ -149,7 +150,7 @@ check_outcomes <- function(outcomes, settings) {
     )
   }
   not_there <- setdiff(
-    names(settings$replace),
+    names(settings$dry_replacements),
     unlist(lapply(outcomes, `[[`, "replaced"))
   )
   if (length(not_there) > 0) {

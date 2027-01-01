@@ -12,21 +12,22 @@ own: see below. \code{\link[=example_study]{example_study()}} makes a small one 
 \details{
 \if{html}{\out{<div class="sourceCode">}}\preformatted{library(SimScheduler)
 
-sample_of <- function(shape, n) ...
-t_interval <- function(data) ...
+sample_of <- function(n, mean) rnorm(n, mean)
+t_interval <- function(data, truth) ...
 coverage_table <- function(results) ...
 
 simulation(
-  design = create_design(shape = c("normal", "skewed"), n = c(10, 50)),
   generate = sample_of,
-  analyse = t_interval,
-  stop_rule = mcse_of_means,
-  target = 0.015,
-  first_datasets = 100,
-  batch = 50,
+  analyse = create_analysis(t_interval, .from_generate = c(truth = "mean")),
+  tasks = create_task(n = c(10, 50), mean = 1),
+  precision_measure = measure_mcse(0.015),
   summarise = coverage_table
 )
 }\if{html}{\out{</div>}}
+
+The analysis needs the true mean to see if the interval contains it, so it gets
+\code{mean} as \code{truth}. When it needs only the data, \code{analyse = t_interval} is
+enough.
 
 \code{\link[=run_simulations]{run_simulations()}} runs it. The folders \verb{batches/}, \verb{progress/} and
 \verb{results/} come next to \verb{studies/}.
@@ -34,17 +35,19 @@ simulation(
 \section{The plan}{
 
 What runs and until when can be apart from the functions, in a table with a
-row per task: the design, with a column for each setting. The functions stay in
-the study, because a table has no code. There are three ways to give it, and they give the same results:
+row per setting. It has the arguments, the options, and the names of the
+functions. The functions themselves stay in the study,
+because a table has no code. There are three ways to give it, and they give
+the same results:
 \itemize{
-\item \strong{In a CSV file}, for a study that lasts. \verb{plan/<study>.R} makes it with
-\code{\link[=create_plan]{create_plan()}} and \code{\link[=write_plan]{write_plan()}}. A study without a \code{design} uses that
-file; for another place, give its path: \code{simulation(plan = "...")}. Git then
-shows which rows changed, and a new target leaves the study's file as it
-was. Only the CSV counts, so run the R file again after a change in it.
-\item \strong{As a table in R:} \code{simulation(plan = create_plan(...))}.
-\item \strong{Inside \code{simulation()}}, with \code{design}, \code{target} and the others, for a
+\item \strong{Inside \code{simulation()}}, with \code{tasks} and \code{precision_measure}, for a
 small study in one file.
+\item \strong{In a CSV file}, for a study that lasts. \verb{plan/<study>.R} makes it with
+\code{\link[=create_plan]{create_plan()}} and \code{\link[=write_plan]{write_plan()}}. A study without \code{generate} and \code{tasks}
+uses that file; for another place, give its path: \code{simulation(plan = "...")}. Git then shows which rows changed, and a new target leaves the
+study's file as it was. Only the CSV counts, so run the R file again after a
+change in it.
+\item \strong{As a table in R:} \code{simulation(plan = create_plan(...))}.
 }
 
 A change from one to another keeps the saved batches. The plan that the
@@ -52,19 +55,28 @@ results were made with is saved next to them, in
 \verb{results/versions/<study>_plan.csv}.
 }
 
-\section{The design}{
+\section{Tasks and settings}{
 
-What you vary. Make it with \code{\link[=create_design]{create_design()}}: a row is one kind of dataset,
-and a column an argument of \code{generate}, \code{analyse} or both. Each of them gets
-the columns that it has an argument for, and \code{dataset}, the number of the
-dataset, if it has an argument with that name.
+A task is what you write: one \code{\link[=create_task]{create_task()}}, with one or more values for each
+argument of the \code{generate} function. Every combination of the values is a
+setting. A setting is one kind of dataset: it has data of its own, and stops
+by itself. Methods are compared within a setting: see below.
+
+In the results and the progress table, the column \code{task} has the name of the
+setting, such as \code{sample_of_n10_mean1}.
+
+Every argument must be one of the \code{generate} function. It gets \code{dataset} too,
+the number of the dataset, if it has an argument with that name.
 \itemize{
 \item An \code{NA} is not passed, so the function's default counts.
-\item A column that begins with \code{label_} is only for the results tables:
-\code{label_criterion} is the column \code{criterion} there.
-\item Methods that are compared on the same datasets do not get rows of their
-own: see below. Kinds of data that need other arguments are easier to read
-as two studies.
+\item A name that begins with \code{.label_} is only for the results tables:
+\code{.label_criterion} is the column \code{criterion} there.
+\item What differs only in the analysis, such as the \code{alpha} of a test, is a method:
+see below. One value for all goes in \code{\link[=create_analysis]{create_analysis()}}.
+\item An argument holds only text, numbers, \code{TRUE} and \code{FALSE}. A formula, a model
+or a function is an error: make it in the study's file, and give its name.
+So is a number that is almost whole, because a calculation such as \code{0.29 * 100} gives 28.999999999999996, and \code{\link[=rnorm]{rnorm()}} then makes 28 numbers: use
+\code{round(0.29 * 100)}.
 }
 
 Only the functions and their arguments decide what a dataset is. The labels
@@ -75,17 +87,20 @@ and how many datasets run can change without making saved results invalid.
 
 \strong{\code{generate}} makes one dataset, in any form.
 
-\strong{\code{analyse}} gets it as \code{data}, and returns a list:
+\strong{\code{analyse}} gets it as \code{data}. Everything else that it needs, such as the
+true value, you say with \code{\link[=create_analysis]{create_analysis()}}: nothing is passed because the
+names happen to be the same. It returns a list:
 \itemize{
-\item \code{measured}: a data frame with what must become precise enough. Columns with
-text say what a number belongs to, such as the name of a slope.
+\item \code{measured}: a data frame with what must become precise enough. For
+\code{\link[=measure_mcse]{measure_mcse()}} that is one column, with one number per dataset. A measure
+of your own can use more columns and rows.
 \item \code{other}: a data frame with as many rows, with what is only saved, such as
-diagnostics. May be left out. It is not used to decide when a task stops.
+diagnostics. May be left out. It is not used to decide when a setting stops.
 }
 
-Their columns need other names than the columns of the design, \code{method} and
-the settings of the methods (with \code{methods}), \code{task}, \code{dataset}, \code{master_seed} and \code{error}: the results get
-those from the design and from SimScheduler. A name that is taken is an
+Their columns need other names than the arguments and labels, \code{method} and
+the arguments of the methods (with \code{methods}), \code{task}, \code{dataset}, \code{master_seed} and \code{error}: the results get
+those from the plan and from SimScheduler. A name that is taken is an
 error, unless it is of a column that is \code{NA} in that row.
 
 \code{generate}, \code{analyse} and the methods find only what is in the study's file
@@ -96,14 +111,14 @@ So put everything they use in the file. For a shared file that is
 \strong{\code{summarise}} makes the results tables: a data frame, or a list of them
 with names. \code{\link[=run_simulations]{run_simulations()}} saves them when the study is done, and
 \code{\link[=summarise_results]{summarise_results()}} gives them. It gets the rows of all datasets, with
-\code{measured}, \code{other}, \code{dataset}, \code{task} and the columns of the design, and
+\code{measured}, \code{other}, \code{dataset}, \code{task}, the arguments and the labels, and
 also the datasets that failed: see below.
 }
 
 \section{Datasets that fail}{
 
 When \code{generate}, \code{analyse} or a method gives an error, that dataset failed.
-Others take its place, so it never counts for the stopping rule. It stays in
+Others take its place, so it never counts for the precision. It stays in
 the results, so that you can see it: as one row without \code{measured} and
 \code{other}, and with the error in the column \code{error}, which is empty for the
 others.
@@ -121,8 +136,8 @@ in \code{other}, and decide in \code{summarise} what to do with it.
 \section{Several methods}{
 
 To compare methods fairly, everything must be the same except the method: the
-same rows of the design, the same data and as many datasets. That is why
-methods have an argument of their own, and are not a column of the design.
+same settings, the same data and as many datasets. That is why
+methods have an argument of their own, and are not an argument of a task.
 
 \code{methods} in \code{\link[=simulation]{simulation()}} is a list with a function per method, and
 \code{analyse} gets one of them as \code{method}:
@@ -147,18 +162,18 @@ for all of them, without waiting for the others.
 \item \strong{A dataset that fails with one method} does not count for the others
 either. They do run it, so the results show what they gave there.
 \code{drop_failed = TRUE} leaves it out for all of them.
-\item \strong{A method that fails too often} sets the whole task aside, with all its
-methods: see \code{max_failed} in \code{\link[=run_simulations]{run_simulations()}}.
+\item \strong{A method that fails too often} sets the whole setting aside, with all its
+methods: see \code{max_failed_datasets} in \code{\link[=run_simulations]{run_simulations()}}.
 \item \strong{A method can be added or changed} later, and only that one has to run.
-Every task is saved for each method apart, so a change in one method leaves
+Every setting is saved for each method apart, so a change in one method leaves
 the others as they are. When \code{generate} or \code{analyse} changes, everything has
 to run again.
 }
 
 The results have a column \code{method}, with its name in the list.
 
-When a method has settings to compare, make it with \code{\link[=create_method]{create_method()}}. Every
-combination is then a method:
+To compare several values of an argument of a method, make it with
+\code{\link[=create_method]{create_method()}}. Every combination is then a method:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{fit_bayes <- function(data, prior, scale) ...
 fit_t <- function(data) ...
@@ -173,76 +188,31 @@ methods = list(
 )
 }\if{html}{\out{</div>}}
 \itemize{
-\item \code{analyse} still calls \code{method(data)}: the settings are filled in. Only the
+\item \code{analyse} still calls \code{method(data)}: the arguments are filled in. Only the
 method gets them, and not \code{generate} or \code{analyse}.
-\item The name has the settings in it, such as \code{bayes_normal_scale0.5}. The
-results also have a column for each setting, \code{NA} for a method without it,
-so you can plot an estimate by the design and a setting.
-\item New values can be added later, and only those run. A new setting changes the
-names, so that method runs again, except where the setting is \code{NA}.
-\item Use settings for other values in the same code, and separate methods for
+\item The name has the arguments in it, such as \code{bayes_normal_scale0.5}. The
+results also have a column for each argument, \code{NA} for a method without it,
+so you can plot an estimate by any of them.
+\item New values can be added later, and only those run. A new argument changes the
+names, so that method runs again, except where the argument is \code{NA}.
+\item Use arguments for other values in the same code, and separate methods for
 other code, such as \code{fit_normal()} and \code{fit_cauchy()}. A change in a function
-is a change for all its settings.
+is a change for all its arguments.
 \item The data are made again for every combination. When that is slow and the
-method is quick, let one method return a row for each setting in \code{measured}.
+method is quick, let one method return a row for each value in \code{measured},
+with a measure of your own.
 }
 }
 
-\section{The stopping rule}{
+\section{When a setting stops}{
 
-A task stops when its results are precise enough. For that, \code{simulation()}
-gets
-\itemize{
-\item \code{stop_rule}: a function that measures how precise the results are, such as
-\code{\link[=mcse_of_means]{mcse_of_means()}} for the Monte Carlo standard error (MCSE) of every mean,
-\item \code{target}: what that should be at most,
-\item \code{first_datasets}: how many datasets run before it is measured.
-}
+\code{precision_measure} says it: \code{measure_mcse(0.015)} until the Monte Carlo
+standard error (MCSE) of the mean is at most 0.015, and \code{measure_count(500)}
+for a fixed number of datasets. For several means, or anything else than a
+mean, make a measure of your own with \code{\link[=create_measure]{create_measure()}}.
 
-For anything else than a mean, write the function yourself. It gets the
-results, and gives one number, or one for each method or other quantity. A
-smaller number is more precise, and the least precise one decides:
-
-\if{html}{\out{<div class="sourceCode">}}\preformatted{mcse_of_median <- function(results) \{
-  1.25 * sd(results$value) / sqrt(nrow(results))
-\}
-}\if{html}{\out{</div>}}
-
-Its \code{results} has the columns of \code{measured}, with \code{task}, \code{method}, \code{dataset}
-and the arguments, and nothing else. Using another column, such as one of
-\code{other}, is an error: put it in \code{measured} if the precision needs it.
-
-If the quantities need different targets, give the function an argument
-\code{target} too. It gets the \code{target} of \code{simulation()}, and returns a data
-frame with the columns \code{precision} and \code{target}, and a row per quantity. Here
-a mean is precise enough when its MCSE is at most \code{target} times the mean:
-
-\if{html}{\out{<div class="sourceCode">}}\preformatted{relative_mcse <- function(results, target) \{
-  by_method <- split(results$value, results$method)
-  data.frame(
-    precision = sapply(by_method, function(x) sd(x) / sqrt(length(x))),
-    target = target * abs(sapply(by_method, mean))
-  )
-\}
-}\if{html}{\out{</div>}}
-}
-
-\section{How many datasets}{
-
-If a task is not precise enough, \code{datasets_needed} says how many datasets
-would be, and the largest number counts. They run in whole batches, at least
-one, and then it is measured again. You can normally leave this argument out:
-\code{\link[=needed_for_mcse]{needed_for_mcse()}} is right for every precision that halves with four times
-the datasets, as an MCSE does. For another one, give a function of
-\verb{(mcse_now, mcse_target, datasets_now)}. It is called for each quantity
-apart.
-
-For a fixed number of datasets, give that number, and no stopping rule:
-\code{datasets_needed = 500}.
-
-Stopping on the precision you measured has a small price: results that look
-precise by chance stop earlier. Take \code{first_datasets} large enough for a fair
-estimate of the SD.
+The first \code{first_datasets} datasets run before anything is measured. Then it
+is worked out how many a setting needs, and those run in batches.
 }
 
 \section{Seeds}{
@@ -254,23 +224,19 @@ everything random in the dataset follows from it, whatever the size of the
 batches. So the same dataset always gives the same numbers, and can be made
 again on its own with \code{\link[=rerun_datasets]{rerun_datasets()}}.
 
-The order in which you write arguments, settings, methods or rows does not
-change the seeds, and neither does the name of the study. Renaming the
+The order in which you write arguments, methods, tasks or rows does not
+change the seeds, and neither does the name of the study. Nor do the values that
+only the analysis gets. Renaming the
 \code{generate} function or one of its arguments does: that gives other random
 numbers.
 
-Two things get the same data, which is good to compare them, but they are not
-independent:
-\itemize{
-\item Rows that differ only in an argument that \code{generate} does not have, such as
-the \code{alpha} of a test. With \code{...}, \code{generate} gets every argument, so then
-they differ.
-\item Studies with the same \code{generate} function, arguments and master seed. For
-independent data, give \code{\link[=run_simulations]{run_simulations()}} another \code{seed}.
-}
+Two studies with the same \code{generate} function, arguments and master seed get
+the same data, which is good to compare them, but they are not independent. For
+independent data, give \code{\link[=run_simulations]{run_simulations()}} another \code{seed}. The methods of a
+setting get the same data too.
 
 The analysis starts at a seed of its own, made from the dataset's seed and the
-name of the method with its settings. A \code{stop_rule} and \code{summarise} that draw
+name of the method with its arguments. A measure and \code{summarise} that draw
 random numbers have a seed too, so they give the same answer every time. The
 functions can also use \code{master_seed}.
 
@@ -286,12 +252,14 @@ Medicine, 38}(11), 2074-2102. \doi{10.1002/sim.8086}
 }
 \seealso{
 Other running:
-\code{\link[=create_design]{create_design()}},
+\code{\link[=create_analysis]{create_analysis()}},
 \code{\link[=create_method]{create_method()}},
 \code{\link[=create_plan]{create_plan()}},
+\code{\link[=create_task]{create_task()}},
 \code{\link[=example_study]{example_study()}},
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
+\code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
 \code{\link[=read_study]{read_study()}},
 \code{\link[=run_simulations]{run_simulations()}},

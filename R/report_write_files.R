@@ -22,7 +22,10 @@ progress_of <- function(run) {
       ""
     ),
     group = per_task(function(task) sub("^[^/]*/", "", task$group), ""),
-    stop_rule = per_task(function(task) task$row$stop_rule, ""),
+    precision_measure = per_task(
+      function(task) task$row$precision_measure,
+      ""
+    ),
     status = unname(vapply(
       names(run$tasks),
       function(id) state_of(run, id),

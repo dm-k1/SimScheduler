@@ -31,10 +31,7 @@ run_batches <- function(run) {
     return(list(idle = TRUE))
   }
   # not longer than until the files in progress/ are written again
-  back <- run$pool$next_back(max(
-    0.1,
-    min(seconds_per_write, seconds_until_summary(run))
-  ))
+  back <- run$pool$next_back(seconds_per_write)
   c(
     if (!is.null(back)) take_back(run, back),
     list(on_their_way = on_their_way(run), idle = FALSE)
@@ -49,8 +46,7 @@ start_pool <- function(run) {
   if (is.null(run$pool)) {
     run$pool <- start_workers(
       run$settings$workers,
-      run$settings$log_folder,
-      run$settings$max_minutes,
+      run$log_folder,
       run$settings$cores_per_worker
     )
   }
@@ -60,6 +56,7 @@ start_pool <- function(run) {
 hand_out <- function(run) {
   if (length(run$queue) > 0) {
     start_pool(run)
+    report_running(run)
   }
   while (length(run$queue) > 0 && length(run$running) < run$pool$size) {
     batch <- run$queue[[1]]
@@ -102,7 +99,7 @@ take_back <- function(run, back) {
   if (run$needed[[batch$task]]$over) {
     return(NULL)
   }
-  if (batch$lost >= run$settings$max_lost) {
+  if (batch$lost >= run$settings$max_batch_crashes) {
     reason <- paste0(
       "a batch was lost ",
       batch$lost,

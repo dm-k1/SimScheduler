@@ -40,7 +40,7 @@ for (study in reference_studies(test_path("reference"))) {
 
   test_that(paste(study, "has the same tasks set aside"), {
     file <- local_reference(study)
-    progress <- suppressWarnings(run_reference(file, max_failed = 1))
+    progress <- suppressWarnings(run_reference(file, max_failed_datasets = 1))
     outcome <- list(set_aside = reference_set_aside(progress))
     expect_as_reference(outcome, study)
   })

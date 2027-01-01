@@ -39,21 +39,26 @@ test_that("only whole numbers, one task and known settings are accepted", {
 
 test_that("an argument whose name begins with method is not the method", {
   lines <- c(
-    "number <- function() 1",
+    "number <- function(method_used) 1",
     "as_it_is <- function(data, method_used) {",
-    "  list(measured = data.frame(value = rnorm(1)))",
+    "  list(measured = data.frame(value = nchar(method_used)))",
     "}"
   )
   value <- function(argument) {
-    code <- sub("method_used", argument, lines)
+    code <- gsub("method_used", argument, lines)
     study <- local_study(
-      paste0(argument, " = 'x'"),
-      "datasets_needed = 1",
-      code
+      paste0(argument, " = 'xyz'"),
+      "precision_measure = measure_count(1), batch = 1",
+      code,
+      analyse = paste0(
+        "create_analysis(as_it_is, .from_generate = '",
+        argument,
+        "')"
+      )
     )
-    quiet_rerun(study, "number_x", 1)$results$value
+    quiet_rerun(study, "number_xyz", 1)$results$value
   }
-  expect_identical(value("method_used"), value("used"))
+  expect_equal(c(value("method_used"), value("used")), c(3, 3))
 
   # a number, in a run in which something is still to come back
   code <- "
@@ -61,7 +66,7 @@ test_that("an argument whose name begins with method is not the method", {
     as_it_is <- function(data) list(measured = data.frame(value = data))"
   study <- local_study(
     "method_n = 5",
-    "stop_rule = mcse_of_means, target = 100, first_datasets = 4, batch = 2",
+    "precision_measure = measure_mcse(100), first_datasets = 4, batch = 2",
     code
   )
   expect_identical(quiet_run(study)$status, "done")
@@ -135,8 +140,12 @@ test_that("a failing dataset gives its real error, and the others go on", {
     fake_code,
     fixed = TRUE
   )
-  study <- local_study("n = 1", "datasets_needed = 3, batch = 3", code)
-  quiet_run(study, max_failed = 10)
+  study <- local_study(
+    "n = 1",
+    "precision_measure = measure_count(3), batch = 3",
+    code
+  )
+  quiet_run(study, max_failed_datasets = 10)
   for (workers in 0:1) {
     expect_warning(
       again <- quiet_rerun(study, "number_n1", 1:3, workers = workers),

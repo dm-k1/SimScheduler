@@ -76,7 +76,7 @@ test_that("a rule with an argument `target` gets it, and can give each method it
   )
   study <- local_compare(
     code,
-    stopping = "stop_rule = per_method, target = 0.5, first_datasets = 5, batch = 1"
+    stopping = "precision_measure = create_measure(per_method)(0.5), first_datasets = 5, batch = 1"
   )
   progress <- quiet_run(study)
   # 1 / 5 is 4 times 0.05: 16 times as many datasets
@@ -91,32 +91,49 @@ test_that("the datasets are counted, and not the rows", {
     fixed <- function(results) if (nrow(results) == 12) 2 else 0"
   study <- local_study(
     "n = 1",
-    "stop_rule = fixed, target = 1, first_datasets = 4, batch = 1",
+    "precision_measure = create_measure(fixed)(1), first_datasets = 4, batch = 1",
     code
   )
   expect_equal(quiet_run(study)$asked_for, 16)
 })
 
-test_that("the package measures the MCSE of every mean itself", {
-  code <- "
-    number <- function(n) rnorm(2, sd = c(1, 3))
-    as_it_is <- function(data) {
-      list(
-        measured = data.frame(which = c('a', 'b'), value = data, right = TRUE),
-        other = data.frame(noise = rnorm(2, sd = 100))
-      )
-    }"
-  study <- local_study(
-    "n = 1",
-    "stop_rule = mcse_of_means, target = 0.5, first_datasets = 10, batch = 5",
-    code
+test_that("the package measures the MCSE of one column, and of nothing else", {
+  with_measured <- function(measured) {
+    code <- paste0(
+      "
+      number <- function(n) rnorm(2, sd = 3)
+      as_it_is <- function(data) {
+        list(
+          measured = data.frame(",
+      measured,
+      "),
+          other = data.frame(noise = 100 * data[1])
+        )
+      }"
+    )
+    study <- local_study(
+      "n = 1",
+      "precision_measure = measure_mcse(0.9), first_datasets = 10, batch = 5",
+      code
+    )
+    list(
+      progress = quiet_run(study),
+      # it warns when the precision could not be measured
+      results = suppressWarnings(read_results(study))
+    )
+  }
+  one <- with_measured("value = data[1]")
+  expect_equal(
+    one$progress$precision,
+    sd(one$results$value) / sqrt(one$progress$asked_for)
   )
-  progress <- quiet_run(study)
-  results <- read_results(study)
-  sds <- tapply(results$value, results$which, sd)
-  # b's, and not the noise
-  expect_equal(progress$precision, max(sds) / sqrt(progress$asked_for))
-  expect_lte(progress$precision, 0.5)
+  expect_lte(one$progress$precision, 0.9)
+  status <- with_measured("a = data[1], b = data[2]")$progress$status
+  expect_match(status, "one column.*`a` and `b`.*create_measure")
+  expect_match(
+    with_measured("value = data[1], which = 'a'")$progress$status,
+    "one column"
+  )
 })
 
 ## The status of a run whose target function starts with this code. `spread` is
@@ -138,8 +155,8 @@ status_with <- function(code, before = "") {
     "\n  0\n}"
   )
   quiet_run(local_study(
-    "n = 1, label_part = 'one'",
-    "stop_rule = mcse, target = 1, first_datasets = 4, batch = 2",
+    "n = 1, .label_part = 'one'",
+    "precision_measure = measure_own(1), first_datasets = 4, batch = 2",
     study
   ))$status
 }
@@ -201,7 +218,7 @@ test_that("a target function gets `measured`, the task, dataset and arguments", 
   )
   study <- local_compare(
     code,
-    stopping = "stop_rule = mcse, target = 1, first_datasets = 5"
+    stopping = "precision_measure = measure_own(1), first_datasets = 5"
   )
   expect_identical(quiet_run(study)$status, c("done", "done"))
 })

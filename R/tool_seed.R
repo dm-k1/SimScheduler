@@ -53,7 +53,7 @@ seed_analysis <- function(dataset_seeds, task, datasets) {
   seeds_from("analysis", dataset_seeds, method, datasets)
 }
 
-## So a stopping rule that draws random numbers (a bootstrap) gives the same
+## So a measure that draws random numbers (a bootstrap) gives the same
 ## answer every time. `task`: any of its methods, because they have the same data
 seed_stopping <- function(master_seed, task) {
   seeds_from("stopping", master_seed, name_of_data(task))

@@ -2,12 +2,12 @@
 ##  Does the code still belong to the saved batches?
 ## =====================================================================
 
-## Before anything runs: stops if the code, arguments, packages or `extra` of a
+## Before anything runs: stops if the code, arguments, packages or `stop_if_changed` of a
 ## task with saved batches changed, and leaves those batches as they are. If
 ## nothing did, the code of tasks that are new is saved, to compare with later
-check_code <- function(run, extra, accept = NULL) {
+check_code <- function(run, extra, ignored = NULL) {
   compared <- compare_tasks(run$tasks, extra)
-  changed <- lapply(compared$changed, setdiff, accept)
+  changed <- lapply(compared$changed, setdiff, ignored)
   if (any(lengths(changed) > 0)) {
     folders <- vapply(run$tasks[lengths(changed) > 0], `[[`, "", "study_folder")
     older <- Filter(has_result_files, run$studies[unique(folders)])
@@ -19,7 +19,7 @@ check_code <- function(run, extra, accept = NULL) {
         changes_in_words(changed),
         compared$notes,
         i = "To run a task again, delete its folder in {.file batches/}.",
-        i = "If the change cannot affect the results, name it in {.arg accept}, and the batches are kept.",
+        i = "If the change cannot affect the results, name it in {.arg ignore_changed_code}, and the batches are kept.",
         if (length(results) > 0) {
           c(i = "The files in {.file {results}} are of the old code.")
         }
@@ -27,7 +27,7 @@ check_code <- function(run, extra, accept = NULL) {
       call = called_function()
     )
   }
-  accept_changes(run$tasks, compared$changed, extra)
+  ignore_changes(run$tasks, compared$changed, extra)
   for (task in run$tasks) {
     if (!has_batches(task$folder) || !has_code(task$folder)) {
       save_code(task, extra, rerun = TRUE)
@@ -36,25 +36,27 @@ check_code <- function(run, extra, accept = NULL) {
 }
 
 ## The saved batches of these tasks count as made with the code there is now.
-## cached() keeps in task.rds what was accepted, and when
-accept_changes <- function(tasks, changed, extra) {
+## cached() keeps in task.rds what was ignored, and when
+ignore_changes <- function(tasks, changed, extra) {
   changed <- changed[lengths(changed) > 0]
   for (name in names(changed)) {
-    save_code(tasks[[name]], extra, keep = changed[[name]])
+    keep <- changed[[name]]
+    keep[keep == "stop_if_changed"] <- "extra"
+    save_code(tasks[[name]], extra, keep = keep)
   }
   if (length(changed) > 0) {
     cli::cli_inform(c(
-      "Accepted, so the saved batches are kept:",
+      "Ignored, so the saved batches are kept:",
       changes_in_words(changed)
     ))
   }
 }
 
-## For results that are only read. The study says nothing about `extra`, an
-## argument of run_simulations(), so that is not compared
+## For results that are only read. The study says nothing about
+## `stop_if_changed`, an argument of run_simulations(), so that is not compared
 warn_about_old_code <- function(opened) {
   compared <- compare_tasks(opened$tasks)
-  changed <- lapply(compared$changed, setdiff, "extra")
+  changed <- lapply(compared$changed, setdiff, "stop_if_changed")
   if (any(lengths(changed) > 0)) {
     cli::cli_warn(c(
       "{opened$name}: these results are of other code or arguments than the study has now.",
@@ -100,6 +102,8 @@ what_changed <- function(task, extra = NULL) {
   if (identical(changed, "the saved file cannot be read")) {
     changed <- "task.rds cannot be read"
   }
+  # cached() calls it after its own argument
+  changed[changed == "extra"] <- "stop_if_changed"
   changed
 }
 
@@ -118,6 +122,7 @@ save_code <- function(task, extra, ...) {
   invisible()
 }
 
+## `extra`: `stop_if_changed` of run_simulations().
 ## `with`: cached() to save the code, cached_changed() to compare with it. They
 ## read what the functions call; the block itself computes nothing. When it
 ## changes, what is saved of every study is no longer accepted. Only what is in
@@ -126,6 +131,12 @@ compare_with_saved <- function(with, fns, arguments, folder, extra, ...) {
   generate <- fns$generate
   analyse <- fns$analyse
   method <- fns$method
+  # only when there is any, so that other saved batches stay as they are
+  assigned <- fns$assigned
+  if (length(assigned) > 0) {
+    names(assigned) <- paste0("analyse: ", names(assigned))
+    arguments <- c(arguments, assigned)
+  }
   without_globals(
     fns,
     with(

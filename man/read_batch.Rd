@@ -10,7 +10,7 @@ read_batch(study, task, number, method = NULL)
 \item{study}{The study's name, when the working folder is its project or the
 folder around it, or else its file.}
 
-\item{task}{The name of one task, as in the column \code{task} of the results.}
+\item{task}{The name of one setting, as in the column \code{task} of the results.}
 
 \item{number}{The number of the batch.}
 
@@ -29,7 +29,7 @@ Gives a batch as it was saved. Its \code{datasets} say which ones it had: with
 \examples{
 study <- example_study()
 run_simulations(study, workers = 0)
-batch <- read_batch(study, "sample_of_skewed_n10", 1)
+batch <- read_batch(study, "sample_of_skewed_n10_mean1", 1)
 batch$datasets
 }
 \seealso{
