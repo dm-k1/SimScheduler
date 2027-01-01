@@ -104,3 +104,50 @@ test_that("only the step that owns a list writes it", {
     expect_setequal(setdiff(writers(name), "new_run"), owners[[name]])
   }
 })
+
+test_that("trying a saved dataset again does not change what a run gives", {
+  for (workers in c(0, 2)) {
+    runs <- lapply(c(TRUE, FALSE), function(check_saved) {
+      study <- local_compare()
+      quiet_run(study)
+      change_study(study, "target = 0.1", "target = 0.08")
+      progress <- quiet_run(study, workers = workers, check_saved = check_saved)
+      seeds <- lapply(saved_batches(study), function(batch) {
+        batch$datasets[c("dataset", "seed", "error", "warning")]
+      })
+      list(
+        progress = progress[c("status", "asked_for", "precision")],
+        results = read_results(study),
+        fields = unique(unname(lapply(saved_batches(study), names))),
+        # on workers, how many ran early depends on the time
+        seeds = if (workers == 0) seeds
+      )
+    })
+    expect_identical(runs[[1]], runs[[2]])
+    expect_identical(
+      runs[[1]]$fields,
+      list(c(
+        "results",
+        "measured",
+        "datasets",
+        "master_seed",
+        "seeds_made_with"
+      ))
+    )
+  }
+})
+
+test_that("a small run finds a study that does not give the same results again", {
+  expect_no_error(quiet_run(local_study(), mode = "smoke"))
+  counted <- file_for_code()
+  cat("", file = counted)
+  code <- with_number(sprintf(
+    "cat('x', file = '%s', append = TRUE); return(file.size('%s'))",
+    counted,
+    counted
+  ))
+  expect_error(
+    suppressWarnings(quiet_run(local_study(code = code), mode = "smoke")),
+    "found a problem"
+  )
+})
