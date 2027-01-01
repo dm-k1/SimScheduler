@@ -1,0 +1,60 @@
+## A run is one line of steps that goes round. Here is what must stay the same,
+## however the steps are divided
+
+test_that("rounds that are saved already are all measured before anything runs", {
+  rounds <- "stop_rule = mcse, target = 0.2, first_datasets = 10, batch = 5"
+  study <- local_study("n = c(1, 2)", rounds)
+  asked_for <- quiet_run(study)$asked_for
+  expect_gt(max(asked_for), 10)
+  before <- snapshot(study)
+  # a run that starts again goes through the same rounds and calculates nothing
+  again <- quiet_run(study, budget = 0)
+  expect_identical(again$status, c("done", "done"))
+  expect_equal(again$asked_for, asked_for)
+  expect_identical(snapshot(study), before)
+  expect_equal(quiet_run(study, mode = "estimate")$asked_for, asked_for)
+})
+
+test_that("a run that stops after any batch goes on to the same results", {
+  stopping <- "stop_rule = mcse_of_means, target = 0.12, first_datasets = 6, batch = 3"
+  whole <- local_compare(stopping = stopping)
+  expected <- quiet_run(whole)
+  expect_gt(expected$asked_for[1], 6)
+  for (batches in c(1, 3, 5)) {
+    study <- local_compare(stopping = stopping)
+    real <- start_workers
+    local({
+      local_mocked_bindings(start_workers = function(...) {
+        pool <- real(...)
+        start <- pool$start
+        started <- 0
+        pool$start <- function(batch) {
+          started <<- started + 1
+          if (started > batches) stop("stopped here")
+          start(batch)
+        }
+        pool
+      })
+      expect_error(quiet_run(study), "stopped here")
+    })
+    expect_length(saved_files(study), batches)
+    progress <- quiet_run(study)
+    same <- c("status", "asked_for", "precision")
+    expect_equal(progress[same], expected[same])
+    expect_equal(read_results(study), read_results(whole))
+  }
+})
+
+test_that("a run that has spent its budget measures what is back, and starts nothing new", {
+  study <- local_study(
+    "n = 1",
+    "stop_rule = mcse, target = 0.01, first_datasets = 4, batch = 4",
+    with_number("Sys.sleep(0.02)")
+  )
+  # enough for the first round, and not for what it then needs
+  progress <- quiet_run(study, budget = 1 / 3600)
+  expect_identical(progress$status, "stopped")
+  expect_length(saved_files(study), 1)
+  expect_gt(progress$asked_for, 4)
+  expect_false(is.na(progress$precision))
+})
