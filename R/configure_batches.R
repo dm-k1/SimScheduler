@@ -58,17 +58,13 @@ batches_of <- function(run, id, datasets) {
 ## What a worker gets for these datasets of a task: run_batch()'s arguments
 work_of <- function(run, id, datasets) {
   task <- run$tasks[[id]]
-  seeds <- dataset_seeds(run$seed, task$study, task$name, datasets)
+  seeds <- seed_dataset(run$seed, task, datasets)
   list(
     fns = task$fns,
     arguments = task$arguments,
     datasets = datasets,
     seeds = seeds,
-    analysis_seeds = analysis_seeds(
-      seeds,
-      task$arguments[["method"]],
-      datasets
-    ),
+    analysis_seeds = seed_analysis(seeds, task, datasets),
     taken = task$taken,
     full = run$full
   )

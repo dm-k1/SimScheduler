@@ -248,17 +248,35 @@ estimate of the SD.
 \section{Seeds}{
 
 Every dataset has one seed, made from the master seed of \code{\link[=run_simulations]{run_simulations()}},
-the study, the task and the dataset's number. R's generator starts there, so
+the name of the \code{generate} function, the arguments that it gets with their
+values, and the dataset's number. R's generator starts there, so
 everything random in the dataset follows from it, whatever the size of the
 batches. So the same dataset always gives the same numbers, and can be made
-again on its own with \code{\link[=rerun_datasets]{rerun_datasets()}}. The name of a task is made from the names
-of the \code{generate} function and its arguments, with their values. So renaming
-the file, that function or an argument gives other random numbers. A program
-outside R, such as Stan, needs a seed of its own: draw it in the function, as
-in \code{seed <- sample.int(1e9, 1)}. Random numbers drawn inside
+again on its own with \code{\link[=rerun_datasets]{rerun_datasets()}}.
+
+The order in which you write arguments, settings, methods or rows does not
+change the seeds, and neither does the name of the study. Renaming the
+\code{generate} function or one of its arguments does: that gives other random
+numbers.
+
+Two things get the same data, which is good to compare them, but they are not
+independent:
+\itemize{
+\item Rows that differ only in an argument that \code{generate} does not have, such as
+the \code{alpha} of a test. With \code{...}, \code{generate} gets every argument, so then
+they differ.
+\item Studies with the same \code{generate} function, arguments and master seed. For
+independent data, give \code{\link[=run_simulations]{run_simulations()}} another \code{seed}.
+}
+
+The analysis starts at a seed of its own, made from the dataset's seed and the
+name of the method with its settings. A \code{stop_rule} and \code{summarise} that draw
+random numbers have a seed too, so they give the same answer every time. The
+functions can also use \code{master_seed}.
+
+A program outside R, such as Stan, needs a seed of its own: draw it in the
+function, as in \code{seed <- sample.int(1e9, 1)}. Random numbers drawn inside
 \code{\link[parallel:mclapply]{parallel::mclapply()}} on several cores do not follow from the seed either.
-The analysis starts at a seed of its own, made from the dataset's and the
-method's name. The functions can also use \code{master_seed}.
 }
 
 \references{

@@ -8,7 +8,10 @@ test_that("a batch has a number that is free, and both seeds of each dataset, fo
     folder = "f",
     batch = 2,
     batches = 2,
-    arguments = arguments
+    arguments = arguments,
+    row = data.frame(generate = "sample_of"),
+    fns = list(generate = function() NULL, method = mean),
+    method_name = "mean"
   )
   run$tasks <- list(a = task)
   run$new_batches <- list()
@@ -17,14 +20,14 @@ test_that("a batch has a number that is free, and both seeds of each dataset, fo
   expect_equal(batches_of(run, "a", 4)[[1]]$number, 4)
   work <- lapply(batches, `[[`, "work")
   expect_equal(lapply(work, `[[`, "datasets"), list(1:2, 3L))
-  seeds <- dataset_seeds(3, "s", "t", 1:3)
+  seeds <- seed_dataset(3, task, 1:3)
   expect_equal(unlist(lapply(work, `[[`, "seeds")), seeds)
   expect_equal(
     unlist(lapply(work, `[[`, "analysis_seeds")),
     c(
-      analysis_seeds(seeds[1], "mean", 1),
-      analysis_seeds(seeds[2], "mean", 2),
-      analysis_seeds(seeds[3], "mean", 3)
+      seed_analysis(seeds[1], task, 1),
+      seed_analysis(seeds[2], task, 2),
+      seed_analysis(seeds[3], task, 3)
     )
   )
 })
@@ -43,6 +46,8 @@ to_configure <- function(needed, ...) {
         batch = 2,
         study = "s",
         name = id,
+        row = data.frame(generate = id),
+        fns = list(generate = function() NULL),
         target = list(measured = TRUE)
       )
       utils::modifyList(task, list(...))

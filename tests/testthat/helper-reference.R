@@ -2,7 +2,7 @@
 ## reference/make_reference.R, with an earlier version too: so only functions
 ## that SimScheduler exports. Each study has a folder in reference/:
 ##
-##   <study>.R       the study. Its name is in every seed, so it stays the same
+##   <study>.R       the study
 ##   expected/       what it gave, as tables
 ##   batches.rds     what was saved of it after the first round, to go on with
 ##   made_with.txt   the version of SimScheduler that made these two

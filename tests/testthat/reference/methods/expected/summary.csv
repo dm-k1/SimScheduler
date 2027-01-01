@@ -1,9 +1,9 @@
 "name","kind","datasets","mean","drawn"
-"sample_of_normal_n20 mean","small",63,-0.022094670373522075,0.004690140246435142
-"sample_of_normal_n20 resampled","small",63,NA,NA
-"sample_of_normal_n8 mean","small",77,-0.08645387409419425,-0.12864538483834292
-"sample_of_normal_n8 resampled","small",77,NA,0.057914769741892254
-"sample_of_skewed_n20 mean","small",25,-0.029824500948620151,-0.029846128645304722
+"sample_of_normal_n20 mean","small",77,0.035821363560214821,0.067473264799846389
+"sample_of_normal_n20 resampled","small",77,NA,NA
+"sample_of_normal_n8 mean","small",71,0.0061803824009574798,0.046494237112125796
+"sample_of_normal_n8 resampled","small",71,NA,-0.058709448462350017
+"sample_of_skewed_n20 mean","small",25,0.022660346701249327,0.025211596023866058
 "sample_of_skewed_n20 resampled","small",25,NA,NA
-"sample_of_skewed_n8 mean","small",10,-0.10448776721417352,-0.10710102572864445
-"sample_of_skewed_n8 resampled","small",10,-0.22938572681613656,-0.20509387864561507
+"sample_of_skewed_n8 mean","small",26,0.032887370235129013,0.034564288493079236
+"sample_of_skewed_n8 resampled","small",26,-0.046498008323916651,-0.08638934352747886

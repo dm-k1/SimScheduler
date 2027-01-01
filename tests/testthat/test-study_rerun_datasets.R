@@ -39,8 +39,10 @@ test_that("only whole numbers, one task and known settings are accepted", {
 
 test_that("an argument whose name begins with method is not the method", {
   lines <- c(
-    "number <- function(method_used) 1",
-    "as_it_is <- function(data) list(measured = data.frame(value = rnorm(1)))"
+    "number <- function() 1",
+    "as_it_is <- function(data, method_used) {",
+    "  list(measured = data.frame(value = rnorm(1)))",
+    "}"
   )
   value <- function(argument) {
     code <- sub("method_used", argument, lines)

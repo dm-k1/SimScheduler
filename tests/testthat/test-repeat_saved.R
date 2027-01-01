@@ -14,7 +14,7 @@ local_continued <- function(..., env = parent.frame()) {
   }
   study <- local_study(code = code, env = env)
   quiet_run(study)
-  change_study(study, "target = c(0.2, 0.4)", "target = c(0.15, 0.4)")
+  change_study(study, "target = c(0.15, 0.3)", "target = c(0.1, 0.3)")
   list(study = study, factor = factor)
 }
 

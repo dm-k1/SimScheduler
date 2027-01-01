@@ -121,12 +121,12 @@ test_that("a study that was stopped is read with a warning, and goes on from the
 test_that("after a change of the target, reading follows the study as it is now", {
   study <- local_study()
   asked <- quiet_run(study)$asked_for
-  change_study(study, "c(0.2, 0.4)", "c(2, 4)")
+  change_study(study, "c(0.15, 0.3)", "c(2, 4)")
   expect_equal(as.vector(table(read_results(study)$n)), c(10, 10))
   change_study(study, "c(2, 4)", "c(0.05, 0.1)")
   expect_warning(more <- read_results(study), "do not have all their datasets")
   expect_equal(as.vector(table(more$n)), asked) # all there is
-  change_study(study, "c(0.05, 0.1)", "c(0.2, 0.4)")
+  change_study(study, "c(0.05, 0.1)", "c(0.15, 0.3)")
   expect_equal(as.vector(table(read_results(study)$n)), asked)
 })
 
@@ -169,7 +169,7 @@ test_that("a label that is new does not replace a result, and the other way arou
   study <- local_study()
   quiet_run(study)
   change_study(study, "n = c(1, 2)", "n = 1, label_value = 'a'")
-  change_study(study, "c(0.2, 0.4)", "0.2")
+  change_study(study, "c(0.15, 0.3)", "0.2")
   expect_error(
     suppressWarnings(read_results(study)),
     "a column `value`, but that comes from the design"
@@ -217,7 +217,7 @@ test_that("a run that is not done says that the files in results/ are older", {
   study <- local_study()
   expect_no_warning(quiet_run(study, mode = "estimate"))
   quiet_run(study)
-  change_study(study, "0.4", "0.1")
+  change_study(study, "0.3", "0.1")
   older <- "fake: not done.*results. are still .*earlier run"
   expect_warning(quiet_run(study, mode = "estimate"), older)
   expect_warning(quiet_run(study, budget = 0), older)

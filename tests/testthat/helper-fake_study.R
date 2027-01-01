@@ -17,7 +17,7 @@ summarise_study <- function(results) aggregate(value ~ n, results, mean)
 ## study's file ends with simulation(), after `code`
 local_study <- function(
   design = "n = c(1, 2)",
-  stopping = "stop_rule = mcse, target = c(0.2, 0.4), first_datasets = 10, batch = 5",
+  stopping = "stop_rule = mcse, target = c(0.15, 0.3), first_datasets = 10, batch = 5",
   code = fake_code,
   name = "fake",
   generate = "number",

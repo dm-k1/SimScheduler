@@ -38,7 +38,7 @@ test_that("generate does not get the method, also with `...`", {
 
 test_that("a dataset that fails with one method counts for none", {
   study <- local_compare(
-    change("mean(x),", "if (x[1] > 1) stop('no fit') else mean(x),"),
+    change("mean(x),", "if (x[1] > 0.5) stop('no fit') else mean(x),"),
     stopping = "datasets_needed = 12, batch = 4"
   )
   expect_message(
@@ -57,7 +57,7 @@ test_that("a dataset that fails with one method counts for none", {
   by_method <- split(good$dataset, good$method)
   expect_identical(by_method[[1]], by_method[[2]])
   expect_length(by_method[[1]], 12)
-  expect_true(all(good$first <= 1))
+  expect_true(all(good$first <= 0.5))
 
   # but it ran with every method, so you see how the others did
   results <- read_results(study)
@@ -67,7 +67,7 @@ test_that("a dataset that fails with one method counts for none", {
   failed <- other[[1]]$dataset[!is.na(other[[1]]$error)]
   expect_length(failed, progress$failed[1])
   expect_true(all(is.na(other[[1]]$value[failed])))
-  expect_true(all(other[[2]]$first[failed] > 1))
+  expect_true(all(other[[2]]$first[failed] > 0.5))
 })
 
 test_that("the message and the table say which method sets the whole task aside", {
@@ -309,7 +309,7 @@ test_that("datasets that were asked for early do not run when they are not neede
 
 test_that("a method that is added later also runs the datasets where another failed", {
   study <- local_compare(
-    change("mean(x),", "if (x[1] > 1) stop('no fit') else mean(x),"),
+    change("mean(x),", "if (x[1] > 0.5) stop('no fit') else mean(x),"),
     stopping = "datasets_needed = 12, batch = 4"
   )
   quiet_run(study, max_failed = 50)

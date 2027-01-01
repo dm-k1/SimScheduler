@@ -2,7 +2,7 @@
 planned_study <- function(
   plan = create_plan(
     create_design(n = c(1, 2)),
-    target = c(0.2, 0.4),
+    target = c(0.15, 0.3),
     first_datasets = 10,
     batch = 5
   ),

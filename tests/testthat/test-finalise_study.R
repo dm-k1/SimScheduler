@@ -55,7 +55,7 @@ test_that("a run says how many datasets failed, and what `summarise` gets of the
 test_that("a dataset that failed with one method is dropped for all", {
   code <- sub(
     "mean(x),",
-    "if (x[1] > 1) stop('no fit') else mean(x),",
+    "if (x[1] > 0.5) stop('no fit') else mean(x),",
     compare_code,
     fixed = TRUE
   )

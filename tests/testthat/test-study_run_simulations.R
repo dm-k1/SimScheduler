@@ -8,7 +8,7 @@ test_that("a task runs until its MCSE is at most the target, and not further", {
   expect_equal(as.vector(table(results$n)), progress$asked_for)
   # it was still short with the datasets it had first
   first <- results$value[results$n == 1 & results$dataset <= 10]
-  expect_gt(sd(first) / sqrt(10), 0.2)
+  expect_gt(sd(first) / sqrt(10), 0.15)
   expect_equal(nrow(summarise_results(study)), 2)
   written <- read.csv(file.path(project_of(study), "progress", "fake.csv"))
   expect_equal(written$asked_for, progress$asked_for)
@@ -150,7 +150,7 @@ test_that("with a budget of 0 nothing new starts, also when the clock says 0 sec
   expect_length(saved_batches(study), 0)
   expect_identical(quiet_run(study, budget = NULL)$status, c("done", "done"))
   before <- saved_batches(study)
-  change_study(study, "0.4", "0.1") # needs more datasets
+  change_study(study, "0.3", "0.1") # needs more datasets
   progress <- suppressWarnings(quiet_run(study, budget = 0))
   expect_identical(progress$status, c("done", "stopped"))
   expect_identical(saved_batches(study), before)

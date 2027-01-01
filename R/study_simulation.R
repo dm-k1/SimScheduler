@@ -228,17 +228,33 @@
 #'
 #' @section Seeds:
 #' Every dataset has one seed, made from the master seed of [run_simulations()],
-#' the study, the task and the dataset's number. R's generator starts there, so
+#' the name of the `generate` function, the arguments that it gets with their
+#' values, and the dataset's number. R's generator starts there, so
 #' everything random in the dataset follows from it, whatever the size of the
 #' batches. So the same dataset always gives the same numbers, and can be made
-#' again on its own with [rerun_datasets()]. The name of a task is made from the names
-#' of the `generate` function and its arguments, with their values. So renaming
-#' the file, that function or an argument gives other random numbers. A program
-#' outside R, such as Stan, needs a seed of its own: draw it in the function, as
-#' in `seed <- sample.int(1e9, 1)`. Random numbers drawn inside
+#' again on its own with [rerun_datasets()].
+#'
+#' The order in which you write arguments, settings, methods or rows does not
+#' change the seeds, and neither does the name of the study. Renaming the
+#' `generate` function or one of its arguments does: that gives other random
+#' numbers.
+#'
+#' Two things get the same data, which is good to compare them, but they are not
+#' independent:
+#' * Rows that differ only in an argument that `generate` does not have, such as
+#'   the `alpha` of a test. With `...`, `generate` gets every argument, so then
+#'   they differ.
+#' * Studies with the same `generate` function, arguments and master seed. For
+#'   independent data, give [run_simulations()] another `seed`.
+#'
+#' The analysis starts at a seed of its own, made from the dataset's seed and the
+#' name of the method with its settings. A `stop_rule` and `summarise` that draw
+#' random numbers have a seed too, so they give the same answer every time. The
+#' functions can also use `master_seed`.
+#'
+#' A program outside R, such as Stan, needs a seed of its own: draw it in the
+#' function, as in `seed <- sample.int(1e9, 1)`. Random numbers drawn inside
 #' [parallel::mclapply()] on several cores do not follow from the seed either.
-#' The analysis starts at a seed of its own, made from the dataset's and the
-#' method's name. The functions can also use `master_seed`.
 #'
 #' @references Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using
 #'   simulation studies to evaluate statistical methods. *Statistics in
@@ -418,12 +434,14 @@ simulation <- function(
       stopping = stopping,
       summarise = summarise,
       methods = expanded$methods,
+      method_names = expanded$names,
       settings = expanded$settings,
       smoke = smoke,
       drop_failed = drop_failed,
       names = list(
         generate = name_in_code(substitute(generate)),
-        analyse = name_in_code(substitute(analyse)) %||% "analyse"
+        analyse = name_in_code(substitute(analyse)) %||% "analyse",
+        summarise = name_in_code(substitute(summarise)) %||% "summarise"
       )
     ),
     class = "simulation"

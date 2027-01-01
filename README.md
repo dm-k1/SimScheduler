@@ -152,23 +152,23 @@ Run it, and look at how many datasets each task needed:
 
 ``` r
 progress <- run_simulations(study, workers = 2)
-#> 11:39:49 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> 12:08:32 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 11:39:49 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> 12:08:32 t_interval/sample_of_normal_n50: not precise enough yet, 250 more
 #> datasets
-#> 11:39:50 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+#> 12:08:32 t_interval/sample_of_skewed_n10: not precise enough yet, 350 more
 #> datasets
-#> 11:39:50 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> 12:08:32 t_interval/sample_of_normal_n10: not precise enough yet, 150 more
 #> datasets
-#> 11:39:50 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
-#> 11:39:50 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> 12:08:32 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 11:39:50 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
-#> 11:39:50 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> 12:08:32 t_interval/sample_of_normal_n50: done, 350 datasets, precise enough
+#> 12:08:32 t_interval/sample_of_skewed_n10: done, 450 datasets, precise enough
+#> 12:08:32 t_interval/sample_of_normal_n10: done, 250 datasets, precise enough
+#> 12:08:32 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 11:39:50 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
-#> 11:39:51 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
-#> 11:39:51 Ran 0:00:04. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
+#> 12:08:32 t_interval/sample_of_skewed_n50: done, 250 datasets, precise enough
+#> 12:08:32 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1300 of 1300.
 #>   Nothing more is needed.
 #> t_interval: all results in
 #> 't_interval_example/results/per_dataset/t_interval.csv'
@@ -176,16 +176,16 @@ progress <- run_simulations(study, workers = 2)
 #> table.csv
 progress[c("task", "status", "asked_for", "precision", "target")]
 #>                   task status asked_for  precision target
-#> 1 sample_of_normal_n10   done       300 0.01486023  0.015
-#> 2 sample_of_normal_n50   done       250 0.01382705  0.015
-#> 3 sample_of_skewed_n10   done       600 0.01160975  0.015
-#> 4 sample_of_skewed_n50   done       300 0.01421883  0.015
+#> 1 sample_of_normal_n10   done       250 0.01331214  0.015
+#> 2 sample_of_normal_n50   done       350 0.01255529  0.015
+#> 3 sample_of_skewed_n10   done       450 0.01429757  0.015
+#> 4 sample_of_skewed_n50   done       250 0.01431921  0.015
 summarise_results(study)
 #>    shape  n datasets  coverage       mcse
-#> 1 normal 10      300 0.9333333 0.01486023
-#> 2 normal 50      250 0.9560000 0.01382705
-#> 3 skewed 10      600 0.9133333 0.01160975
-#> 4 skewed 50      300 0.9400000 0.01421883
+#> 1 normal 10      250 0.9600000 0.01331214
+#> 2 normal 50      350 0.9457143 0.01255529
+#> 3 skewed 10      450 0.9000000 0.01429757
+#> 4 skewed 50      250 0.9520000 0.01431921
 ```
 
 In a terminal you see every task while it runs, and the time that is
@@ -210,11 +210,11 @@ again <- rerun_datasets(study, "sample_of_skewed_n10", 7)
 #> `$compared`.
 again$data
 #> $`7`
-#>  [1] 0.25635442 2.18955380 0.62254875 0.15051882 0.40430442 0.76588685
-#>  [7] 1.88298213 2.85555746 0.08187675 0.03131204
+#>  [1] 2.7048967 1.4047808 1.2894065 0.2063531 0.4059535 0.7228934 0.7203669
+#>  [8] 1.1763398 0.6466420 0.1736082
 again$results
 #>   covered     lower    upper dataset  shape  n                 task error
-#> 1    TRUE 0.2012907 1.646888       7 skewed 10 sample_of_skewed_n10  <NA>
+#> 1    TRUE 0.4065811 1.483667       7 skewed 10 sample_of_skewed_n10  <NA>
 ```
 
 ### Comparing methods

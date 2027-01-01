@@ -1,10 +1,23 @@
 # SimScheduler (development version)
 
+* Breaking change: every seed is made in another way, so a study gives other
+  random numbers than before. Batches from an older version can be read, but not
+  continued or run again: move or delete the folder of the study in `batches/`
+  to run it from the start. A `summarise` that draws random numbers gives another
+  table for older results too.
+* The order in which you write arguments, settings of a method, methods or rows
+  no longer changes the random numbers. Names and folders stay as you write
+  them.
+* The data now follow only from the master seed, the `generate` function and the
+  arguments that it gets. So a study can be renamed without other data. Rows that
+  differ only in an argument for `analyse`, and studies with the same `generate`
+  and arguments, get the same data. For independent data, use another `seed`. See
+  the section Seeds of `?studies`.
 * The new `create_method()` makes a method with settings to compare on the same
   datasets, for `methods` in `simulation()`: `bayes = create_method(fit_bayes,
   scale = c(0.5, 1))`. Every combination is a method, `analyse` calls
   `method(data)` as before, and the results have a column for each setting. A
-  list of functions works as it did, and its saved batches stay usable.
+  list of functions works as it did.
 * The new `rerun_datasets()` runs chosen datasets of a task again, also several
   at once and on workers. It gives their data, their results, if they are the
   same as what is saved, and the errors themselves with the calls that led to
@@ -16,7 +29,7 @@
   batch, use the numbers in `read_batch()$datasets$dataset`.
 * Every task now gets one batch first, so the time that is left is known sooner.
   Then come the rest of the first datasets, and then all others, the longest
-  batch first. The results and saved batches stay the same.
+  batch first. The order of the batches does not change the results.
 * When one of the `methods` fails too often, or its batch is lost too often, the
   message says that the whole task is set aside, and because of which method. In
   the progress table that method has the reason, and the others have `set aside
@@ -24,8 +37,7 @@
 * The dashboard keeps the names of long methods apart. It leaves out what they
   share, uses the room there is, and names the method that set a task aside.
 * A `generate` with `...` no longer gets the name of the method. A dataset could
-  be another one for each method if the function used it. Saved batches stay
-  usable.
+  be another one for each method if the function used it.
 
 # SimScheduler 0.4.0
 

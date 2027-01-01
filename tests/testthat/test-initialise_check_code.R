@@ -18,7 +18,7 @@ test_that("changed code stops the run before anything runs or is overwritten", {
     "number <- function(n) { # new"
   )
   change_study(study, "sd(results$value)", "0 * sd(results$value)")
-  change_study(study, "0.4", "0.3")
+  change_study(study, "0.3", "0.25")
   expect_identical(quiet_run(study, extra = "1.0")$status, c("done", "done"))
   expect_identical(snapshot(study), before)
 })

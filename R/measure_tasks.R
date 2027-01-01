@@ -53,7 +53,7 @@ measure <- function(run, tasks) {
     c("task", "method", "dataset", arguments, measured)
   )
   rule <- chosen$measure
-  seed <- group_seed(run$seed, tasks[[1]]$study, tasks[[1]]$group)
+  seed <- seed_stopping(run$seed, tasks[[1]])
   now <- if (chosen$own) {
     with_only_measured(rule, setdiff(names(results), gets), {
       given <- list(only_measured(results[gets]))
@@ -68,12 +68,6 @@ measure <- function(run, tasks) {
   now <- as_precision(now, target, name)
   datasets <- length(unique(results$dataset))
   least_precise(now, from_seed(seed, needed_for(now, datasets, chosen$needed)))
-}
-
-## So a target function that draws random numbers (a bootstrap) gives the same
-## answer every time
-group_seed <- function(master_seed, study, group) {
-  seeds_from("group", master_seed, study, group)
 }
 
 

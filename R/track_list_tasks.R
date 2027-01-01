@@ -3,8 +3,8 @@
 ##  nothing
 ##
 ##  A row of the design with `methods` is a task per method, each with its own
-##  folder: <task>/<method>/. They have the same datasets, because a dataset's
-##  seed is made from the name of the row.
+##  folder: <task>/<method>/. They have the same datasets, because the method is
+##  not in a dataset's seed: see tool_seed.R.
 ##
 ##  A task's datasets are numbered 1, 2, 3, ... It uses the first ones that
 ##  succeed (with every method), as many as its target needs. All datasets up to

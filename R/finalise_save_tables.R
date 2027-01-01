@@ -23,13 +23,9 @@ make_tables <- function(opened, results, ...) {
     results <- without_failed(results)
   }
   from_seed(
-    summary_seed(opened$seed, opened$name),
+    seed_summarise(opened$seed, opened$simulation$names$summarise),
     opened$simulation$summarise(results, ...)
   )
-}
-
-summary_seed <- function(master_seed, study) {
-  seeds_from("summary", master_seed, study)
 }
 
 ## Gives the names of the files, and says what is not in them

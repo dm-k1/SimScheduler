@@ -91,6 +91,10 @@ task_of <- function(plan, i, simulation, folder) {
     fns = functions_of(row, simulation),
     target = target_of(simulation$stopping),
     arguments = arguments_of(plan, i),
+    # its name in the list, without the settings
+    method_name = if (!is.na(row$methods)) {
+      simulation$method_names[[row$arg_method]]
+    },
     taken = taken_columns(row),
     group = paste0(study, "/", row$task),
     batch = row$batch,
