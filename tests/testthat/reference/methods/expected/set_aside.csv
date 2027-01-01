@@ -1,0 +1,9 @@
+"task","method","set_aside"
+"sample_of_normal_n8","mean",TRUE
+"sample_of_normal_n8","resampled",TRUE
+"sample_of_normal_n20","mean",TRUE
+"sample_of_normal_n20","resampled",TRUE
+"sample_of_skewed_n8","mean",FALSE
+"sample_of_skewed_n8","resampled",FALSE
+"sample_of_skewed_n20","mean",TRUE
+"sample_of_skewed_n20","resampled",TRUE
