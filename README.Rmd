@@ -126,10 +126,12 @@ results in `per_dataset/` and the tables of `summarise` in `tables/`, as CSV
 files, and the plan and the versions of R and the packages in `versions/`.
 
 Coverage near 95% is known sooner than lower coverage, so those tasks stop
-earlier. One dataset again, with its results:
+earlier. Any dataset can run again, with its data and its results:
 
 ```{r one}
-run_one(study, "sample_of_skewed_n10", 7)
+again <- rerun_datasets(study, "sample_of_skewed_n10", 7)
+again$data
+again$results
 ```
 
 ### Comparing methods

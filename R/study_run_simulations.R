@@ -115,7 +115,7 @@
 #' hours. `check_saved = FALSE` turns it off.
 #'
 #' @param ... The studies: their files `studies/<study>.R`, or names as in
-#'   [run_one()]. How to write one is in [studies].
+#'   [rerun_datasets()]. How to write one is in [studies].
 #' @param mode What kind of run: `"full"`, `"estimate"`, `"smoke"` or `"dry"`.
 #'   See below.
 #' @param replace For `mode = "dry"`: a named list of stand-ins.

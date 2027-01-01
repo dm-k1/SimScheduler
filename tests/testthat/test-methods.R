@@ -154,29 +154,29 @@ compared <- list(
   expect_no_match(error, "sample_of_n5/alone", fixed = TRUE)
 })
 
-test_that("one dataset can be run again with all methods or one", {
+test_that("datasets can be run again with all methods or one", {
   study <- local_compare()
   quiet_run(study)
   results <- read_results(study)
-  one <- run_one(study, "sample_of_n5", 3)
-  expect_identical(one$results$method, c("mean", "the median"))
-  expect_equal(one$results$value, results$value[results$dataset == 3])
-  expect_equal(
-    nrow(run_one(study, "sample_of_n5", 3, method = "mean")$results),
-    1
+  again <- quiet_rerun(study, "sample_of_n5", c(3, 7))
+  expected <- results[results$dataset %in% c(3, 7), ]
+  expect_equal(again$results, expected, ignore_attr = "row.names")
+  expect_named(again$data, c("3", "7"))
+  expect_identical(
+    again$compared$method,
+    rep(c("mean", "the median"), each = 2)
   )
+  expect_identical(again$compared$compared, rep("the same", 4))
+  one <- quiet_rerun(study, "sample_of_n5", 3, method = "the median")
+  expect_identical(one$results$method, "the median")
+  expect_identical(one$data, again$data["3"])
   expect_error(
-    run_one(study, "sample_of_n5", 3, method = "mode"),
+    rerun_datasets(study, "sample_of_n5", 3, method = "mode"),
     "has no method \"mode\""
   )
   expect_error(
     read_batch(study, "sample_of_n5", 1),
     "Give the `method`: \"mean\" or \"the median\""
-  )
-  batch <- read_batch(study, "sample_of_n5", 1, "the median")
-  expect_identical(
-    rerun_batch(study, "sample_of_n5", 1, "the median")$results,
-    batch$results
   )
 })
 
@@ -272,9 +272,9 @@ test_that("the data and the analysis each get their own arguments", {
   code <- change("function(data, method)", "function(data, method, times)")
   code <- sub("<- method(data)", "<- times * method(data)", code, fixed = TRUE)
   design <- "n = 5, times = 3"
-  one <- run_one(local_compare(code, design), "sample_of_n5_times3", 3)
-  expect_length(one$data, 5)
-  expect_equal(one$results$value[1], 3 * mean(one$data))
+  one <- quiet_rerun(local_compare(code, design), "sample_of_n5_times3", 3)
+  expect_length(one$data[["3"]], 5)
+  expect_equal(one$results$value[1], 3 * mean(one$data[["3"]]))
 
   refused <- function(from, to, why) {
     study <- local_compare(sub(from, to, code, fixed = TRUE), design)

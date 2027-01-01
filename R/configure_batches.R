@@ -69,7 +69,8 @@ work_of <- function(run, id, datasets) {
       task$arguments[["method"]],
       datasets
     ),
-    taken = task$taken
+    taken = task$taken,
+    full = run$full
   )
 }
 

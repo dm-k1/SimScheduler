@@ -52,7 +52,7 @@ A dataset for which \code{measured} has no rows is not in the results. A warning
 says how many there are.
 
 The file has a row per row that the analysis gave, with the master seed,
-\code{task} and \code{dataset} (what \code{\link[=run_one]{run_one()}} needs), the arguments and the labels.
+\code{task} and \code{dataset} (what \code{\link[=rerun_datasets]{rerun_datasets()}} needs), the arguments and the labels.
 Columns that hold tables themselves are only in \code{read_results()}.
 
 When a study is done, \code{\link[=run_simulations]{run_simulations()}} also saves what \code{summarise}
@@ -78,6 +78,6 @@ summarise_results(study)
 \seealso{
 Other results:
 \code{\link[=read_batch]{read_batch()}},
-\code{\link[=run_one]{run_one()}}
+\code{\link[=rerun_datasets]{rerun_datasets()}}
 }
 \concept{results}

@@ -60,18 +60,29 @@ test_that("every combination is a method on the same data, with its settings in 
   expect_true(all(c("method", "by", "times") %in% names(read.csv(file))))
 })
 
-test_that("a setting works with workers, run_one() and rerun_batch()", {
+test_that("a setting works with workers, and when datasets run again", {
   study <- local_settings()
   quiet_run(study, workers = 1)
   results <- read_results(study)
-  one <- run_one(study, "make_n5_beta1", 3, method = "moved_by10_times2")
+  one <- quiet_rerun(study, "make_n5_beta1", 3, method = "moved_by10_times2")
   same <- results$task == "make_n5_beta1" &
     results$dataset == 3 &
     results$method == "moved_by10_times2"
   expect_equal(one$results$value, results$value[same])
   batch <- read_batch(study, "make_n5_beta1", 1, "moved_by10_times2")
-  again <- rerun_batch(study, "make_n5_beta1", 1, "moved_by10_times2")
-  expect_identical(again$results, batch$results)
+  again <- quiet_rerun(
+    study,
+    "make_n5_beta1",
+    batch$datasets$dataset,
+    "moved_by10_times2"
+  )
+  expect_identical(again$results$value, batch$results$value)
+  expect_identical(
+    again$compared$compared,
+    rep("the same", nrow(batch$datasets))
+  )
+  # the settings are columns, as in the results
+  expect_named(again$results, names(results))
 })
 
 test_that("new values and methods leave the saved batches of the others", {

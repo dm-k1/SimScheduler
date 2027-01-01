@@ -83,8 +83,7 @@ test_that("warnings are saved per dataset and counted, and the results stay the 
   datasets <- read_batch(study, "number_n1", 1)$datasets
   expect_identical(datasets$warning, c(NA, "did not converge\ncheck it", NA))
   expect_identical(datasets$error, rep(NA_character_, 3))
-  expect_warning(one <- run_one(study, "number_n1", 2), "check it") |>
-    suppressWarnings()
+  expect_warning(one <- quiet_rerun(study, "number_n1", 2), "check it")
   expect_identical(read_results(study)$value[2], one$results$value)
 })
 

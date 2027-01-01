@@ -8,7 +8,8 @@
 ## neither, because that can change what is needed and what it costs. Gives a
 ## list with
 ##   batch, result   the one that is back, if there is one
-##   gave_up         list(group, task, reason) when a batch was lost too often
+##   gave_up         list(group, task, reason, lost, batch) when a batch was
+##                   lost too often. `lost`: why, the last time
 ##   on_their_way    the tasks of which other batches of this round wait or run
 ##   idle            TRUE: no worker had anything to do
 run_batches <- function(run) {
@@ -112,7 +113,9 @@ take_back <- function(run, back) {
       gave_up = list(
         group = run$tasks[[batch$task]]$group,
         task = batch$task,
-        reason = reason
+        reason = reason,
+        lost = back$lost,
+        batch = batch
       )
     ))
   }

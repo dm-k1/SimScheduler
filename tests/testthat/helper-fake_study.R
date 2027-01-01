@@ -68,6 +68,8 @@ quiet_run <- function(study, ..., workers = 0, budget = 100) {
   ))
 }
 
+quiet_rerun <- function(...) suppressMessages(rerun_datasets(...))
+
 ## Every saved batch, called <study>/<task>/batch_<number>
 saved_batches <- function(study) {
   root <- file.path(project_of(study), "batches")

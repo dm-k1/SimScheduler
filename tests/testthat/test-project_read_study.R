@@ -75,18 +75,24 @@ test_that("a study can be named from its project folder and from the folder arou
   study <- example_study(file.path(withr::local_tempdir(), "project"))
   project <- project_of(study)
   dir.create(file.path(project, "t_interval")) # not taken for the study
-  same <- run_one(study, "sample_of_normal_n10", 1)
+  same <- quiet_rerun(study, "sample_of_normal_n10", 1)
   for (folder in c(project, dirname(project))) {
     withr::with_dir(
       folder,
-      expect_identical(run_one("t_interval", "sample_of_normal_n10", 1), same)
+      expect_identical(
+        quiet_rerun("t_interval", "sample_of_normal_n10", 1)$data,
+        same$data
+      )
     )
   }
   withr::with_dir(
     project,
-    expect_error(run_one("no_study", "a", 1), "0 studies are called")
+    expect_error(rerun_datasets("no_study", "a", 1), "0 studies are called")
   )
-  expect_error(run_one(read_study(study), "a", 1), "its name or its file")
+  expect_error(
+    rerun_datasets(read_study(study), "a", 1),
+    "its name or its file"
+  )
 })
 
 test_that("the file must be in a folder studies/, because all is saved next to it", {

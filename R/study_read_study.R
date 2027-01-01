@@ -3,7 +3,7 @@
 #' Checks the file as [run_simulations()] does, and gives what is in it. Useful
 #' to try or test a study's functions on their own.
 #'
-#' @inheritParams run_one
+#' @inheritParams rerun_datasets
 #' @param seed The master seed the functions make their own seeds from.
 #' @returns A list with `tasks`, a data frame with the name of each task, its
 #'   arguments and labels, and how much runs; `arguments`, per task what its

@@ -11,6 +11,9 @@
 ##    needed      track
 ##    to_measure  track
 ##    queue       configure fills it, run takes from it
+##
+##  Datasets that run again go through the same configure and run, with lists of
+##  their own: see partial_run.R
 ## =====================================================================
 
 ## `arguments`: those of run_simulations(). Gives the progress table

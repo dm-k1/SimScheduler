@@ -30,8 +30,7 @@ test_that("batches with seeds that were made in another way are read, but not co
   }
   before <- snapshot(study)
   expect_error(quiet_run(study), "older SimScheduler")
-  expect_error(run_one(study, "number_n1", 1), "older SimScheduler")
-  expect_error(rerun_batch(study, "number_n1", 1), "older SimScheduler")
+  expect_error(rerun_datasets(study, "number_n1", 1), "older SimScheduler")
   expect_identical(read_results(study), results)
   expect_s3_class(summarise_results(study), "data.frame")
   expect_identical(snapshot(study), before)

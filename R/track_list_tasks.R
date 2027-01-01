@@ -102,11 +102,7 @@ results_of_task <- function(
   }
   if (all) {
     failed <- task$datasets$dataset %in% failed_so_far(task, tasks)
-    results <- dplyr::bind_rows(
-      results,
-      data.frame(error = character()),
-      task$datasets[failed, c("dataset", "error")]
-    )
+    results <- track_add_failed(results, task$datasets[failed, ])
   }
   if (nrow(results) == 0) {
     return(NULL)
@@ -117,7 +113,20 @@ results_of_task <- function(
     datasets_used(task, tasks)
   }
   results <- results[results$dataset %in% datasets, ]
-  results <- results[order(results$dataset), ]
+  track_add_plan(results[order(results$dataset), ], task)
+}
+
+## With a row for each dataset that failed: `failed`, those of `datasets`
+track_add_failed <- function(results, failed) {
+  dplyr::bind_rows(
+    results,
+    data.frame(error = character()),
+    failed[c("dataset", "error")]
+  )
+}
+
+## With the arguments and labels of the task, and its name
+track_add_plan <- function(results, task) {
   from_plan <- cbind(for_results(task$row), task$row["task"])
   # what is NA in the design can be a column of the results
   from_plan <- from_plan[setdiff(names(from_plan), names(results))]

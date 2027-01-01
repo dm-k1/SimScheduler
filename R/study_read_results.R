@@ -25,7 +25,7 @@
 #' says how many there are.
 #'
 #' The file has a row per row that the analysis gave, with the master seed,
-#' `task` and `dataset` (what [run_one()] needs), the arguments and the labels.
+#' `task` and `dataset` (what [rerun_datasets()] needs), the arguments and the labels.
 #' Columns that hold tables themselves are only in `read_results()`.
 #'
 #' When a study is done, [run_simulations()] also saves what `summarise`
@@ -42,7 +42,7 @@
 #' itself, with `library()` inside it, is not there. To have it too, put
 #' `library()` at the top of the study's file.
 #'
-#' @inheritParams run_one
+#' @inheritParams rerun_datasets
 #' @param drop_failed Leave out the datasets that failed, and the column
 #'   `error`? One that failed with one method is left out for all.
 #' @param ... What `summarise` takes besides the results.

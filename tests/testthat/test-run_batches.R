@@ -68,13 +68,15 @@ test_that("a lost batch goes first, until it was lost too often", {
   expect_equal(vapply(run$queue, `[[`, 1L, "number"), c(1, 3, 4))
   given <- suppressMessages(run_batches(run))
   expect_identical(
-    given$gave_up,
+    given$gave_up[c("group", "task", "reason", "lost")],
     list(
       group = "g",
       task = "a",
-      reason = "a batch was lost 2 times, now: crash"
+      reason = "a batch was lost 2 times, now: crash",
+      lost = "crash"
     )
   )
+  expect_identical(given$gave_up$batch$number, 1L)
   # one of a group that is over does not run again, and what waits leaves the
   # queue
   run$pool$next_back <- function(wait) list(id = "f/batch_002", lost = "crash")

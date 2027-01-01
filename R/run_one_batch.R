@@ -7,52 +7,73 @@
 ## Several datasets of one task, one after the other: its functions once for
 ## each. A failing one does not stop the others. This is all a worker does. It
 ## uses only what it is given, also the seeds: of each dataset one for the data
-## and one for the analysis. `taken`: see taken_columns()
+## and one for the analysis. `taken`: see taken_columns(). `full`: also give, by
+## the number of the dataset, `data`, what `generate` made, and `errors`, the
+## errors themselves. A saved batch has only their text
 run_batch <- function(
   fns,
   arguments,
   datasets,
   seeds,
   analysis_seeds,
-  taken
+  taken,
+  full = FALSE
 ) {
   # a warning gets its colours and lines when it is given, so condition_text()
   # is too late for it
   withr::local_options(cli.condition_width = Inf, cli.num_colors = 1L)
   finished <- Map(
     function(dataset, seed, analysis_seed) {
-      try_dataset(fns, arguments, dataset, seed, analysis_seed, taken)
+      try_dataset(fns, arguments, dataset, seed, analysis_seed, taken, full)
     },
     datasets,
     seeds,
     analysis_seeds
   )
   results <- lapply(finished, `[[`, "results")
-  list(
+  batch <- list(
     # results that do not fit in one table are saved as they are: measuring
     # reports it
     results = tryCatch(dplyr::bind_rows(results), error = function(e) results),
     measured = unique(unlist(lapply(finished, `[[`, "measured"))),
     datasets = dplyr::bind_rows(lapply(finished, `[[`, "info"))
   )
+  if (full) {
+    names(finished) <- datasets
+    # in a list, because the data can be NULL
+    made <- Filter(Negate(is.null), lapply(finished, `[[`, "made"))
+    batch$data <- lapply(made, `[[`, "data")
+    batch$errors <- Filter(Negate(is.null), lapply(finished, `[[`, "failure"))
+  }
+  batch
 }
 
 ## One dataset, with its time, its warnings and its error: list(results,
-## measured, info), only `info` when it failed
-try_dataset <- function(fns, arguments, dataset, seed, analysis_seed, taken) {
+## measured, info, made, failure). `made`: list(data), as far as it came.
+## `failure`: the error itself, and with `full` the calls that led to it. When it failed there are no results
+try_dataset <- function(
+  fns,
+  arguments,
+  dataset,
+  seed,
+  analysis_seed,
+  taken,
+  full
+) {
   started <- proc.time()[["elapsed"]]
   error <- NA_character_
   warned <- character()
+  made <- failure <- NULL
+  here <- environment()
+  arguments$dataset <- dataset
+  # also with `...`, neither function gets these as an argument of its own
+  arguments <- arguments[setdiff(names(arguments), of_the_method(fns))]
   one <- tryCatch(
     withCallingHandlers(
       {
-        returned <- run_dataset(
-          fns,
-          arguments,
-          dataset,
-          seed,
-          analysis_seed
-        )$returned
+        data <- make_data(fns, arguments, seed)
+        made <- list(data = data)
+        returned <- analyse_data(fns, arguments, data, analysis_seed)
         results <- results_in(returned, taken)
         results$dataset <- rep(dataset, nrow(results))
         list(results = results, measured = names(returned$measured))
@@ -61,6 +82,13 @@ try_dataset <- function(fns, arguments, dataset, seed, analysis_seed, taken) {
       warning = function(w) {
         warned <<- c(warned, condition_text(w))
         tryInvokeRestart("muffleWarning")
+      },
+      # only here are the calls that led to it still there
+      error = function(e) {
+        if (full) {
+          e$trace <- e$trace %||% rlang::trace_back(top = here)
+        }
+        failure <<- e
       }
     ),
     error = function(e) {
@@ -79,29 +107,29 @@ try_dataset <- function(fns, arguments, dataset, seed, analysis_seed, taken) {
       NA_character_
     }
   )
+  one$made <- made
+  one$failure <- failure
   one
 }
 
-## One dataset of one task, once, from start to finish. The seeds are all that
-## differs from calling the study's functions yourself: `seed` for the data,
-## `analysis_seed` for the rest. Gives list(data, returned).
-run_dataset <- function(fns, arguments, dataset, seed, analysis_seed) {
-  arguments$dataset <- dataset
-  # also with `...`, generate does not see the method
-  arguments <- arguments[setdiff(names(arguments), of_the_method(fns))]
-  data <- from_seed(
+## The data of one dataset. The seed is all that differs from calling the
+## study's function yourself, and so it is for the analysis. `arguments`: those
+## of the task, with `dataset` and without the method
+make_data <- function(fns, arguments, seed) {
+  from_seed(
     seed,
     call_with(fns$generate, arguments_for(fns$generate, arguments))
   )
+}
+
+## What `analyse` returned for these data
+analyse_data <- function(fns, arguments, data, seed) {
   arguments <- arguments_for(fns$analyse, arguments)
   arguments$data <- data
   if (!is.null(fns$method)) {
     arguments$method <- fill_in(fns$method, fns$settings)
   }
-  list(
-    data = data,
-    returned = from_seed(analysis_seed, call_with(fns$analyse, arguments))
-  )
+  from_seed(seed, call_with(fns$analyse, arguments))
 }
 
 ## With quote: data that are R code themselves, such as a call, are passed and

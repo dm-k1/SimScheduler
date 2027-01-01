@@ -65,13 +65,15 @@ test_that("only the step that owns a list writes it", {
   owners <- list(
     tasks = c(
       "list_tasks",
+      "partial_new",
       "add_datasets",
       "begin_round",
       "ask_early",
       "finish",
       "set_aside"
     ),
-    needed = "what_is_needed",
+    # for datasets that run again nothing is tracked: what was asked is needed
+    needed = c("what_is_needed", "partial_new"),
     to_measure = c("track_tasks", "ask_to_measure"),
     # run empties it over the budget, and puts back a batch that was lost
     queue = c("configure_batches", "run_batches", "hand_out", "take_back")
@@ -100,8 +102,7 @@ test_that("only the step that owns a list writes it", {
     names(Filter(function(fn) assigns(body(fn)), functions))
   }
   for (name in names(owners)) {
-    # new_run() makes them empty
-    expect_setequal(setdiff(writers(name), "new_run"), owners[[name]])
+    expect_setequal(setdiff(writers(name), "initialise_lists"), owners[[name]])
   }
 })
 

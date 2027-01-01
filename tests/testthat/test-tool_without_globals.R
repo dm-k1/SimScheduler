@@ -49,9 +49,13 @@ test_that("a study does not find global variables, with and without workers", {
     suppressWarnings(quiet_run(study, workers = workers))
     batch <- read_batch(study, "number_n1", 1)
     expect_match(batch$datasets$error, "only_global")
-    again <- rerun_batch(study, "number_n1", 1)
+    again <- suppressWarnings(quiet_rerun(
+      study,
+      "number_n1",
+      1,
+      workers = workers
+    ))
     expect_match(again$datasets$error, "only_global")
-    expect_error(run_one(study, "number_n1", 1), "only_global")
   }
 })
 

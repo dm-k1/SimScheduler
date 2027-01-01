@@ -59,6 +59,20 @@ new_run <- function(study_files, settings, locks) {
     check_seeds_made_with(opened)
   }
   names(run$studies) <- vapply(run$studies, `[[`, "", "folder")
+  initialise_lists(run)
+  run$full <- FALSE # see run_batch()
+  run$to_save <- list() # batches waiting to be saved, by their task
+  # when those of a task were last saved, and how many seconds it took
+  run$saved <- list()
+  # for the messages and the files in progress/
+  run$id <- basename(tempfile("run"))
+  run$started <- Sys.time()
+  run$reported <- run$started # the last summary
+  run
+}
+
+## The lists that the steps fill, and what belongs to them
+initialise_lists <- function(run) {
   run$needed <- list() # what each task needs: see what_is_needed()
   run$changed <- character() # the tasks of which that is new
   run$to_measure <- list() # per group: see ask_to_measure()
@@ -67,14 +81,6 @@ new_run <- function(study_files, settings, locks) {
   run$in_batches <- list() # the datasets of each task that were in the queue
   run$new_batches <- list() # and the numbers of those batches
   run$over_budget <- FALSE
-  run$to_save <- list() # batches waiting to be saved, by their task
-  # when those of a task were last saved, and how many seconds it took
-  run$saved <- list()
-  # for the messages and the files in progress/
-  run$id <- basename(tempfile("run"))
-  run$started <- Sys.time()
-  run$reported <- run$started # the last summary
   run$busy <- 0 # workers with a batch
   run$back <- list() # per task: how many batches came back, and the last when
-  run
 }

@@ -63,12 +63,16 @@ tables_made <- function(run, progress) {
 
 ## A dataset gives the same results when it is run again
 same_again <- function(run, progress) {
-  study_file <- run$studies[[1]]$study_file
-  task <- progress$task[1]
-  method <- if (!is.na(progress$method[1])) progress$method[1]
-  saved <- read_batch(study_file, task, 1, method)
-  again <- rerun_batch(study_file, task, 1, method)
-  if (!isTRUE(all.equal(saved$results, again$results))) {
+  saved <- read_batches(run$tasks[[1]]$folder)[["1"]]
+  asked <- list(saved$datasets$dataset)
+  names(asked) <- names(run$tasks)[1]
+  # the workers are gone by now
+  here <- utils::modifyList(run$settings, list(workers = 0))
+  again <- partial_run(partial_new(run$tasks, asked, run$seed, here))
+  results <- dplyr::bind_rows(lapply(again[[1]], `[[`, "results"))
+  if (!isTRUE(all.equal(saved$results, results))) {
+    # nolint next: object_usage_linter. In the message.
+    task <- progress$task[1]
     cli::cli_abort(
       "{task}: a dataset does not give the same results when it is run again.",
       call = called_function()

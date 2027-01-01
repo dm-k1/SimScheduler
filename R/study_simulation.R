@@ -231,7 +231,7 @@
 #' the study, the task and the dataset's number. R's generator starts there, so
 #' everything random in the dataset follows from it, whatever the size of the
 #' batches. So the same dataset always gives the same numbers, and can be made
-#' again on its own with [run_one()]. The name of a task is made from the names
+#' again on its own with [rerun_datasets()]. The name of a task is made from the names
 #' of the `generate` function and its arguments, with their values. So renaming
 #' the file, that function or an argument gives other random numbers. A program
 #' outside R, such as Stan, needs a seed of its own: draw it in the function, as

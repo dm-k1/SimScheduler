@@ -152,23 +152,23 @@ Run it, and look at how many datasets each task needed:
 
 ``` r
 progress <- run_simulations(study, workers = 2)
-#> 16:21:50 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
+#> 11:39:49 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
 #> datasets
-#> 16:21:50 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
+#> 11:39:49 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
 #> datasets
-#> 16:21:50 t_interval/sample_of_skewed_n10: not precise enough yet, 500 more
+#> 11:39:50 t_interval/sample_of_normal_n10: not precise enough yet, 200 more
 #> datasets
-#> 16:21:50 t_interval/sample_of_skewed_n50: not precise enough yet, 150 more
+#> 11:39:50 t_interval/sample_of_normal_n50: not precise enough yet, 100 more
 #> datasets
-#> 16:21:50 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
-#> 16:21:50 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
+#> 11:39:50 t_interval/sample_of_normal_n10: done, 300 datasets, precise enough
+#> 11:39:50 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
 #> datasets
-#> 16:21:50 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
-#> 16:21:50 t_interval/sample_of_skewed_n50: not precise enough yet, 50 more
+#> 11:39:50 t_interval/sample_of_skewed_n10: done, 600 datasets, precise enough
+#> 11:39:50 t_interval/sample_of_normal_n50: not precise enough yet, 50 more
 #> datasets
-#> 16:21:50 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
-#> 16:21:50 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
-#> 16:21:50 Ran 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
+#> 11:39:50 t_interval/sample_of_skewed_n50: done, 300 datasets, precise enough
+#> 11:39:51 t_interval/sample_of_normal_n50: done, 250 datasets, precise enough
+#> 11:39:51 Ran 0:00:04. 4 of 4 tasks done, 0 set aside. Datasets: 1450 of 1450.
 #>   Nothing more is needed.
 #> t_interval: all results in
 #> 't_interval_example/results/per_dataset/t_interval.csv'
@@ -202,17 +202,19 @@ all results in `per_dataset/` and the tables of `summarise` in
 packages in `versions/`.
 
 Coverage near 95% is known sooner than lower coverage, so those tasks
-stop earlier. One dataset again, with its results:
+stop earlier. Any dataset can run again, with its data and its results:
 
 ``` r
-run_one(study, "sample_of_skewed_n10", 7)
-#> $data
+again <- rerun_datasets(study, "sample_of_skewed_n10", 7)
+#> Compared with what is saved: 1 the same, 0 different and 0 not saved. See
+#> `$compared`.
+again$data
+#> $`7`
 #>  [1] 0.25635442 2.18955380 0.62254875 0.15051882 0.40430442 0.76588685
 #>  [7] 1.88298213 2.85555746 0.08187675 0.03131204
-#> 
-#> $results
-#>   covered     lower    upper
-#> 1    TRUE 0.2012907 1.646888
+again$results
+#>   covered     lower    upper dataset  shape  n                 task error
+#> 1    TRUE 0.2012907 1.646888       7 skewed 10 sample_of_skewed_n10  <NA>
 ```
 
 ### Comparing methods
@@ -246,8 +248,9 @@ Every method gets the same data and as many datasets, on its own worker.
 The results have a column `method` with these names, and you can add a
 method later without running the others again.
 
-To compare settings of a method, such as the scale of a prior, make it with
-`create_method()`. Every combination of the settings is then a method:
+To compare settings of a method, such as the scale of a prior, make it
+with `create_method()`. Every combination of the settings is then a
+method:
 
 ``` r
 methods = list(
@@ -260,9 +263,9 @@ methods = list(
 )
 ```
 
-The names are such as `bayes_normal_scale0.5`, and the results also have the
-columns `prior` and `scale`. So you can plot an estimate by the design and a
-setting.
+The names are such as `bayes_normal_scale0.5`, and the results also have
+the columns `prior` and `scale`. So you can plot an estimate by the
+design and a setting.
 
 ### Before a long run
 
@@ -326,7 +329,7 @@ citation("SimScheduler")
 To cite package 'SimScheduler' in publications use:
 
   Kloppenburg D (2026). _SimScheduler: Run Simulation Studies Until
-  They Are Precise Enough_. R package version 0.4.0,
+  They Are Precise Enough_. R package version 0.4.0.9000,
   <https://github.com/dm-k1/SimScheduler>.
 
 A BibTeX entry for LaTeX users is
@@ -335,7 +338,7 @@ A BibTeX entry for LaTeX users is
     title = {SimScheduler: Run Simulation Studies Until They Are Precise Enough},
     author = {D.M. Kloppenburg},
     year = {2026},
-    note = {R package version 0.4.0},
+    note = {R package version 0.4.0.9000},
     url = {https://github.com/dm-k1/SimScheduler},
   }
 ```

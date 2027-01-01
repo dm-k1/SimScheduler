@@ -195,8 +195,9 @@ test_that("another master seed gives other numbers, in the study's own seeds too
     study <- local_study(code = code)
     quiet_run(study, seed = seed)
     expect_identical(read_batch(study, "number_n1", 1)$master_seed, seed)
-    rerun <- rerun_batch(study, "number_n1", 1)$results
-    expect_identical(rerun, read_batch(study, "number_n1", 1)$results)
+    batch <- read_batch(study, "number_n1", 1)
+    rerun <- quiet_rerun(study, "number_n1", batch$datasets$dataset)$results
+    expect_identical(rerun$value, batch$results$value)
     rerun$value
   }
   expect_identical(values(7), values(7))

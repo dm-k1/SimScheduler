@@ -23,10 +23,24 @@ repeat_saved <- function(run) {
   cli::cli_inform(
     "Before it goes on: the last saved dataset of {count_rows(run$tasks[names(last)])} task{?s} runs again, to see if the results are still the same."
   )
-  again <- run_again(run, last)
+  start_pool(run)
+  part <- partial_new(
+    run$tasks,
+    as.list(last),
+    run$seed,
+    run$settings,
+    run$pool
+  )
+  again <- partial_run(part, meanwhile = function() {
+    check_locks(run$locks) # so that no other run takes over meanwhile
+    run$busy <- part$busy
+    report_progress(run)
+  })
+  run$busy <- 0
   found <- Map(
     function(id, dataset) {
-      compare_again(read_batches(run$tasks[[id]]$folder), again[[id]], dataset)
+      saved <- read_batches(run$tasks[[id]]$folder)
+      compare_again(saved, again[[id]][[1]], dataset)
     },
     names(last),
     last
@@ -40,58 +54,23 @@ last_good_dataset <- function(task) {
   if (length(good) > 0) max(good) else NA_real_
 }
 
-## What each task gives for its dataset now, on the workers: a batch, or
-## list(lost) with the reason when its worker stopped. `last`: the datasets, by
-## the names of the tasks
-run_again <- function(run, last) {
-  start_pool(run)
-  waiting <- lapply(names(last), function(id) {
-    list(
-      id = file.path(run$tasks[[id]]$folder, "again"),
-      task = id,
-      work = work_of(run, id, last[[id]])
-    )
-  })
-  names(waiting) <- vapply(waiting, `[[`, "", "id")
-  running <- list()
-  again <- list()
-  while (length(waiting) + length(running) > 0) {
-    while (length(waiting) > 0 && length(running) < run$pool$size) {
-      run$pool$start(waiting[[1]])
-      running <- c(running, waiting[1])
-      waiting <- waiting[-1]
-    }
-    run$busy <- length(running)
-    back <- run$pool$next_back(seconds_per_write)
-    if (!is.null(back)) {
-      again[[running[[back$id]]$task]] <- back$result %||% back["lost"]
-      running[[back$id]] <- NULL
-    }
-    check_locks(run$locks) # so that no other run takes over meanwhile
-    report_progress(run)
-  }
-  run$busy <- 0
-  again
-}
-
 
 ## ---- Comparing --------------------------------------------------------------
 
 ## list(measured, other, lost): in words what changed in what decides when a
 ## task stops, the names of the other columns that changed, and why it could not
 ## be run. Each NULL when there is nothing. `batches`: all that is saved of the
-## task. `again`: from run_again()
+## task. `again`: what partial_run() gives for the
+## batch that has the dataset now
 compare_again <- function(batches, again, dataset) {
   if (!is.null(again$lost)) {
     return(list(lost = again$lost))
   }
-  error <- again$datasets$error
+  error <- again$datasets$error[again$datasets$dataset == dataset]
   if (!is.na(error)) {
     return(list(measured = paste("it fails now:", sub("\n.*", "", error))))
   }
-  has_it <- function(batch) {
-    any(batch$datasets$dataset == dataset & is.na(batch$datasets$error))
-  }
+  has_it <- function(batch) repeat_succeeded(batch, dataset)
   batch <- Filter(has_it, batches)[[1]]
   before <- as_compared(batch$results, dataset)
   now <- as_compared(again$results, dataset)
@@ -113,6 +92,10 @@ compare_again <- function(batches, again, dataset) {
     },
     other = if (length(other) > 0) other
   )
+}
+
+repeat_succeeded <- function(batch, dataset) {
+  any(batch$datasets$dataset == dataset & is.na(batch$datasets$error))
 }
 
 ## The rows of one dataset. In a batch the others can have given it empty

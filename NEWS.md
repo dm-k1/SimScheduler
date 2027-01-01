@@ -5,6 +5,15 @@
   scale = c(0.5, 1))`. Every combination is a method, `analyse` calls
   `method(data)` as before, and the results have a column for each setting. A
   list of functions works as it did, and its saved batches stay usable.
+* The new `rerun_datasets()` runs chosen datasets of a task again, also several
+  at once and on workers. It gives their data, their results, if they are the
+  same as what is saved, and the errors themselves with the calls that led to
+  them. It saves nothing unless you ask, and never in `batches/`. Changed code
+  is a warning.
+* Breaking change: `run_one()` and `rerun_batch()` are gone. Use
+  `rerun_datasets(study, task, 7)` for one dataset: `data` is now a list by the
+  number of the dataset, and a failure is in `errors` and no longer stops. For a
+  batch, use the numbers in `read_batch()$datasets$dataset`.
 * Every task now gets one batch first, so the time that is left is known sooner.
   Then come the rest of the first datasets, and then all others, the longest
   batch first. The results and saved batches stay the same.

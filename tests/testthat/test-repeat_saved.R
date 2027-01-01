@@ -166,13 +166,17 @@ test_that("a lost worker does not stop the run", {
     pool <- real(...)
     pool$again <- pool$start
     now <- NULL
+    started <- started_new <- FALSE
     next_back <- pool$next_back
     pool$start <- function(batch) {
       now <<- batch$id
+      # the first one is the saved dataset
+      started_new <<- started
+      started <<- TRUE
       pool$again(batch)
     }
     pool$next_back <- function(wait) {
-      if (basename(now) == "again") {
+      if (!started_new) {
         lost <<- lost + 1
         return(list(id = now, lost = "it crashed"))
       }

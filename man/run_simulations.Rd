@@ -26,7 +26,7 @@ run_simulations(
 }
 \arguments{
 \item{...}{The studies: their files \verb{studies/<study>.R}, or names as in
-\code{\link[=run_one]{run_one()}}. How to write one is in \link{studies}.}
+\code{\link[=rerun_datasets]{rerun_datasets()}}. How to write one is in \link{studies}.}
 
 \item{mode}{What kind of run: \code{"full"}, \code{"estimate"}, \code{"smoke"} or \code{"dry"}.
 See below.}

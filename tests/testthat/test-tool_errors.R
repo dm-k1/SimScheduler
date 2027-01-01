@@ -13,7 +13,11 @@ test_that("an error names the function that the user called, however deep it is 
   # an exported function that uses another one
   study <- local_study("n = 1", "datasets_needed = 1")
   quiet_run(study)
-  expect_identical(called(rerun_batch(study, "number_n1", 9)), "rerun_batch")
+  expect_identical(called(read_batch(study, "number_n1", 9)), "read_batch")
+  expect_identical(
+    called(rerun_datasets(study, "no such", 1)),
+    "rerun_datasets"
+  )
   # an internal function on its own
   expect_identical(called(check_master_seed("a")), "check_master_seed")
 })

@@ -10,7 +10,7 @@ test_that("a run checks the code once, and reading results never does", {
   expect_identical(checked, 1)
   read_results(study)
   summarise_results(study)
-  run_one(study, "number_n1", 1)
+  quiet_rerun(study, "number_n1", 1)
   expect_identical(checked, 1)
 })
 

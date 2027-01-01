@@ -28,6 +28,11 @@ results_of <- function(tasks) {
   if (length(empty) > 0) {
     cli::cli_warn(empty_in_words(empty))
   }
+  finalise_one_table(each)
+}
+
+## The results of several tasks, with the column `error` last
+finalise_one_table <- function(each) {
   results <- dplyr::bind_rows(c(
     list(data.frame(error = character())),
     unname(each)
@@ -63,17 +68,17 @@ results_in_run <- function(run, opened) {
 
 has_result_files <- function(opened) file.exists(opened$results_file)
 
-write_results <- function(opened, results) {
+write_results <- function(opened, results, file = opened$results_file) {
   first <- c("task", "dataset", names(for_results(opened$tasks[[1]]$row)))
   results <- results[union(intersect(first, names(results)), names(results))]
   results <- cbind(
     master_seed = rep(opened$seed, nrow(results)),
     results[!vapply(results, is.list, NA)]
   )
-  write_whole(opened$results_file, function(partial) {
+  write_whole(file, function(partial) {
     utils::write.csv(results, partial, row.names = FALSE, na = "")
   })
-  opened$results_file
+  file
 }
 
 ## Says how many datasets failed, with any method, and what happens with them
