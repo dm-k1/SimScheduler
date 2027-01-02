@@ -164,8 +164,7 @@ busy_run <- function(tasks, states, only_first_round = FALSE, workers = 2) {
     workers = workers,
     budget = 10,
     progress = "messages",
-    only_first_round = only_first_round,
-    max_failed_datasets = 5
+    only_first_round = only_first_round
   )
   run$tasks <- Map(
     function(change, id) {

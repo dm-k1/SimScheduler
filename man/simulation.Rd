@@ -14,6 +14,7 @@ simulation(
   summarise = NULL,
   first_datasets = NULL,
   batch = 50,
+  max_failed_datasets = 5,
   drop_failed = FALSE,
   study = NULL,
   rfile = NULL,
@@ -24,7 +25,6 @@ simulation(
   cores_per_worker = 1,
   progress = NULL,
   dry_replacements = list(),
-  max_failed_datasets = 5,
   max_batch_crashes = 3,
   stop_if_changed = NULL,
   ignore_changed_code = NULL
@@ -62,6 +62,13 @@ method has arguments to compare. Each gets the same datasets, on its own worker.
 
 \item{batch}{How many datasets one worker does at a time. When fewer are
 needed, the batch is smaller. Take fewer when one dataset takes long.}
+
+\item{max_failed_datasets}{A setting with more failed datasets than this is set
+aside. With \code{methods} that is the whole setting when one of them has more,
+because the setting is the comparison. The message and the progress table name
+that method. Others take the place of a failed dataset. What ran early and is
+not needed does not count here. With a larger number the next run goes on
+with the saved batches.}
 
 \item{drop_failed}{Leave the datasets that failed out of what \code{summarise}
 gets? They are always in the saved results. See \link{studies}.}
@@ -108,12 +115,6 @@ studies call it. This can be a function of the study or one of a package,
 when it is called without \verb{package::}. A stand-in must return what the real
 one does, with the same columns. Give random numbers: with constant ones an
 MCSE or an SD can be 0.}
-
-\item{max_failed_datasets}{A setting with more failed datasets than this is set aside.
-With \code{methods} that is the whole setting when one of them has more, because the
-setting is the comparison. The message and the progress table name that method.
-Others take the place of a failed dataset. What ran early and is not needed
-does not count here.}
 
 \item{max_batch_crashes}{How often the worker of a batch may crash before its
 setting is set aside. It counts the crashes of one batch, not of all batches
@@ -165,8 +166,8 @@ many. So a run that stopped goes on where it was when you call
 \code{simulation()} again. Two runs cannot work on the same study at the same
 time: the second one stops with an error. \verb{progress/} shows how far each setting
 is, and a study whose settings are all done gets its final table in
-\verb{results/per_dataset/} and its results tables in \verb{results/tables/}, and the
-versions of R and the packages in \verb{results/versions/} (see \code{\link[=save_results]{save_results()}}).
+\verb{results/per_dataset/} and its results tables in \verb{results/tables/}, and a
+receipt in \verb{results/receipts/} (see \code{\link[=save_results]{save_results()}}).
 }
 \section{Several studies at once}{
 

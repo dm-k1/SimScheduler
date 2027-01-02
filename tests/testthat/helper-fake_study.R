@@ -104,11 +104,22 @@ plan_of <- function(study) {
 
 ## Runs it, from its project folder. Several studies, without a name, run from
 ## that of the first one, and so everything is saved there
-run_study <- function(...) {
+## `max_failed_datasets`: for every setting, in its plan
+run_study <- function(..., max_failed_datasets = NULL) {
   given <- list(...)
   are_studies <- !nzchar(names(given) %||% rep("", length(given)))
   studies <- unlist(given[are_studies])
-  plans <- lapply(studies, plan_of)
+  plans <- lapply(studies, function(study) {
+    plan <- plan_of(study)
+    if (!is.null(max_failed_datasets)) {
+      if (is.character(plan)) {
+        plan <- read_plan(its_plan(study))
+        plan$study <- study_name(study)
+      }
+      plan$max_failed_datasets <- max_failed_datasets
+    }
+    plan
+  })
   if (length(plans) == 1) {
     plans <- plans[[1]]
   } else {
@@ -264,11 +275,12 @@ part_of_a_run <- function(
   task <- list(
     datasets = datasets,
     wanted = 5,
+    max_failed = 5,
     same_datasets = "a",
     group = "g"
   )
   list(
-    settings = list(only_first_round = FALSE, max_failed_datasets = 5),
+    settings = list(only_first_round = FALSE),
     tasks = list(a = task),
     status = list(g = list(state = state)),
     cores_per_worker = cores

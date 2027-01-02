@@ -9,6 +9,7 @@ rerun_datasets(
   setting,
   datasets,
   method = NULL,
+  seed = NULL,
   workers = 0,
   save_results = FALSE,
   save_data = FALSE
@@ -28,6 +29,11 @@ results.}
 \item{datasets}{The numbers of the datasets, as in the column \code{dataset}.}
 
 \item{method}{For a study with \code{methods}: one of them. \code{NULL}: all.}
+
+\item{seed}{The master seed that the study ran with. Only needed when nothing
+is saved of it in \verb{batches/}, such as when you have just its CSV file and its
+R file. The receipt of the study has it: \verb{results/receipts/<study>.md}. With
+saved batches it is theirs, and another one is an error.}
 
 \item{workers}{How many datasets, or batches of them, run at the same time. 0
 is your own R session.}

@@ -26,7 +26,7 @@
 #'   what [create_analysis()] gives.
 #' @param .precision_measure Another measure, such as `measure_mcse(0.01)`.
 #' @param .target Only another number for the measure of the whole plan.
-#' @param .first_datasets,.batch Other numbers.
+#' @param .first_datasets,.batch,.max_failed_datasets Other numbers.
 #' @returns A list that describes the task.
 #' @family running
 #' @export
@@ -47,7 +47,8 @@ create_task <- function(
   .precision_measure = NULL,
   .target = NULL,
   .first_datasets = NULL,
-  .batch = NULL
+  .batch = NULL,
+  .max_failed_datasets = NULL
 ) {
   values <- without_dot_labels(list(...))
   check_plain_columns(values)
@@ -77,7 +78,8 @@ create_task <- function(
       precision_measure = .precision_measure,
       target = .target,
       first_datasets = .first_datasets,
-      batch = .batch
+      batch = .batch,
+      max_failed_datasets = .max_failed_datasets
     )
   )
 }
@@ -144,7 +146,7 @@ check_task_options <- function(options) {
       call = called_function()
     )
   }
-  for (name in c("target", "first_datasets", "batch")) {
+  for (name in c("target", "first_datasets", "batch", "max_failed_datasets")) {
     value <- options[[name]]
     if (is.null(value)) {
       next
@@ -154,6 +156,10 @@ check_task_options <- function(options) {
         "{.arg .{name}} must be one number.",
         call = called_function()
       )
+    }
+    if (name == "max_failed_datasets") {
+      check_max_failed(value, ".max_failed_datasets")
+      next
     }
     # measure_count() has no first datasets
     if (name != "first_datasets" || !identical(as.double(value), 0)) {

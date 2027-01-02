@@ -29,7 +29,6 @@ pick_mode <- function(settings) {
   settings <- c(settings, modes[[settings$mode]])
   if (settings$small) {
     settings$folder <- tempfile(paste0(settings$mode, "-run-"))
-    settings$max_failed_datasets <- 0
   }
   # try_managers() takes one study, and run_managers() all of them
   settings$runs <- if (settings$small) {
@@ -85,6 +84,7 @@ small_simulation <- function(simulation, small, copies) {
   plan$first_datasets <- ifelse(counted, 0, sum(sizes))
   # so that the first round has exactly these; batches_of() divides them
   plan$batch <- 1
+  plan$max_failed_datasets <- 0
   simulation$plan <- plan
   simulation$batch_sizes <- sizes
   simulation

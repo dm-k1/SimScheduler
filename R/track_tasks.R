@@ -107,8 +107,14 @@ track_stopped <- function(run) {
 tasks_so_far <- function(opened) {
   run <- new.env()
   run$seed <- opened$seed
+  # what is saved is read, however many failed
+  opened$tasks <- lapply(
+    opened$tasks,
+    utils::modifyList,
+    list(max_failed = Inf)
+  )
   run$studies <- stats::setNames(list(opened), opened$folder)
-  run$settings <- list(max_failed_datasets = Inf, only_first_round = TRUE)
+  run$settings <- list(only_first_round = TRUE)
   run$cores_per_worker <- 1
   list_tasks(run)
   suppressMessages(measure_saved(run))

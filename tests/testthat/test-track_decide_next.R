@@ -137,7 +137,7 @@ test_that("in an estimate, no method starts early", {
 ## round
 first_round_back <- function(study) {
   run <- new.env()
-  run$settings <- list(max_failed_datasets = Inf, only_first_round = FALSE)
+  run$settings <- list(only_first_round = FALSE)
   run$cores_per_worker <- 1
   run$studies <- list(opened_study(study))
   list_tasks(run)
@@ -204,4 +204,20 @@ test_that("a precision that is exactly the target is enough", {
   ))
   expect_identical(progress$status, "done")
   expect_equal(progress$asked_for, 4)
+})
+
+test_that("each task has its own number of datasets that may fail, and another one keeps the batches", {
+  study <- local_study(
+    "tasks = list(create_task(n = 1, .max_failed_datasets = 1), create_task(n = 2))",
+    "precision_measure = measure_count(6), batch = 3",
+    failing("dataset %in% 2:4")
+  )
+  progress <- quiet_run(study)
+  expect_match(progress$status[1], "2 with max_failed_datasets = 1: no fit")
+  expect_identical(progress$status[2], "done")
+  before <- snapshot(study)
+  progress <- quiet_run(study, max_failed_datasets = 3)
+  expect_identical(progress$status, c("done", "done"))
+  expect_identical(snapshot(study)[names(before)][-1], before[-1])
+  expect_false("max_failed" %in% names(read_results(study)))
 })

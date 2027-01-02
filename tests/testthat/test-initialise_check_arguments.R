@@ -14,7 +14,6 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   }
   refused("`cores_per_worker` must be", cores_per_worker = 0)
   refused("`cores_per_worker` must be", cores_per_worker = 1.5)
-  refused("`max_failed_datasets` must be", max_failed_datasets = NA)
   refused("`max_batch_crashes` must be", max_batch_crashes = 0)
   refused("`mode` must be one of", mode = NULL)
   refused(
@@ -31,7 +30,6 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   progress <- quiet_run(
     study,
     budget = Inf,
-    max_failed_datasets = Inf,
     max_batch_crashes = Inf
   )
   expect_identical(progress$status, c("done", "done"))

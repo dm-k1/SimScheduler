@@ -34,6 +34,8 @@
 #'   `n, truth = beta`.
 #' * `precision_measure` and `target`: the name of the measure and its number.
 #' * `first_datasets` and `batch`: numbers.
+#' * `max_failed_datasets`: a number. Without the column, or in an empty cell, it is
+#'   5.
 #' * `methods` and `summarise`: their names.
 #' * `drop_failed`: `TRUE` or `FALSE`.
 #'
@@ -85,6 +87,7 @@ create_plan <- function(
   summarise = NULL,
   first_datasets = NULL,
   batch = 50,
+  max_failed_datasets = 5,
   drop_failed = FALSE,
   study = NULL,
   rfile = NULL
@@ -117,6 +120,7 @@ create_plan <- function(
     precision_measure,
     first_datasets,
     batch,
+    max_failed_datasets,
     drop_failed,
     once
   )

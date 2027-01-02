@@ -35,6 +35,10 @@ plan_check <- function(plan) {
   check_numbers(plan$task, "task", whole = TRUE)
   check_column_names(plan)
   plan <- plan_numbers(plan)
+  if ("max_failed_datasets" %in% names(plan)) {
+    plan$max_failed_datasets <- max_failed_of(plan)
+    check_max_failed(plan$max_failed_datasets)
+  }
   drop_failed_from(plan)
   plan_whole_study(plan)
 }
@@ -131,6 +135,25 @@ without_first <- function(plan, counted) {
     plan$first_datasets[given] <- 0
   }
   plan
+}
+
+
+usual_max_failed <- 5
+
+## Per row, with the usual number for an empty cell and without the column
+max_failed_of <- function(plan) {
+  most <- rep_len(plan$max_failed_datasets %||% NA, nrow(plan))
+  most[is.na(most)] <- usual_max_failed
+  most
+}
+
+check_max_failed <- function(x, name = "max_failed_datasets") {
+  if (!rlang::is_integerish(x, finite = TRUE) || any(x < 0)) {
+    cli::cli_abort(
+      "{.arg {name}} must be a whole number, 0 or more.",
+      call = called_function()
+    )
+  }
 }
 
 

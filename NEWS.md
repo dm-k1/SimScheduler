@@ -33,6 +33,21 @@
 * Breaking change: `read_study()` is gone. `create_plan()` shows every row that
   would run, and `simulation(mode = "dry")` tries it.
 * Breaking change: `example_study()` gives the folder, and not the R file.
+* Breaking change: `max_failed_datasets` belongs to the plan, like `batch`. Give
+  it to `create_plan()`, or to `simulation()` without a plan, and to one task as
+  `.max_failed_datasets` in `create_task()`. `simulation()` with a plan no longer
+  takes it. It is a column of the CSV file only when it is not 5 everywhere, and
+  another number keeps the saved batches.
+* Breaking change: a study that is done gets a receipt,
+  `results/receipts/<study>.md`, with its plan next to it, `<study>.csv`. They
+  replace the two files in `results/versions/`; older ones stay there. The receipt
+  has the call that runs the study again with its seed, the R file, how many
+  datasets ran and failed, the core hours, and the versions of R and the packages.
+  It also says when changed code was ignored, and when functions came from the
+  session.
+* `rerun_datasets()` has the new argument `seed`. It works with only the CSV file
+  and the R file, and then needs the seed that the study ran with. With saved
+  batches it uses theirs.
 * Functions can come from your session. What they use, such as other functions and
   variables, goes along to the workers, and a message says which. They are saved
   with the batches, so the results can be read in a new session.

@@ -10,10 +10,9 @@
 next_step <- function(run, group, new_round = FALSE) {
   tasks <- lapply(run$tasks[run$groups[[group]]], in_this_round)
   # each round again: what ran early can belong to this one
-  most <- run$settings$max_failed_datasets
   failed <- lapply(tasks, failed_so_far, run$tasks)
-  if (any(lengths(failed) > most)) {
-    reasons <- too_many_failed(tasks, failed, most)
+  if (any(lengths(failed) > tasks[[1]]$max_failed)) {
+    reasons <- too_many_failed(tasks, failed)
     return(set_aside(run, group, reasons[[1]], names(reasons), reasons))
   }
   back <- vapply(tasks, round_is_back, NA, run$tasks)
@@ -186,11 +185,13 @@ finish <- function(run, group) {
 
 ## Of each task with too many: why, by its id, and the worst one first. With the
 ## first line of its first error, so it is clear at once what to look at.
-## `failed`: the datasets of each task that count
-too_many_failed <- function(tasks, failed, max_failed_datasets) {
+## `failed`: the datasets of each task that count. All tasks are of one setting,
+## so the same number may fail
+too_many_failed <- function(tasks, failed) {
+  most <- tasks[[1]]$max_failed
   many <- lengths(failed)
   worst_first <- order(-many)
-  over <- names(tasks)[worst_first[many[worst_first] > max_failed_datasets]]
+  over <- names(tasks)[worst_first[many[worst_first] > most]]
   vapply(
     over,
     function(id) {
@@ -199,7 +200,7 @@ too_many_failed <- function(tasks, failed, max_failed_datasets) {
       sprintf(
         "too many datasets failed, %d with max_failed_datasets = %s: %s",
         length(failed[[id]]),
-        format(max_failed_datasets),
+        format(most),
         sub("\n.*", "", error)
       )
     },
@@ -278,7 +279,7 @@ to_run_now <- function(task, run) {
   if (run$settings$only_first_round) {
     task$wanted <- min(task$wanted, task$target$first_round(task$row))
   }
-  if (length(failed_datasets(task)) > run$settings$max_failed_datasets) {
+  if (length(failed_datasets(task)) > task$max_failed) {
     task <- in_this_round(task)
   }
   datasets_missing(task, run$tasks)

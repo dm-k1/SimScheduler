@@ -194,7 +194,7 @@ test_that("a mode says what runs, how far, and which checks there are", {
     mode,
     studies = list(local_study(name = "a"), local_study(name = "b"))
   ) {
-    pick_mode(list(mode = mode, studies = studies, max_failed_datasets = 5))
+    pick_mode(list(mode = mode, studies = studies))
   }
   full <- picked("full")
   expect_length(full$runs, 1)
@@ -203,7 +203,6 @@ test_that("a mode says what runs, how far, and which checks there are", {
   expect_true(picked("estimate")$only_first_round)
   smoke <- picked("smoke")
   expect_length(smoke$runs, 2)
-  expect_equal(smoke$max_failed_datasets, 0)
   expect_true("cost_known" %in% smoke$checks)
   expect_false("cost_known" %in% picked("dry")$checks)
   expect_true(all(unlist(lapply(modes, `[[`, "checks")) %in% names(criteria)))

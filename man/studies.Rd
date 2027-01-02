@@ -51,7 +51,9 @@ the plan. \code{\link[=example_study]{example_study()}} makes a small one to loo
 }
 
 The plan that the results were made with is saved next to them, in
-\verb{results/versions/<study>_plan.csv}.
+\verb{results/receipts/<study>.csv}. The receipt is \verb{results/receipts/<study>.md}: it
+has the call that runs the study again, with its seed, and the versions of R and
+the packages.
 }
 
 \section{Where the functions come from}{

@@ -45,11 +45,6 @@ check_settings <- function(settings) {
     "a whole number, 1 or more"
   )
   must(
-    "max_failed_datasets",
-    function(x) x >= 0 && whole(x),
-    "a whole number, 0 or more"
-  )
-  must(
     "max_batch_crashes",
     function(x) x >= 1 && whole(x),
     "a whole number, 1 or more"

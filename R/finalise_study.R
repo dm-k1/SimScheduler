@@ -3,20 +3,17 @@
 ## =====================================================================
 
 ## Every study of which all tasks are done gets its results, its tables and its
-## versions. Then the checks of the mode. Gives list(progress, found, replaced,
+## receipt. Then the checks of the mode. Gives list(progress, found, replaced,
 ## fine)
 finalise_study <- function(run, progress) {
   for (opened in run$studies) {
     if (all(progress$status[progress$study == opened$name] == "done")) {
       save_finished(opened, results_in_run(run, opened))
       tryCatch(
-        {
-          save_versions(run$tasks[names(opened$tasks)], opened)
-          save_plan(opened)
-        },
+        save_receipt(run, opened),
         error = function(e) {
           cli::cli_warn(
-            "{opened$name}: its versions and plan are not all saved. {condition_text(e)}"
+            "{opened$name}: its receipt is not saved. {condition_text(e)}"
           )
         }
       )

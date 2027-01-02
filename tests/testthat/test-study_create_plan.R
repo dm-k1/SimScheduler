@@ -266,3 +266,49 @@ test_that("drop_failed is a column only when it is used, and the same again from
   expect_identical(planned$plan, inside$plan)
   expect_true(drop_failed_from(planned$plan))
 })
+
+test_that("max_failed_datasets is for the whole plan or a task, and a column only when it is used", {
+  number <- function(n) 1
+  made <- function(..., tasks = create_task(n = 1:2)) {
+    create_plan(
+      generate = number,
+      analyse = "same",
+      tasks = tasks,
+      precision_measure = measure_count(5),
+      ...
+    )
+  }
+  expect_false("max_failed_datasets" %in% names(made()))
+  expect_identical(made(max_failed_datasets = 5), made())
+  expect_identical(made(max_failed_datasets = 0)$max_failed_datasets, c(0, 0))
+  plan <- made(
+    max_failed_datasets = 8,
+    tasks = list(
+      create_task(n = 1:2, .max_failed_datasets = 0),
+      create_task(n = 3)
+    )
+  )
+  expect_identical(plan$max_failed_datasets, c(0, 0, 8))
+  table <- data.frame(n = 1:2, .max_failed_datasets = c(NA, 2))
+  expect_identical(made(tasks = table)$max_failed_datasets, c(5, 2))
+  file <- plan_file()
+  write_plan(plan, file)
+  expect_identical(read_plan(file), plan)
+  # an empty cell is the usual number
+  plan$max_failed_datasets[3] <- NA
+  expect_identical(plan_check(plan)$max_failed_datasets, c(0, 0, 5))
+
+  for (wrong in list(-1, 1.5, "a", NA_real_, Inf)) {
+    expect_error(
+      made(max_failed_datasets = wrong),
+      "`max_failed_datasets` must"
+    )
+    expect_error(
+      create_task(n = 1, .max_failed_datasets = wrong),
+      "`.max_failed_datasets` must"
+    )
+  }
+  expect_error(made(max_failed_datasets = 1:2), "must be one number")
+  plan$max_failed_datasets <- "a"
+  expect_error(plan_check(plan), "`max_failed_datasets` must")
+})

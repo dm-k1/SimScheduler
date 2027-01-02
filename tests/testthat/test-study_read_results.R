@@ -91,7 +91,7 @@ test_that("a study without `summarise` has no tables, and that is fine", {
   expect_no_warning(quiet_run(study))
   expect_identical(
     list.files(file.path(project_of(study), "results")),
-    c("per_dataset", "versions")
+    c("per_dataset", "receipts")
   )
 })
 

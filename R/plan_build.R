@@ -13,7 +13,9 @@
 ##    methods               only when given: the name of the list
 ##    precision_measure     the name of the measure
 ##    target                its number
-##    first_datasets, batch, drop_failed
+##    first_datasets, batch
+##    max_failed_datasets   only when it is not the usual number everywhere
+##    drop_failed           only when TRUE
 ##    summarise             only when given: the name of the function
 ##
 ##  The user writes short names, and gets short names in the results. Only the
@@ -32,6 +34,7 @@ plan_options <- c(
   "target",
   "first_datasets",
   "batch",
+  "max_failed_datasets",
   "drop_failed",
   "summarise"
 )
@@ -45,12 +48,15 @@ plan_build <- function(
   precision_measure,
   first_datasets,
   batch,
+  max_failed_datasets,
   drop_failed,
   once = list()
 ) {
   check_drop_failed(drop_failed)
   check_numbers(batch, "batch", whole = TRUE)
   check_one(batch, "batch")
+  check_one(max_failed_datasets, "max_failed_datasets")
+  check_max_failed(max_failed_datasets)
   if (!is.null(first_datasets)) {
     check_one(first_datasets, "first_datasets")
   }
@@ -81,6 +87,16 @@ plan_build <- function(
     function(row) as.double(row$options$batch %||% batch),
     1
   )
+  most <- vapply(
+    rows,
+    function(row) {
+      as.double(row$options$max_failed_datasets %||% max_failed_datasets)
+    },
+    1
+  )
+  if (any(most != usual_max_failed)) {
+    plan$max_failed_datasets <- most
+  }
   if (drop_failed) {
     plan$drop_failed <- TRUE
   }

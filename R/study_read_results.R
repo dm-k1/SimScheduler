@@ -36,8 +36,14 @@
 #' `summarise`, call [simulation()] again: it makes the tables again and
 #' runs nothing twice.
 #'
-#' `results/versions/<study>.txt` says with which versions of R and the packages
-#' each setting started: those that were loaded in your own R session, and those
+#' `results/receipts/<study>.md` is the receipt of a study that is done. It has the
+#' call to run it again with its seed, the R file, how many datasets ran and
+#' failed, the core hours, and what was named in `ignore_changed_code`. The plan is
+#' next to it, as `<study>.csv`. When functions came from your session, the
+#' receipt says that it is not enough to run the study again.
+#'
+#' The receipt also says with which versions of R and the packages each setting
+#' started: those that were loaded in your own R session, and those
 #' that the study's functions use with `::`. A package that a function loads
 #' itself, with `library()` inside it, is not there. To have it too, put
 #' `library()` in your session, or at the top of the R file.

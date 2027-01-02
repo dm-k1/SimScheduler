@@ -288,7 +288,7 @@ test_that("the data and the analysis each get their own arguments", {
   design <- "n = 5, times = 3"
   analyse <- "create_analysis(centre, .from_generate = 'times')"
   study <- local_compare(code, design, analyse = analyse)
-  one <- quiet_rerun(as_it_is_now(study), "sample_of_n5_times3", 3)
+  one <- quiet_rerun(as_it_is_now(study), "sample_of_n5_times3", 3, seed = 0)
   expect_length(one$data[["3"]], 5)
   expect_equal(one$results$value[1], 3 * mean(one$data[["3"]]))
 

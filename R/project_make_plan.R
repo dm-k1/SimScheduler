@@ -11,7 +11,8 @@
 ##    from_generate                the arguments that it gets too
 ##    methods                      "methods" when there are any, otherwise NA
 ##    precision_measure            the name of the measure
-##    target, first, batch         see plan_build.R
+##    target, first, batch, max_failed
+##                                 see plan_build.R
 ##    label_<name>                 only for the results tables
 ##    task                         the name of the task
 ## =====================================================================
@@ -32,6 +33,7 @@ make_plan <- function(simulation) {
   plan$target <- given$target
   plan$first <- given$first_datasets
   plan$batch <- given$batch
+  plan$max_failed <- max_failed_of(given)
   plan[names(design)[label]] <- design[label]
   plan$setting <- vapply(
     seq_len(nrow(plan)),
@@ -62,7 +64,14 @@ what_runs <- c("generate", "analyse")
 
 ## The columns on how much to run. All others are the functions, their
 ## arguments and the labels
-how_much <- c("methods", "precision_measure", "target", "first", "batch")
+how_much <- c(
+  "methods",
+  "precision_measure",
+  "target",
+  "first",
+  "batch",
+  "max_failed"
+)
 
 ## All that can be seen without running anything, and not in the plan alone
 check_simulation <- function(simulation) {

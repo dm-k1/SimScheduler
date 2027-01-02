@@ -11,7 +11,8 @@ create_task(
   .precision_measure = NULL,
   .target = NULL,
   .first_datasets = NULL,
-  .batch = NULL
+  .batch = NULL,
+  .max_failed_datasets = NULL
 )
 }
 \arguments{
@@ -26,7 +27,7 @@ what \code{\link[=create_analysis]{create_analysis()}} gives.}
 
 \item{.target}{Only another number for the measure of the whole plan.}
 
-\item{.first_datasets, .batch}{Other numbers.}
+\item{.first_datasets, .batch, .max_failed_datasets}{Other numbers.}
 }
 \value{
 A list that describes the task.

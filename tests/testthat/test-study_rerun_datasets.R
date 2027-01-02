@@ -28,7 +28,7 @@ test_that("only whole numbers and one known setting are accepted", {
     expect_error(rerun_datasets(study, "number_n1", wrong), "whole numbers")
   }
   expect_error(
-    rerun_datasets(study, c("number_n1", "number_n2"), 1),
+    rerun_datasets(study, c("number_n1", "number_n2"), 1, seed = 0),
     "one setting"
   )
   expect_error(rerun_datasets(study, "number_n1", 1, workers = 1.5), "workers")
@@ -36,7 +36,7 @@ test_that("only whole numbers and one known setting are accepted", {
     rerun_datasets(study, "number_n1", 1, save_data = "yes"),
     "save_data"
   )
-  twice <- quiet_rerun(study, "number_n1", c(3, 1, 3))
+  twice <- quiet_rerun(study, "number_n1", c(3, 1, 3), seed = 0)
   expect_identical(twice$results$dataset, c(1, 3))
 })
 
@@ -59,7 +59,7 @@ test_that("an argument whose name begins with method is not the method", {
         "')"
       )
     )
-    quiet_rerun(as_it_is_now(study), "number_xyz", 1)$results$value
+    quiet_rerun(as_it_is_now(study), "number_xyz", 1, seed = 0)$results$value
   }
   expect_equal(c(value("method_used"), value("used")), c(3, 3))
 
@@ -105,16 +105,32 @@ test_that("the datasets of a batch give the same again, and nothing is saved", {
   expect_identical(list.files(project_of(study), recursive = TRUE), files)
 })
 
-test_that("it says which master seed it uses when nothing is saved", {
+test_that("it needs a seed when nothing is saved, and otherwise uses that of the batches", {
   study <- as_it_is_now(local_study())
-  expect_message(
-    suppressWarnings(rerun_datasets(study, "number_n1", 1)),
-    "uses master seed 0"
-  ) |>
-    suppressMessages()
+  again <- function(...) quiet_rerun(study, "number_n1", 1:3, ...)
+  expect_error(again(), "nothing is saved of fake.*`seed`")
+  expect_error(again(seed = 1.5), "`seed` must be one whole number")
+  before <- again(seed = 3)
+  expect_identical(before$compared$compared, rep("not saved", 3))
   quiet_run(study, seed = 3)
-  said <- testthat::capture_messages(rerun_datasets(study, "number_n1", 1))
-  expect_no_match(said, "master seed")
+  expect_identical(again()$data, before$data)
+  expect_identical(again()$compared$compared, rep("the same", 3))
+  expect_identical(again(seed = 3)$data, before$data)
+  expect_error(again(seed = 4), "has batches with master seed 3, not 4")
+})
+
+test_that("the CSV file and the R file are enough, from any folder", {
+  study <- planned_study()
+  quiet_run(study, seed = 3)
+  saved <- read_batch(study, "number_n2", 1)
+  apart <- withr::local_tempdir()
+  file.copy(c(its_plan(study), code_file(study)), apart)
+  withr::local_dir(withr::local_tempdir())
+  csv <- file.path(apart, "fake.csv")
+  expect_error(rerun_datasets(csv, "number_n2", 2), "nothing is saved")
+  again <- quiet_rerun(csv, "number_n2", 2:4, seed = 3)
+  expect_identical(again$results$value, saved$results$value[2:4])
+  expect_length(list.files(), 0)
 })
 
 test_that("changed code is a warning, and you see what it changes", {
@@ -182,7 +198,8 @@ test_that("with methods, an error says of which one it is", {
   again <- suppressWarnings(quiet_rerun(
     as_it_is_now(local_compare(code)),
     "sample_of_n5",
-    4
+    4,
+    seed = 0
   ))
   expect_named(again$errors, "the median/4")
   expect_identical(again$results$error, c(NA, "no fit"))
@@ -221,7 +238,7 @@ test_that("a worker that stops is a failure of its datasets", {
   )
   as_it_is_now(study)
   expect_warning(
-    again <- quiet_rerun(study, "number_n1", 2, workers = 1),
+    again <- quiet_rerun(study, "number_n1", 2, seed = 0, workers = 1),
     "1 of these failed"
   )
   expect_named(again$errors, "2")

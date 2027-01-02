@@ -30,8 +30,8 @@ open_study <- function(given, seed = NULL) {
     results_folder = results,
     results_file = file.path(results, "per_dataset", paste0(name, ".csv")),
     tables_folder = file.path(results, "tables", name),
-    versions_file = file.path(results, "versions", paste0(name, ".txt")),
-    plan_file = file.path(results, "versions", paste0(name, "_plan.csv"))
+    receipt_file = file.path(results, "receipts", paste0(name, ".md")),
+    plan_file = file.path(results, "receipts", paste0(name, ".csv"))
   )
 }
 
@@ -97,6 +97,7 @@ task_of <- function(plan, i, simulation, folder) {
     taken = taken_columns(row),
     group = paste0(study, "/", row$setting),
     batch = row$batch,
+    max_failed = row$max_failed,
     # only of a small copy
     batch_sizes = simulation$batch_sizes
   )

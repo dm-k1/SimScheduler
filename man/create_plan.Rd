@@ -14,6 +14,7 @@ create_plan(
   summarise = NULL,
   first_datasets = NULL,
   batch = 50,
+  max_failed_datasets = 5,
   drop_failed = FALSE,
   study = NULL,
   rfile = NULL
@@ -44,6 +45,13 @@ only the name, so a list of methods must have one, as in \code{methods = compare
 
 \item{batch}{How many datasets one worker does at a time. When fewer are
 needed, the batch is smaller. Take fewer when one dataset takes long.}
+
+\item{max_failed_datasets}{A setting with more failed datasets than this is set
+aside. With \code{methods} that is the whole setting when one of them has more,
+because the setting is the comparison. The message and the progress table name
+that method. Others take the place of a failed dataset. What ran early and is
+not needed does not count here. With a larger number the next run goes on
+with the saved batches.}
 
 \item{drop_failed}{Leave the datasets that failed out of what \code{summarise}
 gets? They are always in the saved results. See \link{studies}.}
@@ -99,6 +107,8 @@ cell is not passed. The results and the names of settings have just \code{n}.
 \verb{n, truth = beta}.
 \item \code{precision_measure} and \code{target}: the name of the measure and its number.
 \item \code{first_datasets} and \code{batch}: numbers.
+\item \code{max_failed_datasets}: a number. Without the column, or in an empty cell, it is
+5.
 \item \code{methods} and \code{summarise}: their names.
 \item \code{drop_failed}: \code{TRUE} or \code{FALSE}.
 }

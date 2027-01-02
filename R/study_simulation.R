@@ -45,7 +45,9 @@
 #'   the plan. [example_study()] makes a small one to look at and change.
 #'
 #' The plan that the results were made with is saved next to them, in
-#' `results/versions/<study>_plan.csv`.
+#' `results/receipts/<study>.csv`. The receipt is `results/receipts/<study>.md`: it
+#' has the call that runs the study again, with its seed, and the versions of R and
+#' the packages.
 #'
 #' @section Where the functions come from:
 #' **Without `rfile`** they come from your session: from where you call
@@ -289,8 +291,8 @@ NULL
 #' `simulation()` again. Two runs cannot work on the same study at the same
 #' time: the second one stops with an error. `progress/` shows how far each setting
 #' is, and a study whose settings are all done gets its final table in
-#' `results/per_dataset/` and its results tables in `results/tables/`, and the
-#' versions of R and the packages in `results/versions/` (see [save_results()]).
+#' `results/per_dataset/` and its results tables in `results/tables/`, and a
+#' receipt in `results/receipts/` (see [save_results()]).
 #'
 #' @section Several studies at once:
 #' `plan` can be more than one: `simulation(c("plan/a.csv", "plan/b.csv"))`, or a
@@ -432,6 +434,12 @@ NULL
 #'   `NULL`: 100, and none with `measure_count()`.
 #' @param batch How many datasets one worker does at a time. When fewer are
 #'   needed, the batch is smaller. Take fewer when one dataset takes long.
+#' @param max_failed_datasets A setting with more failed datasets than this is set
+#'   aside. With `methods` that is the whole setting when one of them has more,
+#'   because the setting is the comparison. The message and the progress table name
+#'   that method. Others take the place of a failed dataset. What ran early and is
+#'   not needed does not count here. With a larger number the next run goes on
+#'   with the saved batches.
 #' @param drop_failed Leave the datasets that failed out of what `summarise`
 #'   gets? They are always in the saved results. See [studies].
 #' @param study The name of the study: that of its folder in `batches/` and its
@@ -468,11 +476,6 @@ NULL
 #'   when it is called without `package::`. A stand-in must return what the real
 #'   one does, with the same columns. Give random numbers: with constant ones an
 #'   MCSE or an SD can be 0.
-#' @param max_failed_datasets A setting with more failed datasets than this is set aside.
-#'   With `methods` that is the whole setting when one of them has more, because the
-#'   setting is the comparison. The message and the progress table name that method.
-#'   Others take the place of a failed dataset. What ran early and is not needed
-#'   does not count here.
 #' @param max_batch_crashes How often the worker of a batch may crash before its
 #'   setting is set aside. It counts the crashes of one batch, not of all batches
 #'   together. Until then the batch runs again.
@@ -540,6 +543,7 @@ simulation <- function(
   summarise = NULL,
   first_datasets = NULL,
   batch = 50,
+  max_failed_datasets = 5,
   drop_failed = FALSE,
   study = NULL,
   rfile = NULL,
@@ -550,7 +554,6 @@ simulation <- function(
   cores_per_worker = 1,
   progress = NULL,
   dry_replacements = list(),
-  max_failed_datasets = 5,
   max_batch_crashes = 3,
   stop_if_changed = NULL,
   ignore_changed_code = NULL
@@ -583,6 +586,7 @@ simulation <- function(
       precision_measure,
       first_datasets,
       batch,
+      max_failed_datasets,
       drop_failed
     )
   } else {
@@ -592,6 +596,7 @@ simulation <- function(
       precision_measure = !is.null(precision_measure),
       first_datasets = !is.null(first_datasets),
       batch = !missing(batch),
+      max_failed_datasets = !missing(max_failed_datasets),
       drop_failed = !missing(drop_failed)
     ))
   }
@@ -606,7 +611,6 @@ simulation <- function(
     cores_per_worker = cores_per_worker,
     ignore_changed_code = ignore_changed_code,
     stop_if_changed = stop_if_changed,
-    max_failed_datasets = max_failed_datasets,
     max_batch_crashes = max_batch_crashes,
     progress = progress
   ))

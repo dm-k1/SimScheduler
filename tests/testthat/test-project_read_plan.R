@@ -66,6 +66,11 @@ test_that("a mistake in the plan is found when the study is read", {
     precision_measure = measure_count(5)
   )
   refused("cannot have `drop_failed`", plan = plan, drop_failed = TRUE)
+  refused(
+    "cannot have `max_failed_datasets`",
+    plan = plan,
+    max_failed_datasets = 9
+  )
   refused("must be a CSV file", plan = 5)
   refused("is not there", plan = "plan/nowhere.csv")
   refused("`analyse` is missing", plan = plan, analyse = NULL)
@@ -185,8 +190,14 @@ test_that("a new target needs only the plan, and the saved batches stay", {
   code <- readLines(code_file(study))
   quiet_run(study)
   before <- snapshot(study)
-  used <- file.path(project_of(study), "results", "versions", "fake_plan.csv")
-  expect_identical(read_plan(used), read_plan(its_plan(study)))
+  used <- file.path(project_of(study), "results", "receipts", "fake.csv")
+  plan <- read_plan(used)
+  expect_identical(unique(plan$study), "fake")
+  plan$study <- NULL
+  expect_identical(
+    plan[names(read_plan(its_plan(study)))],
+    read_plan(its_plan(study))
+  )
 
   plan <- read_plan(its_plan(study))
   plan$target <- c(0.1, 0.4)

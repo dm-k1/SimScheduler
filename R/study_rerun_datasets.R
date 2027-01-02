@@ -28,6 +28,10 @@
 #'   results.
 #' @param datasets The numbers of the datasets, as in the column `dataset`.
 #' @param method For a study with `methods`: one of them. `NULL`: all.
+#' @param seed The master seed that the study ran with. Only needed when nothing
+#'   is saved of it in `batches/`, such as when you have just its CSV file and its
+#'   R file. The receipt of the study has it: `results/receipts/<study>.md`. With
+#'   saved batches it is theirs, and another one is an error.
 #' @param workers How many datasets, or batches of them, run at the same time. 0
 #'   is your own R session.
 #' @param save_results,save_data Save `results` as `results.csv`, or the data as
@@ -60,21 +64,19 @@ rerun_datasets <- function(
   setting,
   datasets,
   method = NULL,
+  seed = NULL,
   workers = 0,
   save_results = FALSE,
   save_data = FALSE
 ) {
   datasets <- check_datasets(datasets)
   check_rerun_settings(workers, save_results, save_data)
-  opened <- open_study(project_find(study, parent.frame()))
+  given <- project_find(study, parent.frame())
+  check_seed_known(given, seed)
+  opened <- open_study(given, seed)
   check_seeds_made_with(opened)
   tasks <- find_tasks(opened, setting, method)
   warn_about_other_code(tasks)
-  if (is.null(first_saved_batch(opened$folder))) {
-    cli::cli_inform(
-      "Nothing is saved of {opened$name}, so this uses master seed {opened$seed}."
-    )
-  }
 
   batches <- rerun_on_workers(opened, tasks, datasets, workers)
   again <- list(
@@ -153,6 +155,25 @@ check_rerun_settings <- function(workers, save_results, save_data) {
         call = called_function()
       )
     }
+  }
+}
+
+## Without saved batches nothing says which seed it was. Another one silently
+## gives other datasets, with nothing to compare them with, so it is no guess
+check_seed_known <- function(given, seed) {
+  if (!is.null(seed)) {
+    return(check_master_seed(seed))
+  }
+  folder <- in_project(given$project, "batches", given$name)
+  if (is.null(first_saved_batch(folder))) {
+    cli::cli_abort(
+      c(
+        "As nothing is saved of {given$name}, give the {.arg seed} that it ran with.",
+        i = "It is in the receipt of the study, {.file results/receipts/{given$name}.md}.",
+        i = "{.fn simulation} uses 0 when none is given."
+      ),
+      call = called_function()
+    )
   }
 }
 
