@@ -108,12 +108,12 @@ So a new target changes the plan, and not the study. For a small study you can
 leave out the plan, and give the same to `simulation()` itself, as below. For a
 fixed number of datasets, use `precision_measure = measure_count(500)`.
 
-Run it, and look at how many datasets each setting needed. The column `task` has
+Run it, and look at how many datasets each setting needed. The column `setting` has
 its name:
 
 ```{r run}
 progress <- run_simulations(study, workers = 2)
-progress[c("task", "status", "asked_for", "precision", "target")]
+progress[c("setting", "status", "asked_for", "precision", "target")]
 summarise_results(study)
 ```
 

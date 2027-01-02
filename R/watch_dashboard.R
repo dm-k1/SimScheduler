@@ -296,7 +296,7 @@ lines_of_events <- function(events, run, wide) {
     format(events$at, "%H:%M:%S", tz = ""),
     left_aligned(names[events$study]),
     left_aligned(short_event_names(
-      events$task,
+      events$setting,
       max(16, room),
       events$study,
       run$tasks
@@ -318,16 +318,16 @@ lines_of_events <- function(events, run, wide) {
 names_of_tasks <- function(show, tasks, room, header) {
   study <- left_aligned(c(header, show$short))
   room <- room - nchar(study[1]) - 2
-  task <- show$task
+  task <- show$setting
   if (all(is.na(show$method))) {
     task <- short_names(task, max(16, room), show$study, tasks)
-    return(paste(study, left_aligned(c("task", task)), sep = "  "))
+    return(paste(study, left_aligned(c("setting", task)), sep = "  "))
   }
   method <- ifelse(is.na(show$method), "", show$method)
   fitted <- fit_both(task, method, room - 2, show$study, tasks)
   paste(
     study,
-    left_aligned(c("task", fitted$task)),
+    left_aligned(c("setting", fitted$task)),
     left_aligned(c("method", fitted$method)),
     sep = "  "
   )
@@ -352,7 +352,7 @@ fit_both <- function(task, method, room, studies, tasks) {
 ## The methods in the place of the tasks, for without_shared()
 methods_as_names <- function(tasks) {
   known <- tasks[!is.na(tasks$method), ]
-  data.frame(study = known$study, task = known$method)
+  data.frame(study = known$study, setting = known$method)
 }
 
 ## The beginning of a study's name that no other study has: 3b_fixed and
@@ -386,11 +386,11 @@ short_names <- function(names, wide, studies, tasks) {
 
 ## Without the parts that all tasks of the study with the same beginning have,
 ## because they do not tell those apart. `studies`: of each name. `tasks`: all
-## there are, with study and task
+## there are, with study and setting
 without_shared <- function(names, studies, tasks) {
   parts <- strsplit(names, "_", fixed = TRUE)
-  known <- unique(tasks[c("study", "task")])
-  known_parts <- strsplit(as.character(known$task), "_", fixed = TRUE)
+  known <- unique(tasks[c("study", "setting")])
+  known_parts <- strsplit(as.character(known$setting), "_", fixed = TRUE)
   begins <- vapply(known_parts, `[`, "", 1)
   vapply(
     seq_along(names),
@@ -417,7 +417,7 @@ short_event_names <- function(names, wide, studies, tasks) {
   short <- without_shared(sub("/.*", "", names), studies, tasks)
   if (any(with_method)) {
     methods <- methods_as_names(tasks)
-    methods$task <- as_file_name(methods$task) # as in the name of its folder
+    methods$setting <- as_file_name(methods$setting) # as in the name of its folder
     method <- without_shared(
       sub("^[^/]*/", "", names[with_method]),
       studies[with_method],

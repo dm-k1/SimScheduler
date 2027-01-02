@@ -62,8 +62,19 @@ argument of the \code{generate} function. Every combination of the values is a
 setting. A setting is one kind of dataset: it has data of its own, and stops
 by itself. Methods are compared within a setting: see below.
 
-In the results and the progress table, the column \code{task} has the name of the
-setting, such as \code{sample_of_n10_mean1}.
+The plan has a number for each task, and a row for each setting:\tabular{lll}{
+   \code{task} \tab \code{generate} \tab \code{arg_sample_of_n} \cr
+   1 \tab \code{sample_of} \tab 10 \cr
+   1 \tab \code{sample_of} \tab 50 \cr
+}
+
+
+The results and the progress table have the name of the setting:\tabular{llll}{
+   \code{mean} \tab \code{dataset} \tab \code{n} \tab \code{setting} \cr
+   0.93 \tab 1 \tab 10 \tab \code{sample_of_n10} \cr
+   1.02 \tab 1 \tab 50 \tab \code{sample_of_n50} \cr
+}
+
 
 Every argument must be one of the \code{generate} function. It gets \code{dataset} too,
 the number of the dataset, if it has an argument with that name.
@@ -99,7 +110,7 @@ diagnostics. May be left out. It is not used to decide when a setting stops.
 }
 
 Their columns need other names than the arguments and labels, \code{method} and
-the arguments of the methods (with \code{methods}), \code{task}, \code{dataset}, \code{master_seed} and \code{error}: the results get
+the arguments of the methods (with \code{methods}), \code{setting}, \code{dataset}, \code{master_seed} and \code{error}: the results get
 those from the plan and from SimScheduler. A name that is taken is an
 error, unless it is of a column that is \code{NA} in that row.
 
@@ -111,7 +122,7 @@ So put everything they use in the file. For a shared file that is
 \strong{\code{summarise}} makes the results tables: a data frame, or a list of them
 with names. \code{\link[=run_simulations]{run_simulations()}} saves them when the study is done, and
 \code{\link[=summarise_results]{summarise_results()}} gives them. It gets the rows of all datasets, with
-\code{measured}, \code{other}, \code{dataset}, \code{task}, the arguments and the labels, and
+\code{measured}, \code{other}, \code{dataset}, \code{setting}, the arguments and the labels, and
 also the datasets that failed: see below.
 }
 
@@ -235,9 +246,11 @@ the same data, which is good to compare them, but they are not independent. For
 independent data, give \code{\link[=run_simulations]{run_simulations()}} another \code{seed}. The methods of a
 setting get the same data too.
 
-The analysis starts at a seed of its own, made from the dataset's seed and the
-name of the method with its arguments. A measure and \code{summarise} that draw
-random numbers have a seed too, so they give the same answer every time. The
+The analysis starts at a seed of its own, made from the dataset's seed and
+number. It is the same for every method, so that only the method differs. Two
+methods that do the same give the same answers; a method that draws more
+random numbers than another gets out of step with it. A measure and
+\code{summarise} that draw random numbers have a seed too, so they give the same answer every time. The
 functions can also use \code{master_seed}.
 
 A program outside R, such as Stan, needs a seed of its own: draw it in the

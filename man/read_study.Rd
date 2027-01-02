@@ -15,7 +15,7 @@ folder around it, or else its file.}
 \value{
 A list with \code{tasks}, a data frame with the name of each setting, its
 arguments and labels, and how much runs; \code{arguments}, per setting what
-\code{generate} and the method get (with \code{methods}: as \verb{<task>/<method>}); and
+\code{generate} and the method get (with \code{methods}: as \verb{<setting>/<method>}); and
 \code{functions}, an environment with all that the file makes.
 }
 \description{

@@ -232,7 +232,7 @@ stop the run, so give such an analysis a limit of its own.
 \examples{
 study <- example_study()
 progress <- run_simulations(study, workers = 0)
-progress[c("task", "status", "asked_for", "precision", "target")]
+progress[c("setting", "status", "asked_for", "precision", "target")]
 summarise_results(study)
 
 # before a long run: with a stand-in for a slow function, here t.test()

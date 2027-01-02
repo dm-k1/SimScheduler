@@ -14,7 +14,7 @@ progress_of <- function(run) {
   per_task <- function(value, type) unname(vapply(run$tasks, value, type))
   data.frame(
     study = per_task(function(task) task$study, ""),
-    task = per_task(function(task) task$name, ""),
+    setting = per_task(function(task) task$name, ""),
     method = per_task(
       function(task) {
         if (is.na(task$row$methods)) NA_character_ else task$arguments$method
@@ -171,7 +171,7 @@ as_line <- function(event) {
   enc2utf8(paste(
     in_utc(list(event$at)),
     event$kind,
-    event$task,
+    event$setting,
     if (is.na(event$count)) "" else sprintf("%.0f", event$count),
     note,
     sep = "\t"

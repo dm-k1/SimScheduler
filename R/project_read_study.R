@@ -73,18 +73,18 @@ arguments_for <- function(fn, arguments) {
 }
 
 ## The plan with a row per method, that `analyse` gets as `method`, and its
-## settings, which are arguments of that task only. `task` stays
+## settings, which are arguments of that task only. `setting` stays
 ## that of the plan's row; `id` is unique
 with_methods <- function(plan, simulation) {
   if (is.null(simulation$methods)) {
-    plan$id <- plan$task
+    plan$id <- plan$setting
     return(plan)
   }
   methods <- names(simulation$methods)
   rows <- rep(seq_len(nrow(plan)), each = length(methods))
   each <- plan[rows, , drop = FALSE]
   each$arg_method <- rep(methods, nrow(plan))
-  each$id <- file.path(each$task, as_file_name(each$arg_method))
+  each$id <- file.path(each$setting, as_file_name(each$arg_method))
   for (name in names(simulation$settings)) {
     each[[paste0("arg_", name)]] <- rep(
       simulation$settings[[name]],
@@ -98,7 +98,7 @@ with_methods <- function(plan, simulation) {
 ## Before anything runs: do the functions take what the plan gives them? `row`:
 ## of the plan with a row per method
 check_task_arguments <- function(fns, row) {
-  task <- row$task
+  task <- row$setting
   given <- setdiff(names(arguments_of(row, 1)), of_the_method(fns))
   takes <- list(
     generate = names(formals(fns$generate)),

@@ -25,7 +25,7 @@
 #' says how many there are.
 #'
 #' The file has a row per row that the analysis gave, with the master seed,
-#' `task` and `dataset` (what [rerun_datasets()] needs), the arguments and the labels.
+#' `setting` and `dataset` (what [rerun_datasets()] needs), the arguments and the labels.
 #' Columns that hold tables themselves are only in `read_results()`.
 #'
 #' When a study is done, [run_simulations()] also saves what `summarise`

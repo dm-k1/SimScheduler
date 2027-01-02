@@ -49,11 +49,11 @@ run_reference <- function(
 reference_outcome <- function(file, progress) {
   force(progress) # the run itself, before its results are read
   results <- SimScheduler::read_results(file)
-  decided <- c("task", "method", "status", "asked_for", "failed")
+  decided <- c("setting", "method", "status", "asked_for", "failed")
   tables <- list(
     results = results,
     tasks = progress[c(decided, "precision", "target")],
-    datasets = reference_datasets(file, split(results$dataset, results$task))
+    datasets = reference_datasets(file, split(results$dataset, results$setting))
   )
   if (any(grepl("summarise =", readLines(file), fixed = TRUE))) {
     tables$summary <- SimScheduler::summarise_results(file)
@@ -66,7 +66,7 @@ reference_outcome <- function(file, progress) {
 ## batch took
 reference_set_aside <- function(progress) {
   data.frame(
-    task = progress$task,
+    setting = progress$setting,
     method = progress$method,
     set_aside = startsWith(progress$status, "set aside")
   )
@@ -101,7 +101,7 @@ reference_datasets <- function(file, used) {
     datasets <- datasets[order(datasets$dataset), ]
     columns <- c("dataset", "seed", "error", "warning")
     data.frame(
-      task = parts[3],
+      setting = parts[3],
       method = parts[4],
       datasets[columns],
       row.names = NULL

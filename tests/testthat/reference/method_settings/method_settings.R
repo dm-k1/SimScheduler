@@ -20,10 +20,10 @@ resampled <- function(x, trim, draws) {
 }
 
 table_of <- function(results) {
-  tasks <- split(results, paste(results$task, results$method))
+  tasks <- split(results, paste(results$setting, results$method))
   rows <- lapply(tasks, function(one) {
     data.frame(
-      task = one$task[1],
+      setting = one$setting[1],
       method = one$method[1],
       trim = one$trim[1],
       draws = one$draws[1],

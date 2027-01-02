@@ -1,4 +1,4 @@
-"task","method","status","asked_for","failed","precision","target"
+"setting","method","status","asked_for","failed","precision","target"
 "sample_of_n3",NA,"done",109,0,0.058420941950094618,0.059999999999999998
 "sample_of_n5",NA,"done",216,0,0.029920883731514702,0.029999999999999999
 "sample_of_n6",NA,"done",68,0,0.053398089863345488,0.059999999999999998

@@ -1,4 +1,4 @@
-"mean","covered","dataset","n","task","error"
+"mean","covered","dataset","n","setting","error"
 1.6602939827018612,FALSE,1,3,"sample_of_n3",NA
 1.1708765456640327,TRUE,2,3,"sample_of_n3",NA
 0.77553594336336595,TRUE,3,3,"sample_of_n3",NA

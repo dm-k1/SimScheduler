@@ -1,24 +1,35 @@
 ## Batches come back in another order in every run. It must not change what a
 ## study gives: not what it decides, and not its results
 
-## Not enough per method, but with both there are enough. So the method that is
-## back first asks for more datasets, that are not needed in the end
-pooled <- "pooled <- function(results) 1 / nrow(results)"
+## Dataset 3 is odd: the median fails on it, and it alone makes the mean not
+## precise enough. So when the mean is back first it asks for more datasets, that
+## are not needed in the end: dataset 3 counts for none
+not_odd <- "not_odd <- function(results) if (max(results$value) > 5) 0.1 else 0.01"
 
 test_that("a dataset that failed but was not needed does not set a task aside", {
+  # the mean fails on five datasets that are not needed
   code <- sub(
     "mean(x),",
-    "if (x[1] > 1) stop('no fit') else mean(x),",
+    "if (x[1] > 50) stop('no fit') else mean(x),",
     compare_code,
     fixed = TRUE
   )
-  code <- sub("rnorm(n)", "rnorm(n) + 9 * (dataset > 10)", code, fixed = TRUE)
-  code <- sub("(n) rnorm", "(n, dataset) rnorm", code, fixed = TRUE)
-  code <- sub("x[1] > 1)", "x[1] > 5)", code, fixed = TRUE)
+  code <- sub("median(x) +", "stop_if_odd(x) +", code, fixed = TRUE)
+  code <- sub(
+    "(n) rnorm(n)",
+    "(n, dataset) rnorm(n) + 20 * (dataset == 3) + 99 * (dataset %in% 13:17)",
+    code,
+    fixed = TRUE
+  )
+  code <- paste(
+    "stop_if_odd <- function(x) if (x[1] > 10) stop('odd') else median(x)",
+    code,
+    sep = "\n"
+  )
   run <- function(back_first) {
     study <- local_compare(
-      paste(code, pooled),
-      stopping = "precision_measure = create_measure(pooled)(0.07), first_datasets = 10, batch = 5"
+      paste(code, not_odd),
+      stopping = "precision_measure = create_measure(not_odd)(0.07), first_datasets = 10, batch = 5"
     )
     progress <- run_in_order(
       study,
@@ -29,10 +40,11 @@ test_that("a dataset that failed but was not needed does not set a task aside", 
   }
   one <- run("/mean/")
   other <- run("/the-median/")
-  expect_gt(one[[2]], 4) # some ran that were not needed
+  expect_gt(one[[2]], other[[2]]) # some ran that were not needed
   expect_identical(one[[1]]$status, c("done", "done"))
   expect_identical(other[[1]]$status, c("done", "done"))
-  expect_identical(one[[1]]$failed, other[[1]]$failed)
+  expect_identical(one[[1]]$failed, c(0L, 1L))
+  expect_identical(other[[1]]$failed, c(0L, 1L))
 })
 
 ## Each method fails sometimes, and the first round is not always enough

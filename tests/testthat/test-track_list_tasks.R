@@ -28,7 +28,7 @@ task_with <- function(wanted, failed = numeric(), id = "s/a", methods = id) {
       arg_n = 5,
       arg_q = NA,
       label_size = "small",
-      task = "generate_n5"
+      setting = "generate_n5"
     ),
     taken = c("dataset", "n", "size"),
     wanted = wanted,
@@ -82,7 +82,7 @@ test_that("the results of a task are those of the datasets it uses, in order, wi
       n = 5,
       q = NA,
       size = "small",
-      task = "generate_n5"
+      setting = "generate_n5"
     )
   )
   expect_null(results())

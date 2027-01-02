@@ -69,7 +69,7 @@ results_in_run <- function(run, opened) {
 has_result_files <- function(opened) file.exists(opened$results_file)
 
 write_results <- function(opened, results, file = opened$results_file) {
-  first <- c("task", "dataset", names(for_results(opened$tasks[[1]]$row)))
+  first <- c("setting", "dataset", names(for_results(opened$tasks[[1]]$row)))
   results <- results[union(intersect(first, names(results)), names(results))]
   results <- cbind(
     master_seed = rep(opened$seed, nrow(results)),
@@ -84,7 +84,7 @@ write_results <- function(opened, results, file = opened$results_file) {
 ## Says how many datasets failed, with any method, and what happens with them
 tell_about_failed <- function(opened, results) {
   failed <- !is.na(results$error)
-  many <- length(unique(paste(results$task, results$dataset)[failed]))
+  many <- length(unique(paste(results$setting, results$dataset)[failed]))
   if (many == 0) {
     return(invisible())
   }

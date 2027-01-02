@@ -6,7 +6,7 @@
 \usage{
 rerun_datasets(
   study,
-  task,
+  setting,
   datasets,
   method = NULL,
   workers = 0,
@@ -18,7 +18,8 @@ rerun_datasets(
 \item{study}{The study's name, when the working folder is its project or the
 folder around it, or else its file.}
 
-\item{task}{The name of one setting, as in the column \code{task} of the results.}
+\item{setting}{The name of one setting, as in the column \code{setting} of the
+results.}
 
 \item{datasets}{The numbers of the datasets, as in the column \code{dataset}.}
 
@@ -29,7 +30,7 @@ is your own R session.}
 
 \item{save_results, save_data}{Save \code{results} as \code{results.csv}, or the data as
 \code{data.rds}? They come in \verb{reruns/<study>/<date and time>/} in the project
-folder. \code{data.rds} is a list with the \code{study}, \code{task}, \code{master_seed} and
+folder. \code{data.rds} is a list with the \code{study}, \code{setting}, \code{master_seed} and
 \code{data}.}
 }
 \value{

@@ -20,10 +20,10 @@ t_interval <- function(data, truth) {
 
 ## The results table
 coverage_table <- function(results) {
-  tasks <- unname(split(results, results$task))
+  settings <- unname(split(results, results$setting))
   do.call(
     rbind,
-    lapply(tasks, function(one) {
+    lapply(settings, function(one) {
       data.frame(
         shape = one$shape[1],
         n = one$n[1],

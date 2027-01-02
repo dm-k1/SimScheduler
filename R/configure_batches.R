@@ -64,7 +64,7 @@ work_of <- function(run, id, datasets) {
     arguments = task$arguments,
     datasets = datasets,
     seeds = seeds,
-    analysis_seeds = seed_analysis(seeds, task, datasets),
+    analysis_seeds = seed_analysis(seeds, datasets),
     taken = task$taken,
     full = run$full
   )

@@ -7,17 +7,17 @@
 ##    |- a seed per dataset           seed_dataset(): from the function in
 ##    |    |                          `generate`, the arguments it gets, and the
 ##    |    |                          number of the dataset
-##    |    `- a seed per analysis     seed_analysis(): from the dataset's seed
-##    |                               and number, and the method with its settings
+##    |    `- a seed for the analysis seed_analysis(): from the dataset's seed
+##    |                               and number, the same for every method
 ##    |- a seed for the stopping rule seed_stopping(): from the same function and
 ##    |                               arguments as the data
 ##    `- a seed for `summarise`       seed_summarise(): from the name of its
 ##                                    function
 ##
 ##  A seed is made from names only: not from the study, the batch, the worker or
-##  any order. So the same dataset always gives the same numbers, and every
-##  method gets the same data. The line of steps makes the seeds, and a worker
-##  only uses them.
+##  any order. So the same dataset always gives the same numbers. Every method
+##  gets the same data, and starts at the same random numbers. The line of steps
+##  makes the seeds, and a worker only uses them.
 ## =====================================================================
 
 ## The master seed must be one whole number that R can use
@@ -35,7 +35,7 @@ check_master_seed <- function(seed) {
 
 ## How seeds are made, saved in every batch. Change it when something here
 ## gives other seeds: a study is then not continued with a mix of the two
-seeds_made_with <- "md5, alphabetical"
+seeds_made_with <- "md5, alphabetical, without method"
 
 ## One for each of `datasets`. Not one per batch, so the batch size does not
 ## change the results
@@ -43,14 +43,11 @@ seed_dataset <- function(master_seed, task, datasets) {
   seeds_from("dataset", master_seed, name_of_data(task), datasets)
 }
 
-## One for each of `datasets`, from their own seeds
-seed_analysis <- function(dataset_seeds, task, datasets) {
-  method <- if (is.null(task$method_name)) {
-    ""
-  } else {
-    alphabetical_name(task$method_name, task$fns$settings)
-  }
-  seeds_from("analysis", dataset_seeds, method, datasets)
+## One for each of `datasets`, from their own seeds. Not the same seed: that
+## would repeat the random numbers that made the data. Not one per method, so
+## that only the method differs
+seed_analysis <- function(dataset_seeds, datasets) {
+  seeds_from("analysis", dataset_seeds, "", datasets)
 }
 
 ## So a measure that draws random numbers (a bootstrap) gives the same

@@ -5,6 +5,33 @@
   continued or run again: move or delete the folder of the study in `batches/`
   to run it from the start. A `summarise` that draws random numbers gives another
   table for older results too.
+* Breaking change: every method now starts its analysis of a dataset at the same
+  random numbers, whatever its name and arguments. So only the method differs.
+  Methods that draw random numbers give other results than before.
+* Breaking change: a measure is always about one analysis. With `methods`, each
+  method is measured by itself, and the least precise one decides. A measure of
+  your own no longer has to split the methods, and cannot compare them: for that,
+  do all of it in one `analyse`. `mcse_of_means()` gives one number, for the
+  results of one analysis.
+* Breaking change: the column `task` is now `setting` in the results, the
+  progress table, `read_study()$tasks` and what a measure gets. A plan keeps
+  `task`, with a number. So with two rows in the plan:
+
+  | `task` | `generate` | `arg_sample_of_n` |
+  |---|---|---|
+  | 1 | `sample_of` | 10 |
+  | 1 | `sample_of` | 50 |
+
+  the results have:
+
+  | `mean` | `dataset` | `n` | `setting` |
+  |---|---|---|---|
+  | 0.93 | 1 | 10 | `sample_of_n10` |
+  | 1.02 | 1 | 50 | `sample_of_n50` |
+
+  Change `results$task` in your `summarise` too: R does not always give an error
+  for a column that is not there.
+* Breaking change: the argument `task` of `read_batch()` is now `setting`.
 * The order in which you write arguments, methods, tasks or rows
   no longer changes the random numbers. Names and folders stay as you write
   them.
@@ -70,13 +97,13 @@
   scale = c(0.5, 1))`. Every combination is a method, `analyse` calls
   `method(data)` as before, and the results have a column for each argument. A
   list of functions works as it did.
-* The new `rerun_datasets()` runs chosen datasets of a task again, also several
+* The new `rerun_datasets()` runs chosen datasets of a setting again, also several
   at once and on workers. It gives their data, their results, if they are the
   same as what is saved, and the errors themselves with the calls that led to
   them. It saves nothing unless you ask, and never in `batches/`. Changed code
   is a warning.
 * Breaking change: `run_one()` and `rerun_batch()` are gone. Use
-  `rerun_datasets(study, task, 7)` for one dataset: `data` is now a list by the
+  `rerun_datasets(study, setting, 7)` for one dataset: `data` is now a list by the
   number of the dataset, and a failure is in `errors` and no longer stops. For a
   batch, use the numbers in `read_batch()$datasets$dataset`.
 * Every task now gets one batch first, so the time that is left is known sooner.

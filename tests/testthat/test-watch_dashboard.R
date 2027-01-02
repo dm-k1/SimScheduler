@@ -4,7 +4,7 @@ now <- as.POSIXct("2026-01-01 12:00:00", tz = "UTC")
 made_up_run <- function(tasks = list(), about = list(), events = NULL) {
   table <- data.frame(
     study = "a_study",
-    task = c("mean_n10", "mean_n20", "mean_n30"),
+    setting = c("mean_n10", "mean_n20", "mean_n30"),
     method = NA_character_,
     group = c("mean_n10", "mean_n20", "mean_n30"),
     precision_measure = "measure_own",
@@ -123,7 +123,7 @@ test_that("a task that is done leaves the list, and one that waits is counted", 
 test_that("it never is larger than the window, and shows both lists", {
   many <- made_up_run()
   many$tasks <- many$tasks[rep(1:3, 30), ]
-  many$tasks$task <- many$tasks$group <- paste0(
+  many$tasks$setting <- many$tasks$group <- paste0(
     "a_very_long_name_of_a_task_n",
     1:90
   )
@@ -131,7 +131,7 @@ test_that("it never is larger than the window, and shows both lists", {
     at = now - 1:50,
     study = "a_study",
     kind = "done",
-    task = paste0("a_very_long_name_of_a_task_n", 1:50),
+    setting = paste0("a_very_long_name_of_a_task_n", 1:50),
     count = "100",
     note = "datasets"
   )
@@ -174,12 +174,17 @@ test_that("it says when the run gives no news, is over or begins", {
 test_that("a name that is too long keeps what tells tasks apart", {
   tasks <- data.frame(
     study = c("a", "a", "a", "b"),
-    task = c("known_k3_n50_far", "known_k3_n60_far", "other_k3_n50", "known_x")
+    setting = c(
+      "known_k3_n50_far",
+      "known_k3_n60_far",
+      "other_k3_n50",
+      "known_x"
+    )
   )
   short <- function(wide) {
-    short_names(tasks$task[1:3], wide, tasks$study[1:3], tasks)
+    short_names(tasks$setting[1:3], wide, tasks$study[1:3], tasks)
   }
-  expect_identical(short(16), tasks$task[1:3])
+  expect_identical(short(16), tasks$setting[1:3])
   expect_identical(short(12), c("known_n50", "known_n60", "other_k3_n50"))
   expect_identical(cut_middle("abcdefghij", 6), "ab..ij")
 })
@@ -221,9 +226,9 @@ test_that("the numbers of all lines are right under each other", {
 
 test_that("each column says what it is, and method only when there are methods", {
   heading <- function(run) grep("^RUNNING", shown(run), value = TRUE)
-  expect_match(heading(made_up_run()), "^RUNNING  task +datasets")
+  expect_match(heading(made_up_run()), "^RUNNING  setting +datasets")
   methods <- made_up_run(list(method = c("mean", NA, "trimmed_mean")))
-  expect_match(heading(methods), "^RUNNING  task +method +datasets")
+  expect_match(heading(methods), "^RUNNING  setting +method +datasets")
   # names begin below their heading, and numbers end below it
   start <- function(name) regexpr(name, heading(methods))[1]
   lines <- grep("mean_n", shown(methods), value = TRUE)
@@ -240,7 +245,7 @@ test_that("what happened has its numbers under each other, and fits", {
     at = now - 1:4,
     study = "a_study",
     kind = c("needs", "done", "failed", "set aside"),
-    task = c("mean_n10", "mean_n20", "mean_n30", "mean_n30"),
+    setting = c("mean_n10", "mean_n20", "mean_n30", "mean_n30"),
     count = c("5", "1200", "1", ""),
     note = c(
       "datasets more",
@@ -267,14 +272,14 @@ test_that("methods with settings can be told apart, also when they are long", {
   )
   run <- made_up_run()
   run$tasks <- run$tasks[rep(1, 10), ]
-  run$tasks$task <- rep(c("make_n50_beta0", "make_n50_beta0.5"), each = 5)
-  run$tasks$group <- run$tasks$task
+  run$tasks$setting <- rep(c("make_n50_beta0", "make_n50_beta0.5"), each = 5)
+  run$tasks$group <- run$tasks$setting
   run$tasks$method <- rep(method, 2)
   run$events <- data.frame(
     at = now - 1:3,
     study = "a_study",
     kind = c("set aside", "failed", "done"),
-    task = c(
+    setting = c(
       paste0("make_n50_beta0/", method[3]),
       "make_n50_beta0/the-t-test",
       "make_n50_beta0.5"

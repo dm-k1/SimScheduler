@@ -64,7 +64,7 @@ test_that("it says so when there is no run, and a half written file is no proble
   expect_null(read_run(folder))
   log <- file.path(folder, "progress", "b.log")
   writeLines(c("2026-01-01T10:00:00Z\tdone\tn1\t5\tdatasets", "2026-01-"), log)
-  expect_identical(read_events(sub("log$", "dcf", log))$task, "n1")
+  expect_identical(read_events(sub("log$", "dcf", log))$setting, "n1")
 })
 
 test_that("only the run that wrote last is shown, with all its studies", {

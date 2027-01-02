@@ -10,8 +10,7 @@ test_that("a batch has a number that is free, and both seeds of each dataset, fo
     batches = 2,
     arguments = arguments,
     row = data.frame(generate = "sample_of"),
-    fns = list(generate = function() NULL, method = mean),
-    method_name = "mean"
+    fns = list(generate = function() NULL, method = mean)
   )
   run$tasks <- list(a = task)
   run$new_batches <- list()
@@ -25,9 +24,9 @@ test_that("a batch has a number that is free, and both seeds of each dataset, fo
   expect_equal(
     unlist(lapply(work, `[[`, "analysis_seeds")),
     c(
-      seed_analysis(seeds[1], task, 1),
-      seed_analysis(seeds[2], task, 2),
-      seed_analysis(seeds[3], task, 3)
+      seed_analysis(seeds[1], 1),
+      seed_analysis(seeds[2], 2),
+      seed_analysis(seeds[3], 3)
     )
   )
 })

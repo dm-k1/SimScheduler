@@ -1,4 +1,4 @@
-"total","dataset","rate","task","error"
+"total","dataset","rate","setting","error"
 1,1,0.5,"counts_of_rate0.5",NA
 NA,2,0.5,"counts_of_rate0.5","no counts"
 2,3,0.5,"counts_of_rate0.5",NA

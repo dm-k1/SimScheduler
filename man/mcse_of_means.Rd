@@ -6,17 +6,18 @@
 \usage{
 mcse_of_means(
   results,
-  measured = setdiff(names(results), c("task", "method", "dataset"))
+  measured = setdiff(names(results), c("setting", "method", "dataset"))
 )
 }
 \arguments{
-\item{results}{A data frame, with a column \code{dataset}.}
+\item{results}{A data frame with the results of one analysis, and a column
+\code{dataset}.}
 
 \item{measured}{The name of the column that the analysis put in \code{measured}.
 \code{\link[=run_simulations]{run_simulations()}} fills this in.}
 }
 \value{
-A number per mean: one, or one for each \code{task} and \code{method}.
+One number.
 }
 \description{
 What \code{\link[=measure_mcse]{measure_mcse()}} measures: with \code{measure_mcse(0.015)}, a setting runs
@@ -24,17 +25,13 @@ until the MCSE of its mean is at most 0.015. For a mean that is \code{sd(x) / sq
 \code{\link[=mcse_proportion]{mcse_proportion()}}.
 }
 \details{
-It needs one column in \code{measured}, with one number per dataset. With methods
-there is an MCSE for each. When the analysis gives more, such as an estimate
-for every slope, you decide what must be precise enough: make a measure of your
+It is about one analysis: one column in \code{measured}, with one number per
+dataset. With methods each has an MCSE, and the largest decides. When the
+analysis gives more, such as an estimate for every slope, you decide what must be precise enough: make a measure of your
 own with \code{\link[=create_measure]{create_measure()}}.
 }
 \examples{
-results <- data.frame(
-  dataset = rep(1:20, each = 2),
-  method = c("a", "b"),
-  value = rnorm(40)
-)
+results <- data.frame(dataset = 1:20, value = rnorm(20))
 mcse_of_means(results)
 }
 \seealso{

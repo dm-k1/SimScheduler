@@ -23,7 +23,7 @@ test_that("a rounding error does not add a dataset", {
 
 test_that("an MCSE is measured for one column with one number per dataset", {
   results <- data.frame(
-    task = "t",
+    setting = "t",
     dataset = 1:20,
     covered = TRUE,
     value = 1:20
@@ -44,7 +44,7 @@ test_that("an MCSE is measured for one column with one number per dataset", {
     "one column.*has 2: `covered` and `value`.*create_measure"
   )
   expect_error(mcse_of_means(results, character()), "one column.*has 0")
-  expect_error(mcse_of_means(results, "task"), "needs numbers")
+  expect_error(mcse_of_means(results, "setting"), "needs numbers")
   expect_error(
     mcse_of_means(rbind(results, results), "value"),
     "one number per dataset.*create_measure"
@@ -56,13 +56,9 @@ test_that("an MCSE is measured for one column with one number per dataset", {
   )
 })
 
-test_that("every method has an MCSE of its own", {
-  results <- data.frame(
-    task = "a",
-    method = c("y", "x"),
-    dataset = rep(1:50, each = 2),
-    value = rep(c(0.5, 10), 50) * rep(c(-1, 1), each = 2, length.out = 100)
-  )
-  sds <- vapply(c(0.5, 10), function(x) sd(rep(c(-x, x), 25)), 1)
-  expect_equal(mcse_of_means(results), sds / sqrt(50))
+test_that("the MCSE is that of one analysis, so not of several methods together", {
+  one <- data.frame(setting = "a", method = "y", dataset = 1:50, value = 1:50)
+  expect_equal(mcse_of_means(one), sd(1:50) / sqrt(50))
+  other <- transform(one, method = "x")
+  expect_error(mcse_of_means(rbind(one, other)), "one number per dataset")
 })

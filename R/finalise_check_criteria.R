@@ -27,7 +27,7 @@ every_task_done <- function(run, progress) {
     first <- if (length(with_error) > 0) with_error[[1]] else 1
     # nolint next: object_usage_linter. In the message.
     why <- c(errors[[first]], progress$status[wrong[first]])[[1]]
-    names <- c(progress$task[wrong[first]], progress$method[wrong[first]])
+    names <- c(progress$setting[wrong[first]], progress$method[wrong[first]])
     # nolint next: object_usage_linter. In the message.
     name <- paste(stats::na.omit(names), collapse = "/")
     cli::cli_abort(
@@ -72,7 +72,7 @@ same_again <- function(run, progress) {
   results <- dplyr::bind_rows(lapply(again[[1]], `[[`, "results"))
   if (!isTRUE(all.equal(saved$results, results))) {
     # nolint next: object_usage_linter. In the message.
-    task <- progress$task[1]
+    task <- progress$setting[1]
     cli::cli_abort(
       "{task}: a dataset does not give the same results when it is run again.",
       call = called_function()
@@ -91,7 +91,7 @@ cost_known <- function(run, progress) {
   plan <- make_plan(simulation)
   rounds <- vapply(
     run$tasks,
-    function(task) task$target$first_round(plan[plan$task == task$name, ]),
+    function(task) task$target$first_round(plan[plan$setting == task$name, ]),
     1
   )
   per_dataset <- progress$core_hours / progress$asked_for

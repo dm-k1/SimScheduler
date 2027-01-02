@@ -29,15 +29,9 @@ estimators <- list(
   }
 )
 
-## The largest standard error of the methods, by the bootstrap
+## The standard error of one method, by the bootstrap
 bootstrapped <- function(results) {
-  by_method <- split(results$value, results$method)
-  errors <- vapply(
-    by_method,
-    function(x) sd(replicate(50, mean(sample(x, replace = TRUE)))),
-    1
-  )
-  max(errors)
+  sd(replicate(50, mean(sample(results$value, replace = TRUE))))
 }
 
 measure_bootstrap <- create_measure(
@@ -46,7 +40,7 @@ measure_bootstrap <- create_measure(
 )
 
 table_of <- function(results) {
-  tasks <- split(results, paste(results$task, results$method))
+  tasks <- split(results, paste(results$setting, results$method))
   rows <- lapply(names(tasks), function(name) {
     one <- tasks[[name]]
     data.frame(

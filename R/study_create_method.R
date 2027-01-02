@@ -90,12 +90,11 @@ print.simulation_method <- function(x, ...) {
 
 ## The argument `methods` as the engine uses it: a function per method, and a
 ## table with a row for each and a column for each setting. list(methods,
-## settings, names). `names`: by the name of each, that of its item in the list,
-## so without the settings
+## settings)
 expand_methods <- function(methods) {
   check_methods(methods)
   if (is.null(methods)) {
-    return(list(methods = NULL, settings = NULL, names = NULL))
+    return(list(methods = NULL, settings = NULL))
   }
   # by position: two can have the same name, with other settings
   each <- unname(Map(expand_method, names(methods), methods))
@@ -106,12 +105,7 @@ expand_methods <- function(methods) {
   settings <- dplyr::bind_rows(tables)
   # not in the order of the list, so another one does not change saved work
   settings <- settings[sort(names(settings), method = "radix")]
-  given <- rep(names(methods), lengths(lapply(each, `[[`, "methods")))
-  list(
-    methods = expanded,
-    settings = settings,
-    names = stats::setNames(given, names(expanded))
-  )
+  list(methods = expanded, settings = settings)
 }
 
 ## One item of that list: a function, or one with settings

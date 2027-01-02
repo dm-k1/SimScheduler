@@ -251,21 +251,35 @@ test_that("a run that stops in between goes on to the same results", {
   expect_equal(read_results(study), read_results(whole))
 })
 
-test_that("a measure that needs all methods waits for them", {
+test_that("a measure sees one method at a time, and the least precise one decides", {
   code <- paste(
     compare_code,
     "
-    difference <- function(results) {
-      by_method <- split(results$value, results$method)
-      stopifnot(length(by_method) == 2)
-      sd(by_method[[1]] - by_method[[2]]) / sqrt(length(by_method[[1]]))
+    one_method <- function(results) {
+      stopifnot(length(unique(results$method)) == 1)
+      stopifnot(!anyDuplicated(results$dataset))
+      sd(results$value) / sqrt(nrow(results))
     }"
   )
-  progress <- quiet_run(local_compare(
+  own <- local_compare(
     code,
-    stopping = "precision_measure = create_measure(difference)(0.05), first_datasets = 10, batch = 5"
-  ))
+    stopping = "precision_measure = create_measure(one_method)(0.1), first_datasets = 10, batch = 5"
+  )
+  ready <- local_compare(
+    code,
+    stopping = "precision_measure = measure_mcse(0.1), first_datasets = 10, batch = 5"
+  )
+  progress <- quiet_run(own)
   expect_identical(progress$status, c("done", "done"))
+  decided <- c("asked_for", "precision")
+  expect_equal(progress[decided], quiet_run(ready)[decided])
+  results <- read_results(own)
+  each <- vapply(
+    split(results$value, results$method),
+    function(x) sd(x) / sqrt(length(x)),
+    1
+  )
+  expect_equal(progress$precision, rep(max(each), 2))
 })
 
 test_that("the data and the analysis each get their own arguments", {
@@ -299,20 +313,42 @@ test_that("the data and the analysis each get their own arguments", {
 })
 
 test_that("datasets that were asked for early do not run when they are not needed", {
-  # per method 0.1, which is not enough; with both 0.05. The first method takes
-  # longest, but its early batch waits for the last one of the second method
+  # dataset 3 makes the mean not precise enough, so it asks for more. Then the
+  # median fails on that one, so it counts for none, and only dataset 11 is
+  # needed. The first method takes longest, but its early batches wait for the
+  # last one of the second method
+  code <- sub(
+    "mean(x)",
+    "{ Sys.sleep(0.02); mean(x) }",
+    compare_code,
+    fixed = TRUE
+  )
+  code <- sub(
+    "median(x) +",
+    "(if (x[1] > 10) stop('odd') else median(x)) +",
+    code,
+    fixed = TRUE
+  )
+  code <- sub(
+    "(n) rnorm(n)",
+    "(n, dataset) rnorm(n) + 20 * (dataset == 3)",
+    code,
+    fixed = TRUE
+  )
   code <- paste(
-    sub("mean(x)", "{ Sys.sleep(0.02); mean(x) }", compare_code, fixed = TRUE),
-    "pooled <- function(results) 1 / nrow(results)"
+    code,
+    "not_odd <- function(results) if (max(results$value) > 5) 0.1 else 0.01",
+    sep = "\n"
   )
   study <- local_compare(
     code,
-    stopping = "precision_measure = create_measure(pooled)(0.07), first_datasets = 10, batch = 5"
+    stopping = "precision_measure = create_measure(not_odd)(0.07), first_datasets = 10, batch = 5"
   )
   progress <- quiet_run(study)
   expect_identical(progress$status, c("done", "done"))
   expect_equal(progress$asked_for, c(10, 10))
-  expect_length(saved_files(study), 4)
+  # with datasets 11 to 15 for both, and not 16 to 25 for the mean
+  expect_length(saved_files(study), 6)
 })
 
 test_that("a method that is added later also runs the datasets where another failed", {

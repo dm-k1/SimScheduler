@@ -1,4 +1,4 @@
-"task","method","set_aside"
+"setting","method","set_aside"
 "sample_of_normal_n8","mean",FALSE
 "sample_of_normal_n8","resampled",FALSE
 "sample_of_normal_n20","mean",TRUE

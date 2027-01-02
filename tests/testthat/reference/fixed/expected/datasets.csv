@@ -1,4 +1,4 @@
-"task","method","dataset","seed","error","warning"
+"setting","method","dataset","seed","error","warning"
 "counts_of_rate0.5",NA,1,1579789645,NA,NA
 "counts_of_rate0.5",NA,2,90819744,"no counts",NA
 "counts_of_rate0.5",NA,3,898671075,NA,NA

@@ -127,7 +127,7 @@ track_add_failed <- function(results, failed) {
 
 ## With the arguments and labels of the task, and its name
 track_add_plan <- function(results, task) {
-  from_plan <- cbind(for_results(task$row), task$row["task"])
+  from_plan <- cbind(for_results(task$row), task$row["setting"])
   # what is NA in the plan can be a column of the results
   from_plan <- from_plan[setdiff(names(from_plan), names(results))]
   cbind(
@@ -140,7 +140,7 @@ track_add_plan <- function(results, task) {
 ## Without the datasets that failed. One that failed with one method is left out
 ## for all, so every method has the same ones. `results`: with all of them
 without_failed <- function(results) {
-  dataset <- paste(results$task, results$dataset)
+  dataset <- paste(results$setting, results$dataset)
   failed <- unique(dataset[!is.na(results$error)])
   results <- results[!dataset %in% failed, names(results) != "error"]
   rownames(results) <- NULL

@@ -20,14 +20,15 @@
 #'
 #' @param study The study's name, when the working folder is its project or the
 #'   folder around it, or else its file.
-#' @param task The name of one setting, as in the column `task` of the results.
+#' @param setting The name of one setting, as in the column `setting` of the
+#'   results.
 #' @param datasets The numbers of the datasets, as in the column `dataset`.
 #' @param method For a study with `methods`: one of them. `NULL`: all.
 #' @param workers How many datasets, or batches of them, run at the same time. 0
 #'   is your own R session.
 #' @param save_results,save_data Save `results` as `results.csv`, or the data as
 #'   `data.rds`? They come in `reruns/<study>/<date and time>/` in the project
-#'   folder. `data.rds` is a list with the `study`, `task`, `master_seed` and
+#'   folder. `data.rds` is a list with the `study`, `setting`, `master_seed` and
 #'   `data`.
 #' @returns A list with
 #'   * `data`: what `generate` made, a list by the number of the dataset, such
@@ -51,7 +52,7 @@
 #' again$compared
 rerun_datasets <- function(
   study,
-  task,
+  setting,
   datasets,
   method = NULL,
   workers = 0,
@@ -62,7 +63,7 @@ rerun_datasets <- function(
   check_rerun_settings(workers, save_results, save_data)
   opened <- open_study(study_file_of(study))
   check_seeds_made_with(opened)
-  tasks <- find_tasks(opened, task, method)
+  tasks <- find_tasks(opened, setting, method)
   warn_about_other_code(tasks)
   if (is.null(first_saved_batch(opened$folder))) {
     cli::cli_inform(
@@ -79,7 +80,7 @@ rerun_datasets <- function(
     errors = errors_in(tasks, batches)
   )
   tell_rerun(again)
-  save_rerun(opened, task, again, save_results, save_data)
+  save_rerun(opened, setting, again, save_results, save_data)
   again
 }
 
@@ -102,9 +103,9 @@ rerun_datasets <- function(
 #' run_simulations(study, workers = 0)
 #' batch <- read_batch(study, "sample_of_skewed_n10_mean1", 1)
 #' batch$datasets
-read_batch <- function(study, task, number, method = NULL) {
+read_batch <- function(study, setting, number, method = NULL) {
   opened <- open_study(study_file_of(study))
-  batches <- read_batches(find_one_task(opened, task, method)$folder)
+  batches <- read_batches(find_one_task(opened, setting, method)$folder)
   batches[[as.character(number)]] %||%
     cli::cli_abort(
       "There is no batch {number}. There are: {names(batches)}.",
@@ -368,7 +369,7 @@ tell_rerun <- function(again) {
 }
 
 ## In a folder of its own, and never in batches/
-save_rerun <- function(opened, task, again, save_results, save_data) {
+save_rerun <- function(opened, setting, again, save_results, save_data) {
   if (!save_results && !save_data) {
     return(invisible())
   }
@@ -383,7 +384,7 @@ save_rerun <- function(opened, task, again, save_results, save_data) {
   if (save_data) {
     data <- list(
       study = opened$name,
-      task = task,
+      setting = setting,
       master_seed = opened$seed,
       data = again$data
     )
@@ -415,17 +416,17 @@ new_rerun_folder <- function(reruns, now = Sys.time()) {
 
 ## The tasks of a row of the plan: one, or one per method. `method`: only that
 ## one
-find_tasks <- function(opened, task, method = NULL) {
-  if (length(task) != 1) {
+find_tasks <- function(opened, setting, method = NULL) {
+  if (length(setting) != 1) {
     cli::cli_abort(
-      "{.arg task} must be the name of one task.",
+      "{.arg setting} must be the name of one setting.",
       call = called_function()
     )
   }
-  tasks <- Filter(function(one) one$name == task, opened$tasks)
+  tasks <- Filter(function(one) one$name == setting, opened$tasks)
   if (length(tasks) == 0) {
     cli::cli_abort(
-      "{opened$name} has no task {.val {task}}.",
+      "{opened$name} has no setting {.val {setting}}.",
       call = called_function()
     )
   }
@@ -438,7 +439,7 @@ find_tasks <- function(opened, task, method = NULL) {
   )
   if (length(found) == 0) {
     cli::cli_abort(
-      "{task} has no method {.val {method}}.",
+      "{setting} has no method {.val {method}}.",
       call = called_function()
     )
   }
@@ -447,8 +448,8 @@ find_tasks <- function(opened, task, method = NULL) {
 
 ## The same, but one task: an error when the row has several and `method` does
 ## not say which
-find_one_task <- function(opened, task, method) {
-  tasks <- find_tasks(opened, task, method)
+find_one_task <- function(opened, setting, method) {
+  tasks <- find_tasks(opened, setting, method)
   if (length(tasks) > 1) {
     # nolint next: object_usage_linter. In the message.
     methods <- vapply(tasks, function(one) one$arguments$method, "")

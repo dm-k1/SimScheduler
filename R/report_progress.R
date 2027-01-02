@@ -114,7 +114,7 @@ tell <- function(run, name, kind, text, note, count = NA, about = name) {
   event <- list(
     at = now,
     study = sub("/.*", "", about),
-    task = sub("^[^/]*/", "", about),
+    setting = sub("^[^/]*/", "", about),
     kind = kind,
     count = count,
     note = note

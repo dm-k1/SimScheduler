@@ -70,17 +70,17 @@ test_that("the first setting of each task is tried, and a full run has all", {
   )
   for (mode in c("smoke", "dry")) {
     said <- says(progress <- run_simulations(study, mode = mode))
-    expect_identical(progress$task, c("number_n3", "number_n2"))
+    expect_identical(progress$setting, c("number_n3", "number_n2"))
     expect_equal(progress$asked_for, c(3, 3))
     expect_no_match(said, "first round")
   }
-  expect_length(quiet_run(study)$task, 4)
+  expect_length(quiet_run(study)$setting, 4)
 })
 
 test_that("every task gets the datasets asked for, whatever its stopping rule", {
   code <- sub(
     "aggregate(value ~ n, results, mean)",
-    "table(results$task)",
+    "table(results$setting)",
     fake_code,
     fixed = TRUE
   )
@@ -213,7 +213,7 @@ test_that("a mode says what runs, how far, and which checks there are", {
 test_that("a smoke test has every method, in a batch of two and a batch of one", {
   study <- local_compare(design = "n = c(5, 6)")
   said <- says(progress <- run_simulations(study, mode = "smoke"))
-  expect_identical(progress$task, rep("sample_of_n5", 2))
+  expect_identical(progress$setting, rep("sample_of_n5", 2))
   expect_identical(progress$method, c("mean", "the median"))
   batches <- saved_batches(tried_study(said))
   datasets <- lapply(unname(batches), function(one) one$datasets$dataset)

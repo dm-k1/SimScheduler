@@ -14,8 +14,7 @@ task_for_seed <- function(
       generate = generate,
       method = if (!is.null(method_name)) mean,
       settings = settings
-    ),
-    method_name = method_name
+    )
   )
 }
 
@@ -28,8 +27,7 @@ test_that("the seeds stay what they are: other ones change the results of every 
   )
   expect_equal(seed_dataset(0, task, 1:3), c(743448243, 203534032, 453200461))
   expect_equal(seed_dataset(0, bayes, 1:3), seed_dataset(0, task, 1:3))
-  expect_equal(seed_analysis(5, task, 1), 1475832874)
-  expect_equal(seed_analysis(5, bayes, 1), 565474875)
+  expect_equal(seed_analysis(5, 1), 1475832874)
   expect_equal(seed_stopping(0, task), 937888526)
   expect_equal(seed_summarise(0, "table_of"), 1884371858)
 })
@@ -132,6 +130,43 @@ test_that("another order of arguments, settings, methods or rows gives the same 
   )))
 })
 
+test_that("every method starts its analysis at the same random numbers", {
+  drawn <- function(methods = NULL) {
+    study <- local_study(
+      "n = 3",
+      "precision_measure = measure_count(4), batch = 2",
+      "
+      sample_of <- function(n) rnorm(n)
+      noise <- function(x, scale = 1) scale * rnorm(1)
+      later <- function(x) { rnorm(1); rnorm(1) }
+      with_method <- function(data, method) {
+        list(measured = data.frame(value = method(data), first = data[1]))
+      }
+      without <- function(data) {
+        list(measured = data.frame(value = noise(data), first = data[1]))
+      }",
+      generate = "sample_of",
+      analyse = if (is.null(methods)) "without" else "with_method",
+      methods = methods
+    )
+    quiet_run(study)
+    read_results(study)
+  }
+  results <- drawn(
+    "list(a = noise, b = noise, later = later,
+      scaled = create_method(noise, scale = c(1, 10)))"
+  )
+  by <- split(results$value, results$method)
+  expect_identical(by$b, by$a)
+  expect_identical(by$scaled_scale1, by$a)
+  expect_equal(by$scaled_scale10, 10 * by$a)
+  expect_false(any(by$later == by$a))
+  # as without methods, and not the numbers that made the data
+  alone <- drawn()
+  expect_identical(alone$value, by$a)
+  expect_false(any(alone$value == alone$first))
+})
+
 test_that("the name of the study is in no seed", {
   code <- "
     number <- function(n) rnorm(n)
@@ -198,7 +233,11 @@ test_that("every argument of a task is one of `generate`, so each task has data 
 test_that("the three ways to write a plan give the same seeds and names", {
   outcome <- function(study) {
     progress <- quiet_run(study)
-    list(progress$task, progress$asked_for, as.data.frame(read_results(study)))
+    list(
+      progress$setting,
+      progress$asked_for,
+      as.data.frame(read_results(study))
+    )
   }
   stopping <- "precision_measure = measure_count(3)"
   values <- outcome(local_study("n = c(1, 2)", stopping))

@@ -1,4 +1,4 @@
-test_that("one dataset can be run again, from the final table's task and dataset", {
+test_that("one dataset can be run again, from the final table's setting and dataset", {
   study <- local_study()
   quiet_run(study, seed = 3)
   table <- read.csv(file.path(
@@ -10,23 +10,26 @@ test_that("one dataset can be run again, from the final table's task and dataset
   expect_equal(table$value, read_results(study)$value)
   expect_named(
     table,
-    c("master_seed", "task", "dataset", "n", "value", "error")
+    c("master_seed", "setting", "dataset", "n", "value", "error")
   )
   row <- table[nrow(table) - 1, ]
-  one <- quiet_rerun(study, row$task, row$dataset)
+  one <- quiet_rerun(study, row$setting, row$dataset)
   expect_equal(one$results$value, row$value)
   expect_identical(one$data[[as.character(row$dataset)]], one$results$value)
-  expect_error(rerun_datasets(study, "no such", 1), "has no task \"no such\"")
+  expect_error(
+    rerun_datasets(study, "no such", 1),
+    "has no setting \"no such\""
+  )
 })
 
-test_that("only whole numbers, one task and known settings are accepted", {
+test_that("only whole numbers and one known setting are accepted", {
   study <- local_study()
   for (wrong in list(c(1, 7.5), 0, "1", NA, numeric())) {
     expect_error(rerun_datasets(study, "number_n1", wrong), "whole numbers")
   }
   expect_error(
     rerun_datasets(study, c("number_n1", "number_n2"), 1),
-    "one task"
+    "one setting"
   )
   expect_error(rerun_datasets(study, "number_n1", 1, workers = 1.5), "workers")
   expect_error(
@@ -240,7 +243,7 @@ test_that("results and data are saved when asked, in a folder of their own", {
   results <- read.csv(file.path(folders[1], "results.csv"))
   expect_equal(results$value, again$results$value)
   saved <- readRDS(file.path(folders[1], "data.rds"))
-  expect_identical(saved$task, "number_n1")
+  expect_identical(saved$setting, "number_n1")
   expect_identical(saved$data, again$data)
   expect_identical(snapshot(study), before)
 })

@@ -55,8 +55,19 @@
 #' setting. A setting is one kind of dataset: it has data of its own, and stops
 #' by itself. Methods are compared within a setting: see below.
 #'
-#' In the results and the progress table, the column `task` has the name of the
-#' setting, such as `sample_of_n10_mean1`.
+#' The plan has a number for each task, and a row for each setting:
+#'
+#' | `task` | `generate` | `arg_sample_of_n` |
+#' |---|---|---|
+#' | 1 | `sample_of` | 10 |
+#' | 1 | `sample_of` | 50 |
+#'
+#' The results and the progress table have the name of the setting:
+#'
+#' | `mean` | `dataset` | `n` | `setting` |
+#' |---|---|---|---|
+#' | 0.93 | 1 | 10 | `sample_of_n10` |
+#' | 1.02 | 1 | 50 | `sample_of_n50` |
 #'
 #' Every argument must be one of the `generate` function. It gets `dataset` too,
 #' the number of the dataset, if it has an argument with that name.
@@ -89,7 +100,7 @@
 #'   diagnostics. May be left out. It is not used to decide when a setting stops.
 #'
 #' Their columns need other names than the arguments and labels, `method` and
-#' the arguments of the methods (with `methods`), `task`, `dataset`, `master_seed` and `error`: the results get
+#' the arguments of the methods (with `methods`), `setting`, `dataset`, `master_seed` and `error`: the results get
 #' those from the plan and from SimScheduler. A name that is taken is an
 #' error, unless it is of a column that is `NA` in that row.
 #'
@@ -101,7 +112,7 @@
 #' **`summarise`** makes the results tables: a data frame, or a list of them
 #' with names. [run_simulations()] saves them when the study is done, and
 #' [summarise_results()] gives them. It gets the rows of all datasets, with
-#' `measured`, `other`, `dataset`, `task`, the arguments and the labels, and
+#' `measured`, `other`, `dataset`, `setting`, the arguments and the labels, and
 #' also the datasets that failed: see below.
 #'
 #' @section Datasets that fail:
@@ -218,9 +229,11 @@
 #' independent data, give [run_simulations()] another `seed`. The methods of a
 #' setting get the same data too.
 #'
-#' The analysis starts at a seed of its own, made from the dataset's seed and the
-#' name of the method with its arguments. A measure and `summarise` that draw
-#' random numbers have a seed too, so they give the same answer every time. The
+#' The analysis starts at a seed of its own, made from the dataset's seed and
+#' number. It is the same for every method, so that only the method differs. Two
+#' methods that do the same give the same answers; a method that draws more
+#' random numbers than another gets out of step with it. A measure and
+#' `summarise` that draw random numbers have a seed too, so they give the same answer every time. The
 #' functions can also use `master_seed`.
 #'
 #' A program outside R, such as Stan, needs a seed of its own: draw it in the
@@ -359,7 +372,6 @@ simulation <- function(
       measures = measures_of(plan, direct$measure, env),
       summarise = summarise,
       methods = expanded$methods,
-      method_names = expanded$names,
       settings = expanded$settings,
       names = list(
         # for the tasks of which the plan does not say it

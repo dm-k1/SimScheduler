@@ -129,10 +129,10 @@ saved:
 
     ## The results table
     coverage_table <- function(results) {
-      tasks <- unname(split(results, results$task))
+      settings <- unname(split(results, results$setting))
       do.call(
         rbind,
-        lapply(tasks, function(one) {
+        lapply(settings, function(one) {
           data.frame(
             shape = one$shape[1],
             n = one$n[1],
@@ -152,38 +152,38 @@ as below. For a fixed number of datasets, use
 `precision_measure = measure_count(500)`.
 
 Run it, and look at how many datasets each setting needed. The column
-`task` has its name:
+`setting` has its name:
 
 ``` r
 progress <- run_simulations(study, workers = 2)
 #> Initialising SimScheduler
 #> Loading study t_interval
 #> Running 4 tasks on 2 workers. To see how far it is: watch_progress()
-#> 00:52:05 t_interval/sample_of_skewed_n50_mean1: not precise enough yet, 350
+#> 01:32:45 t_interval/sample_of_skewed_n50_mean1: not precise enough yet, 350
 #> more datasets
-#> 00:52:05 t_interval/sample_of_skewed_n10_mean1: not precise enough yet, 350
+#> 01:32:45 t_interval/sample_of_normal_n10_mean1: not precise enough yet, 150
 #> more datasets
-#> 00:52:05 t_interval/sample_of_normal_n50_mean1: not precise enough yet, 150
+#> 01:32:46 t_interval/sample_of_skewed_n10_mean1: not precise enough yet, 350
 #> more datasets
-#> 00:52:05 t_interval/sample_of_normal_n10_mean1: not precise enough yet, 150
+#> 01:32:46 t_interval/sample_of_normal_n50_mean1: not precise enough yet, 150
 #> more datasets
-#> 00:52:05 t_interval/sample_of_skewed_n50_mean1: done, 450 datasets, precise
+#> 01:32:46 t_interval/sample_of_skewed_n50_mean1: done, 450 datasets, precise
 #> enough
-#> 00:52:06 t_interval/sample_of_skewed_n10_mean1: done, 450 datasets, precise
+#> 01:32:46 t_interval/sample_of_normal_n10_mean1: done, 250 datasets, precise
 #> enough
-#> 00:52:06 t_interval/sample_of_normal_n50_mean1: done, 250 datasets, precise
+#> 01:32:47 t_interval/sample_of_skewed_n10_mean1: done, 450 datasets, precise
 #> enough
-#> 00:52:06 t_interval/sample_of_normal_n10_mean1: done, 250 datasets, precise
+#> 01:32:47 t_interval/sample_of_normal_n50_mean1: done, 250 datasets, precise
 #> enough
 #> t_interval: all results in
 #> 't_interval_example/results/per_dataset/t_interval.csv'
 #> t_interval: results tables in 't_interval_example/results/tables/t_interval':
 #> table.csv
-#> 00:52:06 Finished after 0:00:03. 4 of 4 tasks done, 0 set aside. Datasets: 1400
+#> 01:32:47 Finished after 0:00:05. 4 of 4 tasks done, 0 set aside. Datasets: 1400
 #> of 1400.
 #>   Nothing more is needed.
-progress[c("task", "status", "asked_for", "precision", "target")]
-#>                         task status asked_for  precision target
+progress[c("setting", "status", "asked_for", "precision", "target")]
+#>                      setting status asked_for  precision target
 #> 1 sample_of_normal_n10_mean1   done       250 0.01431921  0.015
 #> 2 sample_of_normal_n50_mean1   done       250 0.01331214  0.015
 #> 3 sample_of_skewed_n10_mean1   done       450 0.01416202  0.015
@@ -223,7 +223,7 @@ again$data
 #>  [1] 0.3788591 0.2615586 0.9951058 0.7699759 0.5401111 0.0808740 0.7032811
 #>  [8] 1.3553004 0.2607377 2.8475410
 again$results
-#>   covered     lower   upper dataset  shape  n mean                       task
+#>   covered     lower   upper dataset  shape  n mean                    setting
 #> 1    TRUE 0.2407186 1.39795       7 skewed 10    1 sample_of_skewed_n10_mean1
 #>   error
 #> 1  <NA>

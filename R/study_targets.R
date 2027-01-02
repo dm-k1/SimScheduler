@@ -64,27 +64,24 @@ needed_for_mcse <- function(mcse_now, mcse_target, datasets_now) {
 #' sqrt(length(x))`, and for a column of `TRUE` and `FALSE`, or 1 and 0,
 #' [mcse_proportion()].
 #'
-#' It needs one column in `measured`, with one number per dataset. With methods
-#' there is an MCSE for each. When the analysis gives more, such as an estimate
-#' for every slope, you decide what must be precise enough: make a measure of your
+#' It is about one analysis: one column in `measured`, with one number per
+#' dataset. With methods each has an MCSE, and the largest decides. When the
+#' analysis gives more, such as an estimate for every slope, you decide what must be precise enough: make a measure of your
 #' own with [create_measure()].
 #'
-#' @param results A data frame, with a column `dataset`.
+#' @param results A data frame with the results of one analysis, and a column
+#'   `dataset`.
 #' @param measured The name of the column that the analysis put in `measured`.
 #'   [run_simulations()] fills this in.
-#' @returns A number per mean: one, or one for each `task` and `method`.
+#' @returns One number.
 #' @family running
 #' @export
 #' @examples
-#' results <- data.frame(
-#'   dataset = rep(1:20, each = 2),
-#'   method = c("a", "b"),
-#'   value = rnorm(40)
-#' )
+#' results <- data.frame(dataset = 1:20, value = rnorm(20))
 #' mcse_of_means(results)
 mcse_of_means <- function(
   results,
-  measured = setdiff(names(results), c("task", "method", "dataset"))
+  measured = setdiff(names(results), c("setting", "method", "dataset"))
 ) {
   own <- "For more, say yourself what must be precise enough, with {.fn create_measure}."
   if (length(measured) != 1) {
@@ -104,16 +101,13 @@ mcse_of_means <- function(
       "{.code measured} has missing or infinite values in the column {.code {measured}}."
     )
   }
-  belongs_to <- results[intersect(c("task", "method"), names(results))]
-  # a number for each mean, in the order of the rows
-  means <- do.call(paste, c(list(rep("", nrow(results))), unname(belongs_to)))
-  if (anyDuplicated(data.frame(means, results$dataset))) {
+  if (anyDuplicated(results$dataset)) {
     cli::cli_abort(c(
       "{.fn measure_mcse} needs one number per dataset, and {.code measured} has several.",
       i = own
     ))
   }
-  vapply(split(x, match(means, unique(means))), mcse_of_mean, 1) |> unname()
+  mcse_of_mean(x)
 }
 
 ## A column of 1 and 0 is one of TRUE and FALSE

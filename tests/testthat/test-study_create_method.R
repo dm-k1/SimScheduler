@@ -63,7 +63,7 @@ test_that("a setting works with workers, and when datasets run again", {
   quiet_run(study, workers = 1)
   results <- read_results(study)
   one <- quiet_rerun(study, "make_n5_beta1", 3, method = "moved_by10_times2")
-  same <- results$task == "make_n5_beta1" &
+  same <- results$setting == "make_n5_beta1" &
     results$dataset == 3 &
     results$method == "moved_by10_times2"
   expect_equal(one$results$value, results$value[same])

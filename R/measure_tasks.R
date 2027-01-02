@@ -25,35 +25,32 @@ measure_saved <- function(run) {
   }
 }
 
-## How precise a group is now: list(precision, target, needed). Only from what
-## the study put in `measured`, and what the plan says of a task: its name,
-## method and arguments
+## How precise a group is now: list(precision, target, needed). With methods each
+## is measured by itself, and the least precise one decides
 measure <- function(run, tasks) {
-  chosen <- tasks[[1]]$target
-  name <- tasks[[1]]$row$precision_measure
-  target <- as.numeric(tasks[[1]]$row$target)
-  batches <- lapply(tasks, function(task) read_batches(task$folder))
-  results <- dplyr::bind_rows(Map(
-    function(task, batches) results_of_task(task, run$tasks, batches),
-    tasks,
-    batches
-  ))
-  measured <- unique(unlist(lapply(
-    do.call(c, unname(batches)),
-    `[[`,
-    "measured"
-  )))
-  arguments <- sub(
-    "^arg_",
-    "",
-    grep("^arg_", names(tasks[[1]]$row), value = TRUE)
-  )
+  each <- lapply(unname(tasks), function(task) measure_one(run, task))
+  each <- do.call(rbind, each)
+  least_precise(each, each$needed)
+}
+
+## One task: a table with the precision, the target and the datasets needed of
+## each of its quantities. Only from what the study put in `measured`, and what
+## the plan says of the task: its name, method and arguments
+measure_one <- function(run, task) {
+  chosen <- task$target
+  name <- task$row$precision_measure
+  target <- as.numeric(task$row$target)
+  batches <- read_batches(task$folder)
+  # also a table when there are no results
+  results <- dplyr::bind_rows(results_of_task(task, run$tasks, batches))
+  measured <- unique(unlist(lapply(unname(batches), `[[`, "measured")))
+  arguments <- sub("^arg_", "", grep("^arg_", names(task$row), value = TRUE))
   gets <- intersect(
     names(results),
-    c("task", "method", "dataset", arguments, measured)
+    c("setting", "method", "dataset", arguments, measured)
   )
   rule <- chosen$measure
-  seed <- seed_stopping(run$seed, tasks[[1]])
+  seed <- seed_stopping(run$seed, task)
   now <- if (chosen$own) {
     with_only_measured(rule, setdiff(names(results), gets), {
       given <- list(only_measured(results[gets]))
@@ -67,7 +64,8 @@ measure <- function(run, tasks) {
   }
   now <- as_precision(now, target, name)
   datasets <- length(unique(results$dataset))
-  least_precise(now, from_seed(seed, needed_for(now, datasets, chosen$needed)))
+  now$needed <- from_seed(seed, needed_for(now, datasets, chosen$needed))
+  now
 }
 
 
@@ -155,7 +153,7 @@ with_only_measured <- function(own, left_out, code) {
 only_these_columns <- function(columns) {
   columns <- paste0("`", columns, "`", collapse = ", ")
   paste0(
-    "A target function gets only the columns of `measured`, `task`, `method`, `dataset` and the ",
+    "A target function gets only the columns of `measured`, `setting`, `method`, `dataset` and the ",
     "arguments, so not ",
     columns,
     ". If the precision needs it, change the study: put it in `measured`"

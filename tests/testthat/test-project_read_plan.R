@@ -117,12 +117,12 @@ test_that("tasks can have different functions, each with its own columns", {
     code
   )
   progress <- quiet_run(study)
-  expect_identical(progress$task, c("number_n1", "count_k3", "number_n2"))
+  expect_identical(progress$setting, c("number_n1", "count_k3", "number_n2"))
   expect_equal(progress$asked_for, c(3, 3, 4))
   results <- read_results(study)
-  expect_identical(results$k[results$task == "count_k3"], c(3, 3, 3))
+  expect_identical(results$k[results$setting == "count_k3"], c(3, 3, 3))
   data <- quiet_rerun(study, "number_n2", 1)$data[[1]]
-  found <- results$value[results$task == "number_n2" & results$dataset == 1]
+  found <- results$value[results$setting == "number_n2" & results$dataset == 1]
   expect_identical(found, 2 * data)
 })
 
@@ -203,7 +203,7 @@ test_that("without a path it is the plan with the study's name, wherever you are
   withr::local_dir(elsewhere)
   expect_identical(nrow(load_study(study)$plan), 2L)
   smoke <- suppressMessages(run_simulations(study, mode = "smoke"))
-  expect_identical(smoke$task, c("number_n1", "number_n2"))
+  expect_identical(smoke$setting, c("number_n1", "number_n2"))
   expect_identical(smoke$status, c("done", "done"))
   expect_equal(smoke$asked_for, c(3, 3))
 
@@ -228,5 +228,5 @@ test_that("a path is that file and no other, seen from the working folder", {
   )
   expect_identical(load_study(study)$plan$arg_number_n, 5)
   smoke <- suppressMessages(run_simulations(study, mode = "smoke"))
-  expect_identical(smoke$task, "number_n5")
+  expect_identical(smoke$setting, "number_n5")
 })

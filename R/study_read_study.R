@@ -7,7 +7,7 @@
 #' @param seed The master seed the functions make their own seeds from.
 #' @returns A list with `tasks`, a data frame with the name of each setting, its
 #'   arguments and labels, and how much runs; `arguments`, per setting what
-#'   `generate` and the method get (with `methods`: as `<task>/<method>`); and
+#'   `generate` and the method get (with `methods`: as `<setting>/<method>`); and
 #'   `functions`, an environment with all that the file makes.
 #' @family running
 #' @export
@@ -23,7 +23,7 @@ read_study <- function(study, seed = 0) {
   names(arguments) <- each$id
   list(
     tasks = cbind(
-      plan["task"],
+      plan["setting"],
       for_results(plan),
       data.frame(
         target = plan$target,

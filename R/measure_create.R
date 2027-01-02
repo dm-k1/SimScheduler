@@ -11,9 +11,9 @@
 #'   else than a mean.
 #'
 #' @section A measure of your own:
-#' `precision` is a function that gets the results, and gives one number, or one
-#' for each method or other quantity. A smaller number is more precise, and the
-#' least precise one decides:
+#' A measure is about one analysis. `precision` is a function that gets the
+#' results of that analysis, and gives one number. A smaller number is more
+#' precise:
 #'
 #' ```
 #' measure_median <- create_measure(function(results) {
@@ -23,8 +23,13 @@
 #' precision_measure = measure_median(0.02)
 #' ```
 #'
+#' With `methods`, each method is measured by itself, and the least precise one
+#' decides. So a measure cannot compare methods: for that, do all of it in one
+#' `analyse`.
+#'
 #' When the analysis gives several numbers, this is where you say what must be
-#' precise enough: each of them, or something that combines them. For two means:
+#' precise enough: each of them, or something that combines them. With more than
+#' one number, the least precise decides. For two means:
 #'
 #' ```
 #' measure_both <- create_measure(function(results) {
@@ -35,7 +40,7 @@
 #' Give it a name, as here, in the study's file: a plan has only that name and
 #' the number.
 #'
-#' Its `results` has the columns of `measured`, with `task`, `method`, `dataset`
+#' Its `results` has the columns of `measured`, with `setting`, `method`, `dataset`
 #' and the arguments, and nothing else. Using another column, such as one of
 #' `other`, is an error: put it in `measured` if the precision needs it.
 #'
@@ -46,10 +51,9 @@
 #'
 #' ```
 #' measure_relative <- create_measure(function(results, target) {
-#'   by_method <- split(results$value, results$method)
 #'   data.frame(
-#'     precision = sapply(by_method, function(x) sd(x) / sqrt(length(x))),
-#'     target = target * abs(sapply(by_method, mean))
+#'     precision = sd(results$value) / sqrt(nrow(results)),
+#'     target = target * abs(mean(results$value))
 #'   )
 #' })
 #' ```

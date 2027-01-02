@@ -1,4 +1,4 @@
-"task","method","set_aside"
+"setting","method","set_aside"
 "sample_of_n6_spread0.5","resampled_trim0_draws2",FALSE
 "sample_of_n6_spread0.5","resampled_trim0_draws5",FALSE
 "sample_of_n6_spread0.5","resampled_trim0.2_draws2",FALSE

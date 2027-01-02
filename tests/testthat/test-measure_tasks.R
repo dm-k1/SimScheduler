@@ -70,8 +70,11 @@ test_that("a rule with an argument `target` gets it, and can give each method it
     "
     per_method <- function(results, target) {
       stopifnot(target == 0.5)
-      n <- length(unique(results$dataset))
-      data.frame(precision = c(1, 1) / n, target = c(target, target / 10))
+      strict <- results$method[1] == 'mean'
+      data.frame(
+        precision = 1 / nrow(results),
+        target = if (strict) target / 10 else target
+      )
     }"
   )
   study <- local_compare(
@@ -172,7 +175,7 @@ test_that("a column that is not in `measured` is an error, however it is asked f
     "dplyr::filter(results, value < 10)$spread",
     "dplyr::summarise(results, mean(spread))",
     "dplyr::select(results, spread)",
-    "dplyr::group_modify(dplyr::group_by(results, task), ~ data.frame(a = sum(.x$spread)))",
+    "dplyr::group_modify(dplyr::group_by(results, setting), ~ data.frame(a = sum(.x$spread)))",
     "sum(dplyr::as_tibble(results)$spread)",
     "with(results, mean(spread))"
   )) {
@@ -204,13 +207,13 @@ test_that("another object with the name of such a column is not used instead", {
   )
 })
 
-test_that("a target function gets `measured`, the task, dataset and arguments", {
-  code <- "stopifnot(setequal(names(results), c('value', 'dataset', 'task', 'n')))"
+test_that("a target function gets `measured`, the setting, dataset and arguments", {
+  code <- "stopifnot(setequal(names(results), c('value', 'dataset', 'setting', 'n')))"
   expect_identical(status_with(code), "done")
   code <- sub(
     "summarise_study",
     "mcse <- function(results) {
-      stopifnot(setequal(names(results), c('value', 'dataset', 'task', 'n', 'method')))
+      stopifnot(setequal(names(results), c('value', 'dataset', 'setting', 'n', 'method')))
       0
     }
     summarise_study",

@@ -22,7 +22,7 @@ test_that("batches with seeds that were made in another way are read, but not co
     full.names = TRUE
   )) {
     batches <- readRDS(file)
-    expect_identical(batches[[1]]$seeds_made_with, "md5, alphabetical")
+    expect_identical(batches[[1]]$seeds_made_with, seeds_made_with)
     # what 0.4.0 saved
     older <- function(batch) {
       utils::modifyList(batch, list(seeds_made_with = "md5"))

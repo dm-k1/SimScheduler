@@ -4,13 +4,14 @@
 \alias{read_batch}
 \title{Read a saved batch}
 \usage{
-read_batch(study, task, number, method = NULL)
+read_batch(study, setting, number, method = NULL)
 }
 \arguments{
 \item{study}{The study's name, when the working folder is its project or the
 folder around it, or else its file.}
 
-\item{task}{The name of one setting, as in the column \code{task} of the results.}
+\item{setting}{The name of one setting, as in the column \code{setting} of the
+results.}
 
 \item{number}{The number of the batch.}
 

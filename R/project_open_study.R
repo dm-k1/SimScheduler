@@ -82,22 +82,18 @@ task_of <- function(plan, i, simulation, folder) {
   row <- plan[i, ]
   study <- basename(folder)
   list(
-    name = row$task,
+    name = row$setting,
     id = row$id,
     study = study,
     study_folder = folder,
     folder = file.path(folder, row$id),
-    same_datasets = paste0(study, "/", plan$id[plan$task == row$task]),
+    same_datasets = paste0(study, "/", plan$id[plan$setting == row$setting]),
     row = row,
     fns = functions_of(row, simulation),
     target = target_of(simulation$measures[[row$precision_measure]]),
     arguments = arguments_of(plan, i),
-    # its name in the list, without the settings
-    method_name = if (!is.na(row$methods)) {
-      simulation$method_names[[row$arg_method]]
-    },
     taken = taken_columns(row),
-    group = paste0(study, "/", row$task),
+    group = paste0(study, "/", row$setting),
     batch = row$batch,
     # only of a small copy
     batch_sizes = simulation$batch_sizes

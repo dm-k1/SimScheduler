@@ -196,7 +196,14 @@ read_tasks <- function(run_file) {
   if (!file.exists(file)) {
     return(NULL)
   }
-  text <- c("study", "task", "method", "group", "precision_measure", "status")
+  text <- c(
+    "study",
+    "setting",
+    "method",
+    "group",
+    "precision_measure",
+    "status"
+  )
   tasks <- tryCatch(
     utils::read.csv(
       file,
@@ -205,7 +212,7 @@ read_tasks <- function(run_file) {
     error = function(e) NULL
   )
   # a table of an older version does not say what runs
-  if (!"to_run" %in% names(tasks)) {
+  if (!all(c("to_run", "setting") %in% names(tasks))) {
     return(NULL)
   }
   times <- c("last_back", "running_since")
@@ -229,7 +236,7 @@ read_events <- function(run_file) {
     at = from_utc(part(1)),
     study = sub("[.]log$", "", basename(file)),
     kind = part(2),
-    task = part(3),
+    setting = part(3),
     count = part(4),
     note = part(5)
   )

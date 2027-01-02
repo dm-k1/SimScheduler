@@ -35,7 +35,11 @@ make_plan <- function(simulation) {
   plan$first <- given$first_datasets
   plan$batch <- given$batch
   plan[names(design)[label]] <- design[label]
-  plan$task <- vapply(seq_len(nrow(plan)), function(i) task_name(plan, i), "")
+  plan$setting <- vapply(
+    seq_len(nrow(plan)),
+    function(i) task_name(plan, i),
+    ""
+  )
   plan
 }
 
@@ -117,7 +121,7 @@ check_design <- function(simulation) {
   design <- plan_design(simulation$plan, simulation)
   short <- sub("^label_", "", names(design))
   taken <- c(
-    "task",
+    "setting",
     "dataset",
     "master_seed",
     "error",
@@ -140,10 +144,10 @@ check_design <- function(simulation) {
     )
   }
   plan <- make_plan(simulation)
-  same <- duplicated(tolower(plan$task))
+  same <- duplicated(tolower(plan$setting))
   if (any(same)) {
     wrong(c(
-      "Two settings have the same arguments: {plan$task[same]}.",
+      "Two settings have the same arguments: {plan$setting[same]}.",
       i = "Another analysis of the same data is a method: see {.arg methods}."
     ))
   }
@@ -203,7 +207,7 @@ taken_columns <- function(row) {
   from_plan <- for_results(row)
   filled <- !vapply(from_plan, is.na, NA)
   c(
-    "task",
+    "setting",
     "dataset",
     "master_seed",
     "error",
@@ -225,7 +229,7 @@ check_not_taken <- function(columns, taken) {
 ## without the beginnings of their names
 for_results <- function(row) {
   own <- names(row)[startsWith(names(row), "own_")]
-  not <- c(what_runs, own, "from_generate", how_much, "task", "id")
+  not <- c(what_runs, own, "from_generate", how_much, "setting", "id")
   row <- row[setdiff(names(row), not)]
   names(row) <- sub("^(arg|label)_", "", names(row))
   row
