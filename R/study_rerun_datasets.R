@@ -18,8 +18,12 @@
 #' runs in your own R session, so [browser()] and [debug()] work too. The option
 #' `error = recover` does not, because the error is caught.
 #'
-#' @param study The study's name, when the working folder is its project or the
-#'   folder around it, or else its file.
+#' @param study The name of the study, seen from the folder where it ran: it is
+#'   then as in its last run, such as `"t_interval"`. Or the path of its CSV file:
+#'   then the plan and the R file are used as they are now. From another folder:
+#'   the path of its folder in `batches/`, such as
+#'   `"~/project/batches/t_interval"`. A function that came from your session is
+#'   used as it is there now, and otherwise as it was in the last run.
 #' @param setting The name of one setting, as in the column `setting` of the
 #'   results.
 #' @param datasets The numbers of the datasets, as in the column `dataset`.
@@ -44,12 +48,13 @@
 #' @family results
 #' @export
 #' @examples
-#' study <- example_study()
-#' run_simulations(study, workers = 0)
-#' again <- rerun_datasets(study, "sample_of_skewed_n10_mean1", c(3, 7))
+#' old <- setwd(example_study())
+#' simulation("plan/t_interval.csv", workers = 0)
+#' again <- rerun_datasets("t_interval", "sample_of_skewed_n10_mean1", c(3, 7))
 #' again$data[["7"]]
 #' again$results
 #' again$compared
+#' setwd(old)
 rerun_datasets <- function(
   study,
   setting,
@@ -61,7 +66,7 @@ rerun_datasets <- function(
 ) {
   datasets <- check_datasets(datasets)
   check_rerun_settings(workers, save_results, save_data)
-  opened <- open_study(study_file_of(study))
+  opened <- open_study(project_find(study, parent.frame()))
   check_seeds_made_with(opened)
   tasks <- find_tasks(opened, setting, method)
   warn_about_other_code(tasks)
@@ -99,12 +104,13 @@ rerun_datasets <- function(
 #' @family results
 #' @export
 #' @examples
-#' study <- example_study()
-#' run_simulations(study, workers = 0)
-#' batch <- read_batch(study, "sample_of_skewed_n10_mean1", 1)
+#' old <- setwd(example_study())
+#' simulation("plan/t_interval.csv", workers = 0)
+#' batch <- read_batch("t_interval", "sample_of_skewed_n10_mean1", 1)
 #' batch$datasets
+#' setwd(old)
 read_batch <- function(study, setting, number, method = NULL) {
-  opened <- open_study(study_file_of(study))
+  opened <- open_study(project_find(study, parent.frame()))
   batches <- read_batches(find_one_task(opened, setting, method)$folder)
   batches[[as.character(number)]] %||%
     cli::cli_abort(
@@ -373,8 +379,8 @@ save_rerun <- function(opened, setting, again, save_results, save_data) {
   if (!save_results && !save_data) {
     return(invisible())
   }
-  folder <- new_rerun_folder(file.path(
-    project_of(opened$study_file),
+  folder <- new_rerun_folder(in_project(
+    opened$project,
     "reruns",
     opened$name
   ))

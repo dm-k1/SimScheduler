@@ -1,51 +1,7 @@
 ## =====================================================================
-##  A study's file (R): finding it, reading it, and what a task gets from it
+##  Reading a study: its functions, from its R file or from the session, and what
+##  a task gets of them. project_find_study.R says which study
 ## =====================================================================
-
-## A study by its name, such as "1b_invariance", or by its file
-study_file_of <- function(study) {
-  if (!is.character(study) || length(study) != 1 || is.na(study)) {
-    cli::cli_abort(
-      "A study is given by its name or its file, as text.",
-      call = called_function()
-    )
-  }
-  if (file.exists(study) && !dir.exists(study)) {
-    return(check_study_file(study))
-  }
-  files <- Sys.glob(file.path(c(".", "*"), "studies", paste0(study, ".R")))
-  if (length(files) != 1) {
-    cli::cli_abort(
-      "{length(files)} studies are called {.val {study}}; give the file.",
-      call = called_function()
-    )
-  }
-  files
-}
-
-## All that is saved comes next to the folder studies/, so the file must be in
-## one. From inside that folder its path does not show it: then it gets its
-## whole path
-check_study_file <- function(file) {
-  in_studies <- function(file) basename(dirname(file)) == "studies"
-  if (!in_studies(file) && !grepl("^([/~\\\\]|[A-Za-z]:)", file)) {
-    file <- gsub("/([.]/)+", "/", file.path(getwd(), file))
-  }
-  if (!in_studies(file) || !endsWith(file, ".R")) {
-    cli::cli_abort(
-      c(
-        "A study must be in a folder {.file studies}, as {.file studies/<study>.R}, not {.file {file}}.",
-        i = "What is saved comes next to that folder."
-      ),
-      call = called_function()
-    )
-  }
-  file
-}
-
-study_name <- function(study_file) sub("[.]R$", "", basename(study_file))
-
-project_of <- function(study_file) dirname(dirname(study_file))
 
 ## What one task runs: list(generate, analyse, assigned, method, settings), the
 ## last two only with `methods`. `assigned`: what `analyse` gets next to the
@@ -186,46 +142,230 @@ check_not_shortened <- function(fn, given, task) {
   }
 }
 
-## Reads a study's file: its simulation(), with `functions`, the environment
-## that the file ran in. The functions find the master seed there as
-## `master_seed`.
-load_study <- function(study_file, seed = 0) {
+
+## ---- Its functions ----------------------------------------------------------
+
+## The study with all its functions, checked against its plan. `given`: from
+## project_given() or project_find(). With `functions`, the environment that they
+## are in. The functions find the master seed there as `master_seed`. `taken`:
+## what came along from the session. `replaced`: the stand-ins that were used
+load_study <- function(given, seed = 0) {
+  if (!is.null(given$small) && !is.null(given$saved)) {
+    return(given$saved)
+  }
+  from_file <- !is.null(given$rfile)
+  source <- if (from_file) {
+    source_file(given, seed)
+  } else {
+    source_session(given)
+  }
+  plan <- given$plan
+  named <- function(names, column) {
+    names <- unique(names)
+    fns <- lapply(names, source$find, column, "function")
+    stats::setNames(fns, names)
+  }
+  methods <- expand_methods(source$find(plan$methods[1], "methods", "list"))
+  simulation <- structure(
+    list(
+      plan = plan,
+      generate = named(plan$generate, "generate"),
+      analyse = named(plan$analyse, "analyse"),
+      measures = measures_of(plan, source$find),
+      summarise = source$find(plan$summarise[1], "summarise", "function"),
+      methods = methods$methods,
+      settings = methods$settings,
+      names = list(
+        summarise = plan$summarise[1] %||% "summarise",
+        # found only in what was saved, because nothing else has them
+        nameless = source$nameless
+      )
+    ),
+    class = "simulation"
+  )
+  simulation$functions <- source$functions
+  simulation$taken <- source$taken()
+  # last, because the session can have a variable with that name
+  assign("master_seed", as.integer(seed), source$functions)
+  simulation$taken$master_seed <- NULL
+  if (!is.null(given$small)) {
+    simulation <- small_simulation(simulation, given$small, source$copies())
+  }
+  check_simulation(simulation)
+  simulation
+}
+
+## Both give list(functions, find, taken, copies, nameless). `find`: gives the
+## function or the list that the plan names in a column, NULL for no name
+
+## Only what is in the file and in packages, and not the global variables of
+## this session: the workers do not have those
+source_file <- function(given, seed) {
   functions <- new.env(parent = globalenv())
   functions$master_seed <- as.integer(seed)
-  small <- read_small_run(study_file)
-  before <- as.list(being_loaded)
-  on.exit({
-    being_loaded$found <- before$found
-    being_loaded$plan <- before$plan
-  })
-  being_loaded$found <- list()
-  # a small copy has no plan of its own
-  being_loaded$plan <- file.path(
-    small$project %||% project_of(study_file),
-    "plan",
-    paste0(study_name(study_file), ".csv")
-  )
-  tryCatch(
-    sys.source(study_file, functions, keep.source = FALSE),
+  while_reading(tryCatch(
+    withr::with_dir(
+      given$home %||% given$project,
+      sys.source(given$rfile, functions, keep.source = FALSE)
+    ),
     error = function(e) {
       cli::cli_abort(
-        "The study {study_name(study_file)} cannot be read.",
+        "The file {.file {given$rfile}} of the study {given$name} cannot be read.",
         parent = e,
         call = called_function()
       )
     }
+  ))
+  list(
+    functions = functions,
+    find = function(name, column, mode) {
+      if (!is.null(name)) {
+        plan_function(name, functions, column, mode, file = given$rfile)
+      }
+    },
+    taken = list,
+    copies = function() list(functions),
+    nameless = character()
   )
-  found <- being_loaded$found
-  if (length(found) != 1) {
+}
+
+source_session <- function(given) {
+  session <- project_from_session(given$env)
+  # the names of what simulation() or the plan names
+  used <- new.env()
+  # it is there for the next one that uses it, and is no news for the user
+  take <- function(x, name) {
+    x <- session$take(x)
+    used$roles <- c(used$roles, name)
+    if (is.function(x) && !is.null(name)) {
+      if (!stays_as_it_is(environment(x))) {
+        assign(name, x, session$functions)
+      }
+    }
+    x
+  }
+  find <- if (is.null(given$saved)) {
+    function(name, column, mode) {
+      take(find_given(name, column, mode, given), name)
+    }
+  } else {
+    function(name, column, mode) {
+      find_saved(name, column, mode, given, take)
+    }
+  }
+  nameless <- names(Filter(
+    function(one) isTRUE(one$nameless),
+    given$direct
+  ))
+  list(
+    functions = session$functions,
+    find = find,
+    taken = function() {
+      taken <- session$taken()
+      taken[setdiff(names(taken), used$roles)]
+    },
+    copies = session$copies,
+    nameless = given$saved$names$nameless %||% nameless
+  )
+}
+
+## First what simulation() got itself, and then by its name where it was called
+find_given <- function(name, column, mode, given) {
+  direct <- given$direct[[column]]
+  if (is.null(name)) {
+    return(direct$fn)
+  }
+  if (is.null(direct$fn) || !identical(direct$name, name)) {
+    return(plan_function(name, given$env, column, mode))
+  }
+  if (isTRUE(direct$also_in_plan)) {
+    check_same_function(direct, given$env)
+  }
+  direct$fn
+}
+
+check_same_function <- function(direct, env) {
+  other <- get0(direct$name, env, mode = "function")
+  if (!is.null(other) && !identical(other, direct$fn)) {
     cli::cli_abort(
-      "{.file {study_file}} must have one {.fn simulation}, not {length(found)}.",
+      "Two functions for {.arg analyse} are called {.fn {direct$name}}. Give one of them another name.",
       call = called_function()
     )
   }
-  simulation <- found[[1]]
-  if (!is.null(small)) {
-    simulation <- small_simulation(simulation, small, functions)
-  }
-  simulation$functions <- functions
-  simulation
 }
+
+## For a study that is read: what the session has now under that name, and
+## otherwise what it had in the last run
+find_saved <- function(name, column, mode, given, take) {
+  saved <- given$saved
+  before <- switch(
+    column,
+    generate = ,
+    analyse = saved[[column]][[name]],
+    precision_measure = saved$measures[[name]],
+    summarise = saved$summarise,
+    methods = saved_methods(saved)
+  )
+  if (is.null(name) || column %in% saved$names$nameless) {
+    return(before)
+  }
+  now <- Find(
+    Negate(is.null),
+    lapply(environments_up_to_global(given$env), function(env) {
+      get0(name, env, mode = mode, inherits = FALSE)
+    })
+  )
+  if (is.null(now)) {
+    return(before)
+  }
+  now <- take(now, name)
+  # for the others the code is compared with that of the batches
+  if (column == "summarise" && !same_function(now, before)) {
+    cli::cli_inform(
+      "{.fn {name}} is not as it was in the last run: this uses the one of now."
+    )
+  }
+  now
+}
+
+## As the user gave them, for expand_methods()
+saved_methods <- function(saved) {
+  if (is.null(saved$methods)) {
+    return(NULL)
+  }
+  structure(
+    list(methods = saved$methods, settings = saved$settings),
+    class = "expanded_methods"
+  )
+}
+
+same_function <- function(one, other) {
+  plain <- function(fn) {
+    fn <- utils::removeSource(fn)
+    list(formals(fn), body(fn))
+  }
+  identical(plain(one), plain(other))
+}
+
+## The measures that the plan names: of SimScheduler, or of the study. `find`:
+## see source_file()
+measures_of <- function(plan, find) {
+  names <- unique(plan$precision_measure)
+  measures <- lapply(names, function(name) {
+    ready_made()[[name]] %||%
+      measure_found(find(name, "precision_measure", "function"), name)
+  })
+  stats::setNames(measures, names)
+}
+
+## While a file is read, simulation() and write_plan() in it do nothing. Else a
+## script with everything in it would start itself again
+while_reading <- function(code) {
+  before <- being_read$now
+  on.exit(being_read$now <- before)
+  being_read$now <- TRUE
+  force(code)
+}
+
+being_read <- new.env(parent = emptyenv())
+being_read$now <- FALSE

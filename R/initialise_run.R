@@ -2,20 +2,21 @@
 ##  What do we run, and may we? The first step: load_scheduler.R starts it
 ## =====================================================================
 
-## Once per call of run_simulations(): gives the settings, with what their mode
+## Once per call of simulation(): gives the settings, with what their mode
 ## asks
 initialise_settings <- function(arguments) {
   pick_mode(complete_arguments(arguments))
 }
 
 ## For each run: locks its studies, so that no other run changes them, and opens
-## them. A small copy is made first, so it also runs when the study itself is
-## running. Gives the run
-initialise_run <- function(study_files, settings) {
-  asked_for <- study_files
+## them. A small copy has a folder of its own, so it also runs when the study
+## itself is running. Gives the run. `studies`: from project_given_all()
+initialise_run <- function(studies, settings) {
+  asked_for <- studies
   if (settings$small) {
-    study_files <- copy_small(
-      study_files,
+    studies <- lapply(
+      studies,
+      small_copy,
       settings$folder,
       settings$dry_replacements
     )
@@ -23,11 +24,11 @@ initialise_run <- function(study_files, settings) {
   locks <- list()
   ready <- FALSE
   on.exit(if (!ready) unlock_studies(locks))
-  for (file in unique(lock_file(study_files))) {
+  for (file in vapply(studies, lock_file, "")) {
     locks[[file]] <- lock_study(file)
   }
-  run <- new_run(study_files, settings, locks)
-  run$asked_for <- asked_for # the file that a small copy was made of
+  run <- new_run(studies, settings, locks)
+  run$asked_for <- asked_for # what a small copy was made of
   ready <- TRUE
   run
 }
@@ -44,23 +45,25 @@ initialise_tasks <- function(run) {
     run$settings$stop_if_changed,
     run$settings$ignore_changed_code
   )
+  lapply(run$studies, project_save)
   measure_saved(run)
 }
 
 ## Everything about a run, in an environment that changes as it goes. Each part
 ## is changed by one step: see load_scheduler.R. initialise_tasks() adds the
 ## tasks and the status of their groups
-new_run <- function(study_files, settings, locks) {
+new_run <- function(studies, settings, locks) {
   run <- new.env()
   run$seed <- settings$seed
   run$cores_per_worker <- settings$cores_per_worker
   run$settings <- settings
   run$locks <- locks
-  run$studies <- lapply(study_files, function(file) {
-    report_step(run, paste("Loading study", study_name(file)))
-    open_study(file, seed = settings$seed)
+  run$studies <- lapply(studies, function(given) {
+    report_step(run, paste("Loading study", given$name))
+    open_study(given, seed = settings$seed)
   })
   for (opened in run$studies) {
+    tell_taken(opened)
     check_seeds_made_with(opened)
   }
   names(run$studies) <- vapply(run$studies, `[[`, "", "folder")
@@ -78,6 +81,17 @@ new_run <- function(study_files, settings, locks) {
     format(run$started, "%Y-%m-%d_%H.%M.%S")
   )
   run
+}
+
+## Without an R file: what its functions use of the session goes along, and the
+## user may not know it
+tell_taken <- function(opened) {
+  taken <- opened$simulation$taken
+  if (length(taken) > 0) {
+    # nolint next: object_usage_linter. In the message.
+    taken <- taken_in_words(taken)
+    cli::cli_inform("{opened$name}: taken from your session: {taken}")
+  }
 }
 
 ## The lists that the steps fill, and what belongs to them

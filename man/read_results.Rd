@@ -13,8 +13,12 @@ save_results(study)
 summarise_results(study, ...)
 }
 \arguments{
-\item{study}{The study's name, when the working folder is its project or the
-folder around it, or else its file.}
+\item{study}{The name of the study, seen from the folder where it ran: it is
+then as in its last run, such as \code{"t_interval"}. Or the path of its CSV file:
+then the plan and the R file are used as they are now. From another folder:
+the path of its folder in \verb{batches/}, such as
+\code{"~/project/batches/t_interval"}. A function that came from your session is
+used as it is there now, and otherwise as it was in the last run.}
 
 \item{drop_failed}{Leave out the datasets that failed, and the column
 \code{error}? One that failed with one method is left out for all.}
@@ -28,7 +32,7 @@ file. \code{summarise_results()}: what \code{summarise} returns.
 \description{
 \code{read_results()} gives every result so far, with a warning when some settings do
 not have all their datasets yet. \code{save_results()} writes them to
-\verb{results/per_dataset/<study>.csv} in the project folder: \code{\link[=run_simulations]{run_simulations()}}
+\verb{results/per_dataset/<study>.csv} in the project folder: \code{\link[=simulation]{simulation()}}
 does that itself when a study is done. \code{summarise_results()} gives them to
 the study's own function \code{summarise}, which makes the results tables.
 }
@@ -40,7 +44,7 @@ study's own measure runs for this too.
 
 You get a warning when the code of the study has changed since its batches
 were saved, because the results are those of the old code. What is compared
-is in the help of \code{\link[=run_simulations]{run_simulations()}}, without its \code{stop_if_changed}. The files in
+is in the help of \code{\link[=simulation]{simulation()}}, without its \code{stop_if_changed}. The files in
 \verb{results/} cannot warn you: they are of the last time that the study was
 done.
 
@@ -55,25 +59,26 @@ The file has a row per row that the analysis gave, with the master seed,
 \code{setting} and \code{dataset} (what \code{\link[=rerun_datasets]{rerun_datasets()}} needs), the arguments and the labels.
 Columns that hold tables themselves are only in \code{read_results()}.
 
-When a study is done, \code{\link[=run_simulations]{run_simulations()}} also saves what \code{summarise}
+When a study is done, \code{\link[=simulation]{simulation()}} also saves what \code{summarise}
 returns, as CSV files in \verb{results/tables/<study>/}: \verb{<name>.csv} for each
 table of a list, or \code{table.csv} when it is one table. So \verb{results/} is all
 that someone else needs. Columns that hold lists stay out of the files, and
 so does what is not a table, such as a plot. After a change in
-\code{summarise}, call \code{run_simulations()} again: it makes the tables again and
+\code{summarise}, call \code{\link[=simulation]{simulation()}} again: it makes the tables again and
 runs nothing twice.
 
 \verb{results/versions/<study>.txt} says with which versions of R and the packages
 each setting started: those that were loaded in your own R session, and those
 that the study's functions use with \code{::}. A package that a function loads
 itself, with \code{library()} inside it, is not there. To have it too, put
-\code{library()} at the top of the study's file.
+\code{library()} in your session, or at the top of the R file.
 }
 \examples{
-study <- example_study()
-run_simulations(study, workers = 0)
-head(read_results(study))
-summarise_results(study)
+old <- setwd(example_study())
+simulation("plan/t_interval.csv", workers = 0)
+head(read_results("t_interval"))
+summarise_results("t_interval")
+setwd(old)
 }
 \seealso{
 Other results:

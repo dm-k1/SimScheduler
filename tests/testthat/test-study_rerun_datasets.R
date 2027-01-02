@@ -23,7 +23,7 @@ test_that("one dataset can be run again, from the final table's setting and data
 })
 
 test_that("only whole numbers and one known setting are accepted", {
-  study <- local_study()
+  study <- as_it_is_now(local_study())
   for (wrong in list(c(1, 7.5), 0, "1", NA, numeric())) {
     expect_error(rerun_datasets(study, "number_n1", wrong), "whole numbers")
   }
@@ -59,7 +59,7 @@ test_that("an argument whose name begins with method is not the method", {
         "')"
       )
     )
-    quiet_rerun(study, "number_xyz", 1)$results$value
+    quiet_rerun(as_it_is_now(study), "number_xyz", 1)$results$value
   }
   expect_equal(c(value("method_used"), value("used")), c(3, 3))
 
@@ -106,7 +106,7 @@ test_that("the datasets of a batch give the same again, and nothing is saved", {
 })
 
 test_that("it says which master seed it uses when nothing is saved", {
-  study <- local_study()
+  study <- as_it_is_now(local_study())
   expect_message(
     suppressWarnings(rerun_datasets(study, "number_n1", 1)),
     "uses master seed 0"
@@ -179,7 +179,11 @@ test_that("with methods, an error says of which one it is", {
     compare_code,
     fixed = TRUE
   )
-  again <- suppressWarnings(quiet_rerun(local_compare(code), "sample_of_n5", 4))
+  again <- suppressWarnings(quiet_rerun(
+    as_it_is_now(local_compare(code)),
+    "sample_of_n5",
+    4
+  ))
   expect_named(again$errors, "the median/4")
   expect_identical(again$results$error, c(NA, "no fit"))
   expect_named(again$data, "4")
@@ -215,6 +219,7 @@ test_that("a worker that stops is a failure of its datasets", {
   study <- local_study(
     code = with_number("if (dataset == 2) quit('no')")
   )
+  as_it_is_now(study)
   expect_warning(
     again <- quiet_rerun(study, "number_n1", 2, workers = 1),
     "1 of these failed"

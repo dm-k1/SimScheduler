@@ -42,7 +42,7 @@
 #'   list(measured = data.frame(covered))
 #' }
 #'
-#' simulation(
+#' create_plan(
 #'   generate = sample_of,
 #'   tasks = create_task(n = c(10, 50), mean = c(0, 1)),
 #'   analyse = create_analysis(

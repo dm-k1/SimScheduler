@@ -1,5 +1,46 @@
 # SimScheduler (development version)
 
+* Breaking change: `simulation()` now runs the study itself, and
+  `run_simulations()` is gone. A small study is one call, with functions from your
+  own session:
+
+  ```r
+  simulation(
+    generate = sample_of,
+    analyse = mean_of,
+    tasks = create_task(n = c(10, 50)),
+    precision_measure = measure_mcse(0.02),
+    study = "means",
+    workers = 4
+  )
+  read_results("means")
+  ```
+
+  A study in files is `simulation("plan/means.csv")`, where the column `rfile` of
+  the CSV file names the R file with the functions. All arguments of
+  `run_simulations()` are now in `simulation()`. To go on with an older study,
+  take `simulation()` out of its file, and give the rest to `create_plan()` with
+  `rfile = "studies/<study>.R"`. Its saved batches stay where they are.
+* Breaking change: `plan` is now the first argument of `simulation()`. `generate`
+  and the others need their name.
+* Breaking change: everything is saved in the working folder: `batches/`,
+  `progress/`, `logs/` and `results/`. Before, it was next to `studies/`.
+* Breaking change: `read_results()`, `save_results()`, `summarise_results()`,
+  `read_batch()` and `rerun_datasets()` find a study by its name, by the path of
+  its CSV file, or by the path of its folder in `batches/`, and no longer by its R
+  file. By its name it is as in its last run, and by its CSV file as it is now. A
+  study that only ran with an older version is found by its CSV file.
+* Breaking change: `read_study()` is gone. `create_plan()` shows every row that
+  would run, and `simulation(mode = "dry")` tries it.
+* Breaking change: `example_study()` gives the folder, and not the R file.
+* Functions can come from your session. What they use, such as other functions and
+  variables, goes along to the workers, and a message says which. They are saved
+  with the batches, so the results can be read in a new session.
+* `simulation()` runs several studies at once: `simulation(c("plan/a.csv",
+  "plan/b.csv"))`, or a list of plans. They share the workers, the budget and the
+  seed.
+* `create_plan()` has the new arguments `study`, `rfile`, `methods` and
+  `summarise`, so a CSV file can say everything about a study except its seed.
 * Breaking change: every seed is made in another way, so a study gives other
   random numbers than before. Batches from an older version can be read, but not
   continued or run again: move or delete the folder of the study in `batches/`
@@ -14,7 +55,7 @@
   do all of it in one `analyse`. `mcse_of_means()` gives one number, for the
   results of one analysis.
 * Breaking change: the column `task` is now `setting` in the results, the
-  progress table, `read_study()$tasks` and what a measure gets. A plan keeps
+  progress table and what a measure gets. A plan keeps
   `task`, with a number. So with two rows in the plan:
 
   | `task` | `generate` | `arg_sample_of_n` |
@@ -50,7 +91,7 @@
   `datasets_needed`. Use `measure_mcse(0.015)` for `mcse_of_means` with that
   target, `measure_count(500)` for a fixed number, and the new
   `create_measure()` for a function of your own.
-* Breaking change: `show` in `run_simulations()` is now `progress`.
+* Breaking change: `show` is now `progress`.
 * Breaking change: `replace` is now `dry_replacements`.
 * Breaking change: `max_failed` is now `max_failed_datasets`.
 * Breaking change: `max_lost` is now `max_batch_crashes`. It counts the crashes of

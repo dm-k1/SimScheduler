@@ -40,6 +40,8 @@ sample_of <- function(n) rnorm(n)
 estimate <- function(data, method) {
   list(measured = data.frame(estimate = method(data)))
 }
+# everything is saved in the working folder: here a temporary one
+old <- setwd(tempdir())
 simulation(
   generate = sample_of,
   analyse = estimate,
@@ -48,8 +50,11 @@ simulation(
     trimmed = create_method(trimmed, trim = c(0.1, 0.2)),
     median = function(x) median(x)
   ),
-  precision_measure = measure_count(500)
+  precision_measure = measure_count(100),
+  study = "two_methods",
+  workers = 0
 )
+setwd(old)
 }
 \seealso{
 Other running:
@@ -61,8 +66,6 @@ Other running:
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
-\code{\link[=read_study]{read_study()}},
-\code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
 \code{\link{studies}},
 \code{\link[=watch_progress]{watch_progress()}}

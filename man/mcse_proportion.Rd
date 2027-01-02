@@ -45,8 +45,6 @@ Other running:
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
-\code{\link[=read_study]{read_study()}},
-\code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
 \code{\link{studies}},
 \code{\link[=watch_progress]{watch_progress()}}

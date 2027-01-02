@@ -3,7 +3,7 @@
 ##  a seed
 ##
 ##  All seeds of a study:
-##  The master seed of run_simulations()
+##  The master seed of simulation()
 ##    |- a seed per dataset           seed_dataset(): from the function in
 ##    |    |                          `generate`, the arguments it gets, and the
 ##    |    |                          number of the dataset

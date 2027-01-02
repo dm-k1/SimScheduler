@@ -3,7 +3,7 @@
     Code
       quiet_run(study)
     Condition
-      Error in `run_simulations()`:
+      Error in `simulation()`:
       ! Nothing was run: saved batches belong to other code or arguments.
       * fake {n}/number_n1: draw
       * fake {n}/number_n2: draw

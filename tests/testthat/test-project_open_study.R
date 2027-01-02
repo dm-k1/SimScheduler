@@ -2,7 +2,7 @@ test_that("a task that is opened starts with the first round, whatever is saved"
   study <- local_study()
   progress <- quiet_run(study)
   expect_true(all(progress$asked_for > 10))
-  tasks <- open_study(study)$tasks
+  tasks <- opened_study(study)$tasks
   expect_equal(unname(vapply(tasks, `[[`, 1, "wanted")), c(10, 10))
   expect_equal(
     unname(vapply(tasks, function(task) nrow(task$datasets), 1L)),

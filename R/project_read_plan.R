@@ -10,23 +10,23 @@ plan_given <- function(plan) {
   }
   if (!is.data.frame(plan)) {
     cli::cli_abort(
-      "{.arg plan} must be a CSV file, or what {.fn create_plan} gives.",
+      c(
+        "{.arg plan} must be a CSV file, or what {.fn create_plan} gives.",
+        i = "Everything else has its name in the call, such as {.code generate = make_data}."
+      ),
       call = called_function()
     )
   }
   plan_check(plan)
 }
 
-## Without a path: plan/<study>.csv, next to studies/. With one: that file, seen
-## from the working folder as any path in R. NULL: no study is being read
-plan_of_study <- function() being_loaded$plan
-
 check_plan_there <- function(file) {
   if (!file.exists(file)) {
     cli::cli_abort(
       c(
         "The plan {.file {file}} is not there.",
-        i = "Make it with {.fn write_plan}, or give {.fn simulation} its path in {.arg plan}, or {.arg generate} and {.arg tasks}."
+        i = "The path is seen from the working folder, {.file {getwd()}}.",
+        i = "Make it with {.fn write_plan}."
       ),
       call = called_function()
     )

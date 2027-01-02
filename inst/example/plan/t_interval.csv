@@ -1,5 +1,5 @@
-task,generate,arg_sample_of_shape,arg_sample_of_n,arg_sample_of_mean,analyse,from_generate,precision_measure,target,first_datasets,batch
-1,sample_of,normal,10,1,t_interval,truth = mean,measure_mcse,0.015,100,50
-1,sample_of,normal,50,1,t_interval,truth = mean,measure_mcse,0.015,100,50
-1,sample_of,skewed,10,1,t_interval,truth = mean,measure_mcse,0.015,100,50
-1,sample_of,skewed,50,1,t_interval,truth = mean,measure_mcse,0.015,100,50
+rfile,task,generate,arg_sample_of_shape,arg_sample_of_n,arg_sample_of_mean,analyse,from_generate,precision_measure,target,first_datasets,batch,summarise
+studies/t_interval.R,1,sample_of,normal,10,1,t_interval,truth = mean,measure_mcse,0.015,100,50,coverage_table
+studies/t_interval.R,1,sample_of,normal,50,1,t_interval,truth = mean,measure_mcse,0.015,100,50,coverage_table
+studies/t_interval.R,1,sample_of,skewed,10,1,t_interval,truth = mean,measure_mcse,0.015,100,50,coverage_table
+studies/t_interval.R,1,sample_of,skewed,50,1,t_interval,truth = mean,measure_mcse,0.015,100,50,coverage_table

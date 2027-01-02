@@ -15,8 +15,12 @@ rerun_datasets(
 )
 }
 \arguments{
-\item{study}{The study's name, when the working folder is its project or the
-folder around it, or else its file.}
+\item{study}{The name of the study, seen from the folder where it ran: it is
+then as in its last run, such as \code{"t_interval"}. Or the path of its CSV file:
+then the plan and the R file are used as they are now. From another folder:
+the path of its folder in \verb{batches/}, such as
+\code{"~/project/batches/t_interval"}. A function that came from your session is
+used as it is there now, and otherwise as it was in the last run.}
 
 \item{setting}{The name of one setting, as in the column \code{setting} of the
 results.}
@@ -71,12 +75,13 @@ runs in your own R session, so \code{\link[=browser]{browser()}} and \code{\link
 }
 
 \examples{
-study <- example_study()
-run_simulations(study, workers = 0)
-again <- rerun_datasets(study, "sample_of_skewed_n10_mean1", c(3, 7))
+old <- setwd(example_study())
+simulation("plan/t_interval.csv", workers = 0)
+again <- rerun_datasets("t_interval", "sample_of_skewed_n10_mean1", c(3, 7))
 again$data[["7"]]
 again$results
 again$compared
+setwd(old)
 }
 \seealso{
 Other results:

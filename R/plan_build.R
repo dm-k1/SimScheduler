@@ -2,33 +2,42 @@
 ##  Makes the plan from what create_plan() or simulation() gets: a row per
 ##  setting, with the names of its functions, their arguments and its options
 ##
+##    study, rfile          only when given: the name of the study, and the file
+##                          with its functions
 ##    task                  a number: the rows of one create_task() have the same
 ##    generate              the name of the function
 ##    arg_<generate>_<name> an argument of that function
 ##    label_<name>          only for the results tables
 ##    analyse, arg_<analyse>_<name>, from_generate
 ##                          only when given: see analysis_create.R
+##    methods               only when given: the name of the list
 ##    precision_measure     the name of the measure
 ##    target                its number
 ##    first_datasets, batch, drop_failed
+##    summarise             only when given: the name of the function
 ##
 ##  The user writes short names, and gets short names in the results. Only the
 ##  plan has them in full, so no name is taken for the user's arguments
 ## =====================================================================
 
 plan_options <- c(
+  "study",
+  "rfile",
   "task",
   "generate",
   "analyse",
   "from_generate",
+  "methods",
   "precision_measure",
   "target",
   "first_datasets",
   "batch",
-  "drop_failed"
+  "drop_failed",
+  "summarise"
 )
 
-## `generate`: from task_function(). `analyse`: from analysis_given()
+## `generate`: from task_function(). `analyse`: from analysis_given(). `once`:
+## what holds for the whole study: see plan_add_once()
 plan_build <- function(
   tasks,
   generate,
@@ -36,7 +45,8 @@ plan_build <- function(
   precision_measure,
   first_datasets,
   batch,
-  drop_failed
+  drop_failed,
+  once = list()
 ) {
   check_drop_failed(drop_failed)
   check_numbers(batch, "batch", whole = TRUE)
@@ -74,7 +84,38 @@ plan_build <- function(
   if (drop_failed) {
     plan$drop_failed <- TRUE
   }
-  plan_check(plan)
+  plan_check(plan_add_once(plan, once))
+}
+
+## With a column for each of these that is given, in the order of plan_options.
+## `once`: list(study, rfile, methods, summarise), names as text
+plan_add_once <- function(plan, once) {
+  once <- Filter(Negate(is.null), once)
+  plan_once(once)
+  first <- once[intersect(c("study", "rfile"), names(once))]
+  before <- names(plan)[cumsum(names(plan) == "precision_measure") == 0]
+  after <- setdiff(names(plan), before)
+  columns <- c(
+    lapply(first, rep, nrow(plan)),
+    as.list(plan[before]),
+    lapply(once["methods" == names(once)], rep, nrow(plan)),
+    as.list(plan[after]),
+    lapply(once["summarise" == names(once)], rep, nrow(plan))
+  )
+  as.data.frame(columns, optional = TRUE)
+}
+
+plan_once <- function(once) {
+  for (name in names(once)) {
+    value <- once[[name]]
+    is_text <- is.character(value) && length(value) == 1
+    if (!is.null(value) && !(is_text && !value %in% c(NA, ""))) {
+      cli::cli_abort(
+        "{.arg {name}} must be one text.",
+        call = called_function()
+      )
+    }
+  }
 }
 
 ## All combinations as a table: a row for each. The first value changes slowest.

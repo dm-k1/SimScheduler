@@ -1,10 +1,9 @@
 ## =====================================================================
-##  The arguments of run_simulations(): a wrong one is an error before anything
+##  The arguments of simulation(): a wrong one is an error before anything
 ## runs =====================================================================
 
-## `arguments`: those of run_simulations(). Gives them complete
+## `arguments`: those of simulation(). Gives them complete
 complete_arguments <- function(arguments) {
-  check_no_names(arguments$studies)
   with(arguments, check_mode(mode, dry_replacements))
   arguments$budget <- arguments$budget %||% Inf
   check_settings(arguments)
@@ -135,20 +134,6 @@ check_mode <- function(mode, replace) {
   ) {
     cli::cli_abort(
       "{.arg dry_replacements} must be a list of functions, each with the name it replaces.",
-      call = called_function()
-    )
-  }
-}
-
-## A misspelled argument ends up in `...`, where it would be taken for a study
-check_no_names <- function(studies) {
-  names <- setdiff(names(studies), "")
-  if (length(names) > 0) {
-    cli::cli_abort(
-      c(
-        "There is no argument {.arg {names[1]}}.",
-        i = "Is it misspelled? Studies are given without a name."
-      ),
       call = called_function()
     )
   }

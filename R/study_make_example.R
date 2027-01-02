@@ -7,13 +7,13 @@
 #' next to it, and the functions are in `studies/t_interval.R`.
 #'
 #' @param folder Where to put it: a folder that does not exist yet.
-#' @returns The study's file, `studies/t_interval.R` in that folder, for
-#'   [run_simulations()].
+#' @returns The folder. From there, `simulation("plan/t_interval.csv")` runs it.
 #' @family running
 #' @export
 #' @examples
-#' study <- example_study()
-#' cat(readLines(study), sep = "\n")
+#' folder <- example_study()
+#' list.files(folder, recursive = TRUE)
+#' cat(readLines(file.path(folder, "studies/t_interval.R")), sep = "\n")
 example_study <- function(folder = tempfile("example-")) {
   if (file.exists(folder)) {
     cli::cli_abort("{.file {folder}} exists already.")
@@ -24,5 +24,5 @@ example_study <- function(folder = tempfile("example-")) {
     full.names = TRUE
   )
   file.copy(parts, folder, recursive = TRUE)
-  file.path(folder, "studies", "t_interval.R")
+  folder
 }

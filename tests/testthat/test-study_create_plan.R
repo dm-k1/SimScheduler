@@ -118,7 +118,7 @@ test_that("a plan with a mistake is refused", {
     "a function with a name"
   )
   refused("must be a function, or its name", generate = 5)
-  refused("unused argument", m = 1)
+  refused("unused argument", worker = 1)
   refused("no argument `m`.*create_analysis", tasks = create_task(m = 1))
   refused("no argument `target`", tasks = create_task(target = 2))
   refused("must be a list with what", tasks = list(5))
@@ -255,8 +255,8 @@ test_that("drop_failed is a column only when it is used, and the same again from
   file <- plan_file()
   write_plan(plan, file)
   expect_identical(read_plan(file), plan)
-  planned <- simulation(plan = file, analyse = same)
-  inside <- simulation(
+  planned <- simulation_described(plan = file, analyse = same)
+  inside <- simulation_described(
     generate = number,
     analyse = same,
     tasks = create_task(n = 1:3),

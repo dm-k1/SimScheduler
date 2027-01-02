@@ -6,7 +6,7 @@
 #' is running, and then what happened, newest first: what is done, needs more
 #' datasets or has a dataset that failed.
 #'
-#' A run in a terminal shows this by itself; see `progress` in [run_simulations()].
+#' A run in a terminal shows this by itself; see `progress` in [simulation()].
 #' For any other run, start it in a second terminal, in the folder where the run
 #' was started:
 #'
@@ -47,9 +47,10 @@
 #' @family running
 #' @export
 #' @examples
-#' study <- example_study()
-#' run_simulations(study, workers = 0)
-#' watch_progress(dirname(dirname(study)), once = TRUE)
+#' old <- setwd(example_study())
+#' simulation("plan/t_interval.csv", workers = 0)
+#' watch_progress(once = TRUE)
+#' setwd(old)
 watch_progress <- function(
   folder = NULL,
   seconds = 2,

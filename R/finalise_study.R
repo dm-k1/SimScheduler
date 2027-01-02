@@ -30,15 +30,10 @@ finalise_study <- function(run, progress) {
     return(list(progress = progress))
   }
   found <- check_criteria(run, progress)
-  functions <- run$studies[[1]]$simulation$functions
-  stand_ins <- names(run$settings$dry_replacements)
   list(
     progress = progress,
     found = found,
-    replaced = Filter(
-      function(name) exists(name, functions, mode = "function"),
-      stand_ins
-    ),
+    replaced = run$studies[[1]]$simulation$replaced,
     fine = checks_in_words(run, found)
   )
 }

@@ -6,7 +6,7 @@
 
 ways_to_show <- c("dashboard", "messages", "nothing")
 
-## `show`: `progress` of run_simulations(). Gives "dashboard", "line", "messages" or
+## `show`: `progress` of simulation(). Gives "dashboard", "line", "messages" or
 ## "nothing". A session that nobody looks at gets messages: Rscript, a test, a
 ## document, or output that goes to a file
 pick_show <- function(show, mode) {

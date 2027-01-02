@@ -1,6 +1,6 @@
 ## The reference studies, and what came out of them. Also used by
-## reference/make_reference.R, with an earlier version too: so only functions
-## that SimScheduler exports. Each study has a folder in reference/:
+## reference/make_reference.R, without the tests: so only functions that
+## SimScheduler exports. Each study has a folder in reference/:
 ##
 ##   <study>.R       the study
 ##   expected/       what it gave, as tables
@@ -12,8 +12,8 @@ reference_studies <- function(from) {
   sort(basename(list.dirs(from, recursive = FALSE)), method = "radix")
 }
 
-## The file of the study, in a project of its own. With what was saved of its
-## first round, if `saved`
+## The study in a project of its own: its folder in batches/. With what was
+## saved of its first round, if `saved`
 reference_study <- function(from, study, project, saved = FALSE) {
   dir.create(file.path(project, "studies"))
   file <- paste0(study, ".R")
@@ -25,8 +25,23 @@ reference_study <- function(from, study, project, saved = FALSE) {
       saveRDS(batches[[name]], file.path(project, name))
     }
   }
-  file.path(project, "studies", file)
+  file.path(project, "batches", study)
 }
+
+## The simulation() at the end of a file, and where the rest of it ran:
+## list(code, env)
+simulation_in <- function(file) {
+  parts <- parse(file, keep.source = FALSE)
+  env <- new.env(parent = globalenv())
+  for (part in parts[-length(parts)]) {
+    eval(part, env)
+  }
+  list(code = parts[[length(parts)]], env = env)
+}
+
+## These have functions without a name, so they run as from a session, and the
+## others from their R file
+from_session <- c("fixed", "method_settings")
 
 run_reference <- function(
   file,
@@ -34,18 +49,26 @@ run_reference <- function(
   max_failed_datasets = 20,
   workers = 0
 ) {
-  suppressMessages(SimScheduler::run_simulations(
-    file,
+  name <- basename(file)
+  rfile <- file.path("studies", paste0(name, ".R"))
+  withr::local_dir(dirname(dirname(file)))
+  call <- simulation_in(rfile)
+  call$code[[1]] <- quote(SimScheduler::simulation)
+  how <- list(
+    study = name,
+    rfile = if (!name %in% from_session) rfile,
     mode = mode,
     seed = 2026,
     workers = workers,
     budget = 1,
     max_failed_datasets = max_failed_datasets
-  ))
+  )
+  suppressMessages(eval(as.call(c(as.list(call$code), how)), call$env))
 }
 
 ## What a run gives, as tables. The time that something took is not in it.
-## `progress`: what run_simulations() returned
+## `file`: from reference_study().
+## `progress`: what simulation() returned
 reference_outcome <- function(file, progress) {
   force(progress) # the run itself, before its results are read
   results <- SimScheduler::read_results(file)
@@ -55,7 +78,12 @@ reference_outcome <- function(file, progress) {
     tasks = progress[c(decided, "precision", "target")],
     datasets = reference_datasets(file, split(results$dataset, results$setting))
   )
-  if (any(grepl("summarise =", readLines(file), fixed = TRUE))) {
+  code <- file.path(
+    dirname(dirname(file)),
+    "studies",
+    paste0(basename(file), ".R")
+  )
+  if (any(grepl("summarise =", readLines(code), fixed = TRUE))) {
     tables$summary <- SimScheduler::summarise_results(file)
   }
   lapply(tables, as.data.frame)

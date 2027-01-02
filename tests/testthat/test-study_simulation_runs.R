@@ -181,11 +181,11 @@ test_that("over its budget the run stops, keeps its batches, and goes on with a 
 })
 
 test_that("two studies share a run, and must have different names", {
-  plans <- c(local_study(name = "a"), local_study(name = "b"))
-  progress <- quiet_run(plans)
+  one <- local_study(name = "a")
+  progress <- quiet_run(one, local_study(name = "b"))
   expect_identical(progress$study, c("a", "a", "b", "b"))
   expect_true(all(progress$status == "done"))
-  expect_error(quiet_run(rep(plans[1], 2)), "same name")
+  expect_error(quiet_run(one, one), "Two plans are the study")
 })
 
 test_that("another master seed gives other numbers, in the study's own seeds too", {
@@ -231,12 +231,14 @@ test_that("after a change of target, only what the new one needs is run", {
   study <- with_target(0.1)
   asked <- quiet_run(study, mode = "estimate")$asked_for
   change_study(study, "measure_own(0.1)", "measure_own(0.3)")
+  as_it_is_now(study)
   # not more than there is
   expect_equal(suppressWarnings(nrow(read_results(study))), 10)
   expect_lt(quiet_run(study)$asked_for, asked)
   expect_identical(read_results(study), read_results(loose))
 
   change_study(study, "measure_own(0.3)", "measure_own(0.1)")
+  as_it_is_now(study)
   expect_warning(some <- read_results(study), "not have all its datasets")
   expect_identical(nrow(some), nrow(read_results(loose)))
   quiet_run(study)

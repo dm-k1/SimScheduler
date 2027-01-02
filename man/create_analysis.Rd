@@ -49,7 +49,7 @@ interval <- function(data, truth, level = 0.95) {
   list(measured = data.frame(covered))
 }
 
-simulation(
+create_plan(
   generate = sample_of,
   tasks = create_task(n = c(10, 50), mean = c(0, 1)),
   analyse = create_analysis(
@@ -70,8 +70,6 @@ Other running:
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
-\code{\link[=read_study]{read_study()}},
-\code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
 \code{\link{studies}},
 \code{\link[=watch_progress]{watch_progress()}}

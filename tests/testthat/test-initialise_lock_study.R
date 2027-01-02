@@ -13,7 +13,7 @@ lock_of <- function(
     since = "2026-12-28 09:00",
     run = "other"
   )
-  file <- lock_file(study)
+  file <- lock_file(given_of(study))
   dir.create(dirname(file), showWarnings = FALSE)
   write.dcf(lock, file)
   file
@@ -25,12 +25,12 @@ test_that("a study that is running is not run again, and its files stay as they 
   file <- lock_of(study)
   before <- readLines(file)
   expect_error(
-    quiet_run(c(good, study)),
+    quiet_run(study, good),
     "fake is already running, since 2026-12-28 09:00"
   )
   expect_identical(readLines(file), before)
   expect_length(saved_files(study), 0)
-  expect_false(file.exists(lock_file(good)))
+  expect_false(file.exists(file.path(dirname(file), "good.running")))
   # a dry run works on a copy
   expect_no_error(quiet_run(study, mode = "smoke"))
 })
@@ -60,7 +60,7 @@ test_that("a run on another computer counts as long as it gives a sign of life",
 
 test_that("a run stops when another one has taken over, and leaves its lock alone", {
   study <- local_study()
-  file <- lock_file(study)
+  file <- lock_file(given_of(study))
   lock <- lock_study(file)
   Sys.setFileTime(file, Sys.time() - 3600)
   locks <- stats::setNames(list(lock), file)
@@ -80,6 +80,6 @@ test_that("nothing is left behind by a study with a mistake", {
     "n = 1",
     "precision_measure = measure_own(1), first_datasets = 0"
   )
-  expect_error(quiet_run(study), "cannot be read")
+  expect_error(quiet_run(study), "`first_datasets` must be")
   expect_false(dir.exists(file.path(project_of(study), "batches")))
 })

@@ -8,7 +8,7 @@
 ##  variable is no change in its code.
 ## =====================================================================
 
-## Runs `code` while the functions in `fns` find what is in their study's file
+## Runs `code` while the functions in `fns` find what belongs to their study
 ## and what is in `outside`: the attached packages
 without_globals <- function(fns, code, outside = parent.env(globalenv())) {
   studies <- unique(lapply(Filter(is.function, fns), study_environment))
@@ -29,7 +29,7 @@ run_without_globals <- function(fns, code) {
   without_globals(fns, code, outside = attached_packages())
 }
 
-## The environment that a study's file ran in: the last one before the global
+## The environment with the functions of a study: the last one before the global
 ## environment. NULL for a function that was not made in a file of a study: one
 ## of a package, or one made in the global environment itself
 study_environment <- function(fn) {

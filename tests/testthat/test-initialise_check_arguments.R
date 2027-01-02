@@ -2,7 +2,7 @@ test_that("wrong settings and misspelled arguments are refused before anything r
   study <- local_study()
   refused <- function(why, ..., workers = 0, budget = 1) {
     expect_error(
-      run_simulations(study, ..., workers = workers, budget = budget),
+      run_study(study, ..., workers = workers, budget = budget),
       why
     )
   }
@@ -26,11 +26,7 @@ test_that("wrong settings and misspelled arguments are refused before anything r
     mode = "smoke",
     dry_replacements = list(draw = function(n) 1)
   )
-  expect_error(
-    run_simulations(study, worker = 1, budget = 1),
-    "no argument `worker`"
-  )
-  expect_error(run_simulations(workers = 0, budget = 1), "at least one study")
+  expect_error(run_study(study, max_minutes = 1), "unused argument")
   expect_length(saved_files(study), 0)
   progress <- quiet_run(
     study,
@@ -44,13 +40,13 @@ test_that("wrong settings and misspelled arguments are refused before anything r
 test_that("a dry run and a smoke test check what only they have", {
   study <- local_study()
   refused <- function(why, ..., mode = "dry") {
-    expect_error(run_simulations(study, ..., mode = mode), why)
+    expect_error(run_study(study, ..., mode = mode), why)
   }
-  refused("same name", study, mode = "smoke")
+  refused("Two plans are the study", study, mode = "smoke")
   refused("each with the name", dry_replacements = list(function(n) 1))
   refused("each with the name", dry_replacements = list(draw = 1))
   expect_message(
-    run_simulations(
+    run_study(
       study,
       mode = "dry",
       dry_replacements = list(no_such = function(n) 1)
@@ -85,9 +81,8 @@ test_that("the option mc.cores of a session is not the number of cores there are
 test_that("an error about the arguments says what is wrong and what to do", {
   study <- local_study()
   expect_snapshot(error = TRUE, {
-    run_simulations(study, workers = 1.5, budget = 1)
-    run_simulations(study, mode = "quick")
-    run_simulations(study, mode = "dry")
-    run_simulations(study, max_minute = 1)
+    run_study(study, workers = 1.5, budget = 1)
+    run_study(study, mode = "quick")
+    run_study(study, mode = "dry")
   })
 })

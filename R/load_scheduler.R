@@ -16,7 +16,7 @@
 ##  their own: see partial_run.R
 ## =====================================================================
 
-## `arguments`: those of run_simulations(). Gives the progress table
+## `arguments`: those of simulation(). Gives the progress table
 schedule <- function(arguments) {
   if (identical(arguments$progress, "nothing")) {
     return(suppressMessages(start_managers(arguments)))
@@ -38,8 +38,8 @@ start_managers <- function(arguments) {
 }
 
 ## One run, from start to finish. Gives what finalise_study() gives
-run_managers <- function(study_files, settings) {
-  run <- initialise_run(study_files, settings)
+run_managers <- function(studies, settings) {
+  run <- initialise_run(studies, settings)
   on.exit(unlock_studies(run$locks))
   # before the locks are gone: after that another run can write the same files
   report_start(run)
@@ -59,16 +59,16 @@ run_managers <- function(study_files, settings) {
 ## The same for a small copy, where a problem is an outcome. A warning about so
 ## few datasets, or about made-up numbers, says nothing. With the real functions
 ## it can take a while: then every group says that it is done
-try_managers <- function(study_file, settings) {
+try_managers <- function(given, settings) {
   quiet <- if (settings$mode == "dry") suppressMessages else identity
   outcome <- tryCatch(
-    suppressWarnings(quiet(run_managers(study_file, settings))),
+    suppressWarnings(quiet(run_managers(list(given), settings))),
     error = function(e) list(problem = condition_text(e))
   )
   lines <- outcome$problem %||% outcome$fine
   lines <- as_plain_text(unlist(strsplit(lines, "\n")))
   # nolint next: object_usage_linter. In the message.
-  study <- study_name(study_file)
+  study <- given$name
   # not cut into lines: summarise_results("...") is there to be copied
   withr::with_options(
     list(cli.condition_width = Inf),

@@ -1,7 +1,7 @@
 plan_of <- function(..., tasks = create_task(...)) {
   number <- function(...) 1
   as_it_is <- function(data) NULL
-  make_plan(simulation(
+  make_plan(simulation_described(
     tasks = tasks,
     generate = number,
     analyse = as_it_is,

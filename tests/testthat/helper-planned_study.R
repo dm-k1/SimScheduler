@@ -10,22 +10,12 @@ planned_study <- function(
   env = parent.frame()
 ) {
   study <- local_study(env = env)
-  writeLines(
-    c(
-      fake_code,
-      own_measure,
-      "simulation(",
-      "  analyse = as_it_is,",
-      "  summarise = summarise_study",
-      ")"
-    ),
-    study
-  )
+  writeLines(c(fake_code, own_measure), code_file(study))
+  plan$analyse <- plan$analyse %||% "as_it_is"
+  plan$summarise <- "summarise_study"
+  plan$rfile <- "studies/fake.R"
   write_plan(plan, its_plan(study))
   study
 }
 ## A plan has only its name; the study has the measure itself
 measure_own <- create_measure(function(results) NULL)
-its_plan <- function(study) {
-  file.path(project_of(study), "plan", "fake.csv")
-}

@@ -117,7 +117,7 @@ test_that("a list of functions keeps its names, arguments and seeds", {
   other <- read_batch(with_others, "make_n5_beta0", 1, "plain")
   expect_identical(one$results, other$results)
   expect_identical(
-    read_study(with_others)$arguments[["make_n5_beta0/plain"]],
+    opened_study(with_others)$tasks[["fake/make_n5_beta0/plain"]]$arguments,
     list(n = 5, beta = 0, method = "plain")
   )
 })
@@ -182,8 +182,7 @@ test_that("a repair for one setting can leave the batches of the others", {
 
 test_that("settings that do not fit the study are refused", {
   refused <- function(why, ...) {
-    said <- expect_error(read_study(local_settings(...)), "cannot be read")
-    expect_match(conditionMessage(said$parent), why)
+    expect_error(loaded_study(local_settings(...)), why)
   }
   refused("cannot be called `n`", "list(a = create_method(rnorm, n = 1))")
   refused(

@@ -48,7 +48,7 @@ A data frame for \code{tasks} is the same, with a row per task: \code{.target} i
 column there, and \code{.generate} and \code{.analyse} are names as text. It cannot have
 \code{.precision_measure}, because a measure does not fit in a cell.
 
-The modes \code{"smoke"} and \code{"dry"} of \code{\link[=run_simulations]{run_simulations()}} try the first setting of
+The modes \code{"smoke"} and \code{"dry"} of \code{\link[=simulation]{simulation()}} try the first setting of
 each task, so put a quick value first.
 }
 \examples{
@@ -72,8 +72,6 @@ Other running:
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
-\code{\link[=read_study]{read_study()}},
-\code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
 \code{\link{studies}},
 \code{\link[=watch_progress]{watch_progress()}}

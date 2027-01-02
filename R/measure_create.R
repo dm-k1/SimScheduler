@@ -37,7 +37,7 @@
 #' })
 #' ```
 #'
-#' Give it a name, as here, in the study's file: a plan has only that name and
+#' Give it a name, as here: a plan has only that name and
 #' the number.
 #'
 #' Its `results` has the columns of `measured`, with `setting`, `method`, `dataset`
@@ -195,13 +195,12 @@ ready_made <- function() {
   list(measure_mcse = measure_mcse(1), measure_count = measure_count(1))
 }
 
-## The measure that a plan names: one of SimScheduler, or of the study
-measure_by_name <- function(name, env) {
-  ready <- ready_made()[[name]]
-  if (!is.null(ready)) {
-    return(ready)
+## What was found under that name. What simulation() got itself is a measure
+## already
+measure_found <- function(own, name) {
+  if (inherits(own, "simulation_measure")) {
+    return(own)
   }
-  own <- plan_function(name, env, "precision_measure")
   if (!inherits(own, "own_measure")) {
     cli::cli_abort(
       "{.fn {name}} is no measure: make it with {.fn create_measure}.",

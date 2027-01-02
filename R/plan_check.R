@@ -36,8 +36,26 @@ plan_check <- function(plan) {
   check_column_names(plan)
   plan <- plan_numbers(plan)
   drop_failed_from(plan)
+  plan_whole_study(plan)
+}
+
+## What holds for the whole study is the same in every row. As text, because a
+## study called 2026 is read as a number. Without the empty columns
+plan_whole_study <- function(plan) {
+  for (name in intersect(whole_study, names(plan))) {
+    values <- unique(as.character(plan[[name]]))
+    if (length(values) > 1) {
+      cli::cli_abort(
+        "{.code {name}} in the plan must be the same in every row.",
+        call = called_function()
+      )
+    }
+    plan[[name]] <- if (!is.na(values)) rep(values, nrow(plan))
+  }
   plan
 }
+
+whole_study <- c("study", "rfile", "methods", "summarise")
 
 check_column_names <- function(plan) {
   twice <- names(plan)[duplicated(names(plan))]
@@ -134,33 +152,33 @@ plan_check_arguments <- function(name, fn, given) {
   }
 }
 
-## The functions that a plan names. `direct`: one that was given itself,
-## list(name, fn), or NULL. The others come from where simulation() is called
-plan_functions <- function(names, direct, env, column) {
-  names <- unique(names)
-  fns <- lapply(names, function(name) {
-    if (!is.null(direct) && identical(name, direct$name)) {
-      return(direct$fn)
-    }
-    plan_function(name, env, column)
-  })
-  stats::setNames(fns, names)
-}
-
-## The study's file first, and then the packages. While a study is read, not the
-## global variables of the session: its workers do not have those
-plan_function <- function(name, env, column) {
+## What a plan names: a function, or with `mode` "list" a list of them. `file`:
+## the R file that `env` was read from. Then the global variables of the session
+## do not count
+plan_function <- function(
+  name,
+  env,
+  column,
+  mode = "function",
+  file = NULL
+) {
   while (!identical(env, emptyenv())) {
-    hidden <- identical(env, globalenv()) && !is.null(being_loaded$found)
-    if (!hidden && exists(name, env, mode = "function", inherits = FALSE)) {
-      return(get(name, env, mode = "function", inherits = FALSE))
+    hidden <- identical(env, globalenv()) && !is.null(file)
+    if (!hidden && exists(name, env, mode = mode, inherits = FALSE)) {
+      return(get(name, env, mode = mode, inherits = FALSE))
     }
     env <- parent.env(env)
   }
+  # nolint next: object_usage_linter. In the message.
+  what <- if (mode == "function") "{.fn {name}}" else "{.code {name}}"
   cli::cli_abort(
     c(
-      "There is no function {.fn {name}}, which the plan names in {.code {column}}.",
-      i = "It must be in the study's file, above {.fn simulation}."
+      paste("There is no", mode, what, "for {.arg {column}}."),
+      i = if (is.null(file)) {
+        "It must be there where you call this, or in the file in {.arg rfile}."
+      } else {
+        "It must be in {.file {file}}."
+      }
     ),
     call = called_function()
   )

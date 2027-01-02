@@ -120,7 +120,7 @@ test_that("a run stops as soon as another one has taken over, and saves nothing 
     "n = 1",
     "precision_measure = measure_count(4), batch = 1"
   )
-  file <- gsub("\\", "/", lock_file(study), fixed = TRUE)
+  file <- gsub("\\", "/", lock_file(given_of(study)), fixed = TRUE)
   take_over <- sprintf(
     "if (dataset == 2) writeLines('of another run', '%s')",
     file

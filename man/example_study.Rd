@@ -10,8 +10,7 @@ example_study(folder = tempfile("example-"))
 \item{folder}{Where to put it: a folder that does not exist yet.}
 }
 \value{
-The study's file, \code{studies/t_interval.R} in that folder, for
-\code{\link[=run_simulations]{run_simulations()}}.
+The folder. From there, \code{simulation("plan/t_interval.csv")} runs it.
 }
 \description{
 Copies a small study to a folder, to run, read and change: how often does the
@@ -21,8 +20,9 @@ takes about a second. What runs is in \code{plan/t_interval.csv}, made by the R 
 next to it, and the functions are in \code{studies/t_interval.R}.
 }
 \examples{
-study <- example_study()
-cat(readLines(study), sep = "\n")
+folder <- example_study()
+list.files(folder, recursive = TRUE)
+cat(readLines(file.path(folder, "studies/t_interval.R")), sep = "\n")
 }
 \seealso{
 Other running:
@@ -34,8 +34,6 @@ Other running:
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
-\code{\link[=read_study]{read_study()}},
-\code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
 \code{\link{studies}},
 \code{\link[=watch_progress]{watch_progress()}}

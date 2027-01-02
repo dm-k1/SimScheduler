@@ -10,9 +10,13 @@ create_plan(
   analyse = NULL,
   tasks = NULL,
   precision_measure = NULL,
+  methods = NULL,
+  summarise = NULL,
   first_datasets = NULL,
   batch = 50,
-  drop_failed = FALSE
+  drop_failed = FALSE,
+  study = NULL,
+  rfile = NULL
 )
 
 write_plan(plan, file)
@@ -20,7 +24,7 @@ write_plan(plan, file)
 \arguments{
 \item{generate}{The function that makes one dataset, or its name as text, for
 a plan in a file that does not have the function. With a name, a wrong
-argument is only found when the study is read.}
+argument is only found when the study runs.}
 
 \item{analyse}{The function that analyses it, its name, or what
 \code{\link[=create_analysis]{create_analysis()}} gives. Leave it out to give it to \code{\link[=simulation]{simulation()}}.}
@@ -32,6 +36,9 @@ kind of dataset runs.}
 \code{measure_mcse(0.02)}, until the mean is that precise, \code{measure_count(500)}, a fixed number, or
 one of your own. See \code{\link[=measure_mcse]{measure_mcse()}}.}
 
+\item{methods, summarise}{As in \code{\link[=simulation]{simulation()}}, or the name as text. A plan has
+only the name, so a list of methods must have one, as in \code{methods = compared}.}
+
 \item{first_datasets}{How many datasets run before the first measurement.
 \code{NULL}: 100, and none with \code{measure_count()}.}
 
@@ -40,6 +47,12 @@ needed, the batch is smaller. Take fewer when one dataset takes long.}
 
 \item{drop_failed}{Leave the datasets that failed out of what \code{summarise}
 gets? They are always in the saved results. See \link{studies}.}
+
+\item{study}{The name of the study. \code{NULL}: that of the CSV file, or what
+\code{\link[=simulation]{simulation()}} says.}
+
+\item{rfile}{The R file that has the functions. \code{NULL}: they come from the
+session, or \code{\link[=simulation]{simulation()}} says it. See \link{studies}.}
 
 \item{plan}{What \code{create_plan()} gives.}
 
@@ -52,17 +65,17 @@ invisibly.
 }
 \description{
 \code{create_plan()} makes a table with a row per setting: its arguments and all
-options. \code{write_plan()} saves it as a CSV file. A study without tasks of its
-own uses the CSV file with its name.
+options. \code{\link[=simulation]{simulation()}} runs it. \code{write_plan()} saves it as a CSV file, and
+\code{simulation("plan/<study>.csv")} runs that.
 }
 \details{
-With the plan in a file of its own, a new target does not touch the study's
-functions, and the CSV shows every row that runs, also in Git. The study has
-only functions, and a run needs only its name:
+With the plan in a file of its own, a new target does not touch the functions,
+and the CSV shows every row that runs, also in Git. Such a study has these
+files:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{plan/<study>.R      makes the plan, and ends with write_plan()
 plan/<study>.csv    what runs
-studies/<study>.R   the functions, and simulation() without tasks
+studies/<study>.R   the functions: the `rfile` of the plan
 }\if{html}{\out{</div>}}
 
 Only the CSV counts, so run the R file again after a change in it. For a small
@@ -75,7 +88,8 @@ any name, and a typing mistake is found.
 \itemize{
 \item \code{task}: a number. The rows of one \code{\link[=create_task]{create_task()}} have the same. It changes
 no data: it only says of which rows a smoke test tries the first.
-\item \code{generate}: the name of a function in the study's file.
+\item \code{study} and \code{rfile}: the name of the study, and the file with its functions.
+\item \code{generate}: the name of a function.
 \item \code{arg_make_data_n}: the argument \code{n} of the function \code{make_data()}. An empty
 cell is not passed. The results and the names of settings have just \code{n}.
 \item \code{label_kind}: only for the results tables, as \code{kind}.
@@ -85,8 +99,13 @@ cell is not passed. The results and the names of settings have just \code{n}.
 \verb{n, truth = beta}.
 \item \code{precision_measure} and \code{target}: the name of the measure and its number.
 \item \code{first_datasets} and \code{batch}: numbers.
-\item \code{drop_failed}: \code{TRUE} or \code{FALSE}, the same in every row.
+\item \code{methods} and \code{summarise}: their names.
+\item \code{drop_failed}: \code{TRUE} or \code{FALSE}.
 }
+
+\code{study}, \code{rfile}, \code{methods}, \code{summarise} and \code{drop_failed} are about the whole
+study: they are the same in every row, and there is no column for what you leave
+out. The master seed is not in a plan: it is the \code{seed} of \code{\link[=simulation]{simulation()}}.
 
 You can change the CSV by hand, also per row.
 
@@ -100,7 +119,9 @@ plan <- create_plan(
   generate = "sample_of",
   analyse = create_analysis("t_interval", .from_generate = c(truth = "mean")),
   tasks = create_task(shape = c("normal", "skewed"), n = c(10, 50), mean = 1),
-  precision_measure = measure_mcse(0.015)
+  precision_measure = measure_mcse(0.015),
+  summarise = "coverage_table",
+  rfile = "studies/t_interval.R"
 )
 plan
 
@@ -117,8 +138,6 @@ Other running:
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
-\code{\link[=read_study]{read_study()}},
-\code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
 \code{\link{studies}},
 \code{\link[=watch_progress]{watch_progress()}}

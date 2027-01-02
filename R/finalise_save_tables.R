@@ -15,7 +15,7 @@ has_summary <- function(opened) is.function(opened$simulation$summarise)
 make_tables <- function(opened, results, ...) {
   if (!has_summary(opened)) {
     cli::cli_abort(
-      "The {.fn simulation} of {opened$name} has no {.arg summarise}.",
+      "The study {opened$name} has no {.arg summarise}.",
       call = called_function()
     )
   }

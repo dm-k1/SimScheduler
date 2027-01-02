@@ -23,7 +23,7 @@ about the same. So half the MCSE takes four times the datasets.
 }
 \details{
 It is an estimate, because the spread is one too. That is why
-\code{\link[=run_simulations]{run_simulations()}} measures again when the new datasets are back. A
+\code{\link[=simulation]{simulation()}} measures again when the new datasets are back. A
 precision that shrinks in another way needs a calculation of its own.
 }
 \examples{
@@ -39,8 +39,6 @@ Other running:
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=measure_mcse]{measure_mcse()}},
-\code{\link[=read_study]{read_study()}},
-\code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
 \code{\link{studies}},
 \code{\link[=watch_progress]{watch_progress()}}

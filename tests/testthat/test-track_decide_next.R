@@ -139,7 +139,7 @@ first_round_back <- function(study) {
   run <- new.env()
   run$settings <- list(max_failed_datasets = Inf, only_first_round = FALSE)
   run$cores_per_worker <- 1
-  run$studies <- list(open_study(study))
+  run$studies <- list(opened_study(study))
   list_tasks(run)
   for (id in names(run$tasks)) {
     run$tasks[[id]]$datasets <- data.frame(

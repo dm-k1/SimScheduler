@@ -103,7 +103,7 @@ test_that("an estimate also tells of a fixed number of datasets what it still ne
     "n = 1",
     "precision_measure = measure_count(9), batch = 4"
   )
-  said <- capture_messages(run_simulations(
+  said <- capture_messages(run_study(
     study,
     mode = "estimate",
     workers = 0,
@@ -114,7 +114,7 @@ test_that("an estimate also tells of a fixed number of datasets what it still ne
 
 test_that("an estimate says per study what is left", {
   plans <- c(local_study(name = "a"), local_study(name = "b"))
-  said <- capture_messages(run_simulations(
+  said <- capture_messages(run_study(
     plans,
     mode = "estimate",
     workers = 0,
@@ -133,7 +133,7 @@ test_that("a smoke test and a full run say which tasks are slowest, a dry run do
   local_mocked_bindings(slowest_tasks = function(run) "fake: slow")
   study <- local_study()
   said <- function(...) {
-    paste(capture_messages(run_simulations(study, ...)), collapse = "")
+    paste(capture_messages(run_study(study, ...)), collapse = "")
   }
   slowest <- "The slowest tasks:\n  fake: slow"
   expect_match(said(mode = "smoke"), slowest)
@@ -164,7 +164,8 @@ busy_run <- function(tasks, states, only_first_round = FALSE, workers = 2) {
     workers = workers,
     budget = 10,
     progress = "messages",
-    only_first_round = only_first_round
+    only_first_round = only_first_round,
+    max_failed_datasets = 5
   )
   run$tasks <- Map(
     function(change, id) {
@@ -260,7 +261,7 @@ test_that("a run says what it does, in a line for each step, and no more in betw
     "n = 1",
     "precision_measure = measure_count(4), batch = 1"
   )
-  said <- capture_messages(run_simulations(study, workers = 0))
+  said <- capture_messages(run_study(study, workers = 0))
   steps <- c(
     "^Initialising SimScheduler",
     "^Loading study fake",
@@ -275,14 +276,14 @@ test_that("a run says what it does, in a line for each step, and no more in betw
     expect_match(said[i], steps[i])
   }
   # with everything saved nothing runs
-  said <- capture_messages(run_simulations(study, workers = 0))
+  said <- capture_messages(run_study(study, workers = 0))
   expect_match(said, "^Checking what is saved", all = FALSE)
   expect_no_match(said, "^Running")
 })
 
 test_that("it says how many tasks run, and how to look at them", {
   study <- local_study()
-  said <- capture_messages(run_simulations(study, workers = 2))
+  said <- capture_messages(run_study(study, workers = 2))
   expect_match(
     said,
     "^Running 2 tasks on 2 workers.*watch_progress",
@@ -296,7 +297,7 @@ test_that("a run tells when a task needs more, is done or has a failed dataset",
     "precision_measure = measure_own(0.2), first_datasets = 5, batch = 5",
     failing("dataset == 2")
   )
-  said <- capture_messages(run_simulations(study, workers = 0, budget = 1))
+  said <- capture_messages(run_study(study, workers = 0, budget = 1))
   time <- "^[0-9]{2}:[0-9]{2}:[0-9]{2} fake/number_n1: "
   expect_match(said, paste0(time, "1 dataset failed: .*no fit"), all = FALSE)
   expect_match(
@@ -311,7 +312,7 @@ test_that("messages and warnings show names as they are, also with braces", {
   code <- paste(fake_code, "\nsummarise_study <- function(results) stop('{n}')")
   study <- local_study(code = code, name = "fake {n}")
   expect_warning(
-    said <- capture_messages(run_simulations(study, workers = 0, budget = 1)),
+    said <- capture_messages(run_study(study, workers = 0, budget = 1)),
     "fake \\{n\\}: all results are saved.*\\{n\\}"
   )
   expect_match(said, "fake \\{n\\}/number_n1: done, ", all = FALSE)
@@ -319,17 +320,17 @@ test_that("messages and warnings show names as they are, also with braces", {
 
 test_that("the study of a smoke test can be copied from the message, however long", {
   withr::local_options(cli.condition_width = 30)
-  study <- local_study()
+  study <- given_of(local_study())
   folder <- withr::local_tempdir("a folder with spaces ")
   settings <- list(mode = "smoke", workers = 0, folder = folder)
-  local_mocked_bindings(run_managers = function(study_file, settings) {
+  local_mocked_bindings(run_managers = function(studies, settings) {
     run <- list(
-      studies = list(list(study_file = file.path(folder, "a b c d.R")))
+      studies = list(list(folder = file.path(folder, "a b c d")))
     )
     list(fine = checks_in_words(run, list()))
   })
   said <- paste(capture_messages(try_managers(study, settings)), collapse = "")
   # Windows gives the folder with \\, and the message has it with /
-  path <- gsub("\\", "/", file.path(folder, "a b c d.R"), fixed = TRUE)
+  path <- gsub("\\", "/", file.path(folder, "a b c d"), fixed = TRUE)
   expect_match(said, path, fixed = TRUE)
 })

@@ -1,5 +1,5 @@
 ## =====================================================================
-##  What does a mode of run_simulations() run, how far, and what is checked at
+##  What does a mode of simulation() run, how far, and what is checked at
 ##  the end?
 ## =====================================================================
 
@@ -27,70 +27,56 @@ modes <- list(
 ## a mistake in one of them does not stop the others
 pick_mode <- function(settings) {
   settings <- c(settings, modes[[settings$mode]])
-  if (length(settings$studies) == 0) {
-    cli::cli_abort("Give at least one study.", call = called_function())
-  }
-  files <- vapply(
-    unlist(settings$studies),
-    study_file_of,
-    "",
-    USE.NAMES = FALSE
-  )
   if (settings$small) {
     settings$folder <- tempfile(paste0(settings$mode, "-run-"))
     settings$max_failed_datasets <- 0
-    if (anyDuplicated(basename(files))) {
-      cli::cli_abort(
-        "Two studies have the same name.",
-        call = called_function()
-      )
-    }
   }
-  settings$runs <- if (settings$small) as.list(files) else list(files)
+  # try_managers() takes one study, and run_managers() all of them
+  settings$runs <- if (settings$small) {
+    settings$studies
+  } else {
+    list(settings$studies)
+  }
   settings
 }
 
 
 ## ---- A small copy -----------------------------------------------------------
 
-## The study in another project folder, with what makes it small. The working
-## folder stays the same, so the study finds the files it sources. Its plan
-## is the one in the project folder that it came from
-copy_small <- function(study_file, folder, replace) {
-  copy <- file.path(folder, "studies", basename(study_file))
-  dir.create(dirname(copy), recursive = TRUE, showWarnings = FALSE)
-  file.copy(study_file, copy)
-  small <- list(
-    replace = replace,
-    project = normalizePath(project_of(study_file))
-  )
-  saveRDS(small, small_run_file(copy))
-  copy
-}
-
-small_run_file <- function(study_file) {
-  file.path(project_of(study_file), "small_run.rds")
-}
-
-## NULL for a study that is not a small copy
-read_small_run <- function(study_file) {
-  file <- small_run_file(study_file)
-  if (file.exists(file)) readRDS(file)
+## The study in another project folder, with what makes it small. Its R file is
+## still read where it is, so it finds the files that it sources
+small_copy <- function(given, folder, replace) {
+  given$home <- normalizePath(given$project, "/")
+  given$project <- folder
+  given$small <- list(replace = replace)
+  given
 }
 
 ## The simulation with the stand-ins, and only the first setting of each task,
 ## with all methods: a batch of two datasets and a batch of one. A batch of two
-## shows that a dataset does not depend on the one before it. The stand-ins come among the study's `functions`, before those of a package. Only for
-## functions that this study can call
-small_simulation <- function(simulation, small, functions) {
+## shows that a dataset does not depend on the one before it. `copies`: the
+## environments with the functions of the study, first the one that all can see
+small_simulation <- function(simulation, small, copies) {
   for (name in names(small$replace)) {
-    if (exists(name, functions, mode = "function")) {
-      assign(name, small$replace[[name]], functions)
+    original <- get_to_replace(name, copies)
+    if (is.null(original)) {
+      next
     }
+    stand_in <- small$replace[[name]]
+    has_it <- Filter(
+      function(env) exists(name, env, mode = "function", inherits = FALSE),
+      copies
+    )
+    # one of a package is found in the study before it is found there
+    for (env in c(copies[1], has_it)) {
+      assign(name, stand_in, env)
+    }
+    # the study can name it itself, also in a list
+    roles <- c("generate", "analyse", "measures", "summarise", "methods")
+    found <- intersect(roles, names(simulation))
+    simulation[found] <- lapply(simulation[found], swap, original, stand_in)
+    simulation$replaced <- c(simulation$replaced, name)
   }
-  # again, because a stand-in can be one of the functions in it
-  again <- attr(simulation, "again")
-  simulation <- eval(again$call, again$env)
   plan <- simulation$plan[!duplicated(simulation$plan$task), , drop = FALSE]
   rownames(plan) <- NULL
   sizes <- c(2, 1)
@@ -102,4 +88,28 @@ small_simulation <- function(simulation, small, functions) {
   simulation$plan <- plan
   simulation$batch_sizes <- sizes
   simulation
+}
+
+## The function of that name that the study can call: its own, or one of a
+## package. NULL: there is none
+get_to_replace <- function(name, copies) {
+  for (env in c(copies, parent.env(globalenv()))) {
+    inherits <- !any(vapply(copies, identical, NA, env))
+    found <- get0(name, env, mode = "function", inherits = inherits)
+    if (!is.null(found)) {
+      return(found)
+    }
+  }
+  NULL
+}
+
+## `x`, a function or a list with functions, with another one in its place
+swap <- function(x, original, stand_in) {
+  if (is.function(x) && identical(x, original, ignore.srcref = TRUE)) {
+    return(stand_in)
+  }
+  if (is.list(x)) {
+    x[] <- lapply(x, swap, original, stand_in)
+  }
+  x
 }

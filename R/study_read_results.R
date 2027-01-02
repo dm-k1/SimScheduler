@@ -2,7 +2,7 @@
 #'
 #' `read_results()` gives every result so far, with a warning when some settings do
 #' not have all their datasets yet. `save_results()` writes them to
-#' `results/per_dataset/<study>.csv` in the project folder: [run_simulations()]
+#' `results/per_dataset/<study>.csv` in the project folder: [simulation()]
 #' does that itself when a study is done. `summarise_results()` gives them to
 #' the study's own function `summarise`, which makes the results tables.
 #'
@@ -13,7 +13,7 @@
 #'
 #' You get a warning when the code of the study has changed since its batches
 #' were saved, because the results are those of the old code. What is compared
-#' is in the help of [run_simulations()], without its `stop_if_changed`. The files in
+#' is in the help of [simulation()], without its `stop_if_changed`. The files in
 #' `results/` cannot warn you: they are of the last time that the study was
 #' done.
 #'
@@ -28,19 +28,19 @@
 #' `setting` and `dataset` (what [rerun_datasets()] needs), the arguments and the labels.
 #' Columns that hold tables themselves are only in `read_results()`.
 #'
-#' When a study is done, [run_simulations()] also saves what `summarise`
+#' When a study is done, [simulation()] also saves what `summarise`
 #' returns, as CSV files in `results/tables/<study>/`: `<name>.csv` for each
 #' table of a list, or `table.csv` when it is one table. So `results/` is all
 #' that someone else needs. Columns that hold lists stay out of the files, and
 #' so does what is not a table, such as a plot. After a change in
-#' `summarise`, call `run_simulations()` again: it makes the tables again and
+#' `summarise`, call [simulation()] again: it makes the tables again and
 #' runs nothing twice.
 #'
 #' `results/versions/<study>.txt` says with which versions of R and the packages
 #' each setting started: those that were loaded in your own R session, and those
 #' that the study's functions use with `::`. A package that a function loads
 #' itself, with `library()` inside it, is not there. To have it too, put
-#' `library()` at the top of the study's file.
+#' `library()` in your session, or at the top of the R file.
 #'
 #' @inheritParams rerun_datasets
 #' @param drop_failed Leave out the datasets that failed, and the column
@@ -51,25 +51,26 @@
 #' @family results
 #' @export
 #' @examples
-#' study <- example_study()
-#' run_simulations(study, workers = 0)
-#' head(read_results(study))
-#' summarise_results(study)
+#' old <- setwd(example_study())
+#' simulation("plan/t_interval.csv", workers = 0)
+#' head(read_results("t_interval"))
+#' summarise_results("t_interval")
+#' setwd(old)
 read_results <- function(study, drop_failed = FALSE) {
-  results <- results_so_far(open_study(study_file_of(study)))
+  results <- results_so_far(open_study(project_find(study, parent.frame())))
   if (drop_failed) without_failed(results) else results
 }
 
 #' @rdname read_results
 #' @export
 save_results <- function(study) {
-  opened <- open_study(study_file_of(study))
+  opened <- open_study(project_find(study, parent.frame()))
   write_results(opened, results_so_far(opened))
 }
 
 #' @rdname read_results
 #' @export
 summarise_results <- function(study, ...) {
-  opened <- open_study(study_file_of(study))
+  opened <- open_study(project_find(study, parent.frame()))
   make_tables(opened, results_so_far(opened), ...)
 }

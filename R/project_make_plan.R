@@ -23,9 +23,7 @@ make_plan <- function(simulation) {
   arguments <- design[!label]
   names(arguments) <- paste0("arg_", names(arguments), recycle0 = TRUE)
   plan <- given["generate"]
-  plan$analyse <- simulation$names$analyse %||% NA_character_
-  named <- !is.na(given$analyse %||% NA)
-  plan$analyse[named] <- given$analyse[named]
+  plan$analyse <- given$analyse
   plan[names(arguments)] <- arguments
   assigned <- analysis_of_plan(given, plan$analyse, simulation)
   plan[names(assigned)] <- assigned

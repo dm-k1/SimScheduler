@@ -33,7 +33,7 @@ test_that("a mistake in it is found at once", {
 
 make <- function(n, beta = 0) rnorm(n, beta)
 described <- function(analyse, ..., tasks = create_task(n = 5, beta = 2)) {
-  simulation(
+  simulation_described(
     generate = make,
     analyse = analyse,
     tasks = tasks,
@@ -174,7 +174,7 @@ test_that("the plan shows all that is assigned, and a CSV gives the same", {
   write_plan(plan, file)
   fit <- function(data, n, truth = 0, runs, way) NULL
   other <- function(data) NULL
-  read <- simulation(plan = file)
+  read <- simulation_described(plan = file)
   rows <- make_plan(read)
   expect_identical(
     functions_of(rows[2, ], read)$assigned,
@@ -188,7 +188,7 @@ test_that("the plan shows all that is assigned, and a CSV gives the same", {
     tasks = create_task(n = 5),
     precision_measure = measure_count(5)
   )
-  beside <- simulation(
+  beside <- simulation_described(
     plan = without,
     analyse = create_analysis(fit, n = 1, runs = 5, way = "b")
   )
@@ -209,7 +209,7 @@ test_that("a CSV that is changed by hand is checked", {
   )
   with <- function(why, ...) {
     plan[...names()] <- list(...)
-    expect_error(simulation(plan = plan), why)
+    expect_error(simulation_described(plan = plan), why)
   }
   with("no argument `steps`", arg_fit_steps = 2)
   with("no argument `m`", from_generate = "steps = m")

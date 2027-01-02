@@ -16,7 +16,7 @@
 #' column there, and `.generate` and `.analyse` are names as text. It cannot have
 #' `.precision_measure`, because a measure does not fit in a cell.
 #'
-#' The modes `"smoke"` and `"dry"` of [run_simulations()] try the first setting of
+#' The modes `"smoke"` and `"dry"` of [simulation()] try the first setting of
 #' each task, so put a quick value first.
 #'
 #' @param ... The arguments of the `generate` function, each with one or more

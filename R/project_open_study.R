@@ -2,29 +2,31 @@
 ##  Opening a study: its tasks, its functions and what is saved of it, together
 ## =====================================================================
 
-## A study with its tasks as they are now, from its file and the saved batches.
-## `seed`: the master seed; NULL: that of the saved batches. How many datasets a
+## A study with its tasks as they are now, from its plan, its functions and the
+## saved batches. `given`: from project_given() or project_find(). `seed`: the
+## master seed; NULL: that of the saved batches. How many datasets a
 ## task must have is for track_tasks.R: here it is what its target starts with
-open_study <- function(study_file, seed = NULL) {
-  name <- study_name(study_file)
-  project <- project_of(study_file)
-  folder <- file.path(project, "batches", name)
+open_study <- function(given, seed = NULL) {
+  name <- given$name
+  project <- given$project
+  folder <- in_project(project, "batches", name)
   first <- first_saved_batch(folder)
   seed <- same_master_seed(seed, first$master_seed, folder)
-  simulation <- load_study(study_file, seed)
+  simulation <- load_study(given, seed)
   plan <- with_methods(make_plan(simulation), simulation)
-  results <- file.path(project, "results")
+  results <- in_project(project, "results")
   list(
     name = name,
-    study_file = study_file,
+    given = given,
+    project = project,
     seed = seed,
     old_seeds = !is.null(first) &&
       !identical(first$seeds_made_with, seeds_made_with),
     folder = folder,
     simulation = simulation,
     tasks = tasks_of(plan, simulation, folder),
-    progress_file = file.path(project, "progress", paste0(name, ".csv")),
-    logs_folder = file.path(project, "logs"),
+    progress_file = in_project(project, "progress", paste0(name, ".csv")),
+    logs_folder = in_project(project, "logs"),
     results_folder = results,
     results_file = file.path(results, "per_dataset", paste0(name, ".csv")),
     tables_folder = file.path(results, "tables", name),

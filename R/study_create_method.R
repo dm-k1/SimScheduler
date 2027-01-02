@@ -30,6 +30,8 @@
 #' estimate <- function(data, method) {
 #'   list(measured = data.frame(estimate = method(data)))
 #' }
+#' # everything is saved in the working folder: here a temporary one
+#' old <- setwd(tempdir())
 #' simulation(
 #'   generate = sample_of,
 #'   analyse = estimate,
@@ -38,8 +40,11 @@
 #'     trimmed = create_method(trimmed, trim = c(0.1, 0.2)),
 #'     median = function(x) median(x)
 #'   ),
-#'   precision_measure = measure_count(500)
+#'   precision_measure = measure_count(100),
+#'   study = "two_methods",
+#'   workers = 0
 #' )
+#' setwd(old)
 create_method <- function(.fn, ...) {
   if (missing(.fn) || !is.function(.fn)) {
     cli::cli_abort("The method must be a function, and not its name as text.")
@@ -92,6 +97,9 @@ print.simulation_method <- function(x, ...) {
 ## table with a row for each and a column for each setting. list(methods,
 ## settings)
 expand_methods <- function(methods) {
+  if (inherits(methods, "expanded_methods")) {
+    return(unclass(methods))
+  }
   check_methods(methods)
   if (is.null(methods)) {
     return(list(methods = NULL, settings = NULL))

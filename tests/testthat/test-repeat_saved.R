@@ -22,7 +22,7 @@ local_continued <- function(..., env = parent.frame()) {
 told <- function(study, ...) {
   warned <- character()
   said <- testthat::capture_messages(withCallingHandlers(
-    run_simulations(study, ..., workers = 0),
+    run_study(study, ..., workers = 0),
     warning = function(w) {
       warned <<- c(warned, conditionMessage(w))
       invokeRestart("muffleWarning")
@@ -87,7 +87,7 @@ test_that("every task that goes on is compared, also on workers and with methods
   quiet_run(study)
   change_study(study, "measure_mcse(0.1)", "measure_mcse(0.08)")
   expect_message(
-    suppressWarnings(run_simulations(study, workers = 2, budget = 1)),
+    suppressWarnings(run_study(study, workers = 2, budget = 1)),
     "The same results as before for 1 task\\."
   ) |>
     suppressMessages()

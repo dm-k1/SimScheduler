@@ -84,7 +84,7 @@ same_again <- function(run, progress) {
 ## here. NULL when a task has more settings than the one that was tried: the
 ## others can take much longer
 cost_known <- function(run, progress) {
-  simulation <- load_study(run$asked_for)
+  simulation <- load_study(run$asked_for[[1]])
   if (anyDuplicated(simulation$plan$task) > 0) {
     return(NULL)
   }
@@ -129,7 +129,7 @@ checks_in_words <- function(run, found) {
       },
       "Its tables, with numbers that mean nothing:"
     ),
-    paste0("summarise_results(", in_code(run$studies[[1]]$study_file), ")"),
+    paste0("summarise_results(", in_code(run$studies[[1]]$folder), ")"),
     found$cost_known
   )
 }
@@ -140,7 +140,7 @@ check_outcomes <- function(outcomes, settings) {
   problems <- !vapply(lapply(outcomes, `[[`, "problem"), is.null, NA)
   if (any(problems)) {
     # nolint next: object_usage_linter. In the message.
-    studies <- sub("[.]R$", "", basename(unlist(settings$runs)))
+    studies <- vapply(settings$studies, `[[`, "", "name")
     cli::cli_abort(
       c(
         "The {settings$mode} run found a problem in {studies[problems]}.",

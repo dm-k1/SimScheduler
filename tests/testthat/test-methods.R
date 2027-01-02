@@ -42,7 +42,7 @@ test_that("a dataset that fails with one method counts for none", {
     stopping = "precision_measure = measure_count(12), batch = 4"
   )
   expect_message(
-    progress <- run_simulations(
+    progress <- run_study(
       study,
       max_failed_datasets = 50,
       workers = 0,
@@ -74,7 +74,7 @@ test_that("the message and the table say which method sets the whole task aside"
   fails <- change("mean(x),", "stop('no fit'),")
   study <- local_compare(fails)
   said <- capture_messages(
-    progress <- run_simulations(study, workers = 0, max_failed_datasets = 3)
+    progress <- run_study(study, workers = 0, max_failed_datasets = 3)
   )
   reason <- "too many datasets failed, 5 with max_failed_datasets = 3: no fit"
   expect_match(
@@ -182,8 +182,7 @@ test_that("datasets can be run again with all methods or one", {
 
 test_that("methods that do not fit the study are refused", {
   refused <- function(why, ...) {
-    said <- expect_error(read_study(local_compare(...)), "cannot be read")
-    expect_match(conditionMessage(said$parent), why)
+    expect_error(loaded_study(local_compare(...)), why)
   }
   refused("'compared' not found", change("compared <-", "others <-"))
   refused("have the same name", change("`the median`", "Mean"))
@@ -198,13 +197,13 @@ test_that("methods that do not fit the study are refused", {
   )
   refused("a list of functions", change("mean = function", "function"))
   expect_named(
-    read_study(local_compare())$arguments,
-    c("sample_of_n5/mean", "sample_of_n5/the-median")
+    opened_study(local_compare())$tasks,
+    c("fake/sample_of_n5/mean", "fake/sample_of_n5/the-median")
   )
 })
 
 test_that("a smoke test goes through every method", {
-  expect_message(run_simulations(local_compare(), mode = "smoke"), "fake: fine")
+  expect_message(run_study(local_compare(), mode = "smoke"), "fake: fine")
 })
 
 test_that("the next round starts when one method is back, and the results stay the same", {
@@ -289,15 +288,14 @@ test_that("the data and the analysis each get their own arguments", {
   design <- "n = 5, times = 3"
   analyse <- "create_analysis(centre, .from_generate = 'times')"
   study <- local_compare(code, design, analyse = analyse)
-  one <- quiet_rerun(study, "sample_of_n5_times3", 3)
+  one <- quiet_rerun(as_it_is_now(study), "sample_of_n5_times3", 3)
   expect_length(one$data[["3"]], 5)
   expect_equal(one$results$value[1], 3 * mean(one$data[["3"]]))
 
   refused <- function(from, to, why) {
     code <- sub(from, to, code, fixed = TRUE)
     study <- local_compare(code, design, analyse = analyse)
-    said <- expect_error(read_study(study), "cannot be read")
-    expect_match(conditionMessage(said$parent), why)
+    expect_error(loaded_study(study), why)
   }
   refused(
     "function(n, times)",

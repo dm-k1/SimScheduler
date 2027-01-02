@@ -33,7 +33,7 @@ is running, and then what happened, newest first: what is done, needs more
 datasets or has a dataset that failed.
 }
 \details{
-A run in a terminal shows this by itself; see \code{progress} in \code{\link[=run_simulations]{run_simulations()}}.
+A run in a terminal shows this by itself; see \code{progress} in \code{\link[=simulation]{simulation()}}.
 For any other run, start it in a second terminal, in the folder where the run
 was started:
 
@@ -66,9 +66,10 @@ size: with \verb{aws s3 sync} that is \code{--exact-timestamps}.
 }
 
 \examples{
-study <- example_study()
-run_simulations(study, workers = 0)
-watch_progress(dirname(dirname(study)), once = TRUE)
+old <- setwd(example_study())
+simulation("plan/t_interval.csv", workers = 0)
+watch_progress(once = TRUE)
+setwd(old)
 }
 \seealso{
 Other running:
@@ -81,8 +82,6 @@ Other running:
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
-\code{\link[=read_study]{read_study()}},
-\code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
 \code{\link{studies}}
 }

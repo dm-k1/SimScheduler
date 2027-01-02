@@ -1,8 +1,8 @@
 quiet_smoke <- function(...) {
-  suppressMessages(run_simulations(..., mode = "smoke"))
+  suppressMessages(run_study(..., mode = "smoke"))
 }
 quiet_dry <- function(..., dry_replacements) {
-  suppressMessages(run_simulations(
+  suppressMessages(run_study(
     ...,
     mode = "dry",
     dry_replacements = dry_replacements
@@ -21,7 +21,7 @@ tried_study <- function(said) {
 test_that("a study without problems is fine, and nothing in the project changes", {
   study <- local_study()
   before <- list.files(project_of(study), recursive = TRUE)
-  said <- says(progress <- run_simulations(study, mode = "smoke"))
+  said <- says(progress <- run_study(study, mode = "smoke"))
   expect_identical(progress$status, c("done", "done"))
   expect_equal(progress$asked_for, c(3, 3))
   expect_identical(list.files(project_of(study), recursive = TRUE), before)
@@ -44,7 +44,7 @@ test_that("the stand-ins take the place of a study's functions, and of a package
   )
 
   replace <- list(rnorm = function(n, sd) 100 + stats::runif(1))
-  said <- says(run_simulations(
+  said <- says(run_study(
     local_study(),
     mode = "dry",
     dry_replacements = replace
@@ -55,7 +55,7 @@ test_that("the stand-ins take the place of a study's functions, and of a package
 test_that("a stand-in can take the place of a function that simulation() names", {
   study <- local_study()
   constant <- function(n) if (n == 2) 7 else rnorm(1)
-  said <- says(run_simulations(
+  said <- says(run_study(
     study,
     mode = "dry",
     dry_replacements = list(number = constant)
@@ -69,7 +69,7 @@ test_that("the first setting of each task is tried, and a full run has all", {
     "precision_measure = measure_count(4)"
   )
   for (mode in c("smoke", "dry")) {
-    said <- says(progress <- run_simulations(study, mode = mode))
+    said <- says(progress <- run_study(study, mode = mode))
     expect_identical(progress$setting, c("number_n3", "number_n2"))
     expect_equal(progress$asked_for, c(3, 3))
     expect_no_match(said, "first round")
@@ -114,7 +114,9 @@ test_that("it says what is wrong, and tries the other studies too", {
   arguments <- local_study(
     "m = 1",
     "precision_measure = measure_own(1), first_datasets = 10, batch = 5",
-    name = "arguments"
+    name = "arguments",
+    # as in a CSV file: only when it is read the function is there
+    generate = "'number'"
   )
   precision <- local_study(
     code = sub(
@@ -125,7 +127,7 @@ test_that("it says what is wrong, and tries the other studies too", {
     ),
     name = "precision"
   )
-  said <- says(run_simulations(
+  said <- says(run_study(
     fails,
     tables,
     arguments,
@@ -135,10 +137,7 @@ test_that("it says what is wrong, and tries the other studies too", {
   ))
   expect_match(said, "fails: number_n1: no fit")
   expect_match(said, "tables: summarise: no table", fixed = TRUE)
-  expect_match(
-    said,
-    "arguments: The study arguments cannot be read.*has no argument `m`"
-  )
+  expect_match(said, "arguments: .*has no argument `m`")
   expect_match(said, "precision: number_n1: .*no usable precision")
   expect_match(said, "good: fine")
   expect_error(quiet_smoke(good, fails, tables), "problem in fails and tables")
@@ -146,7 +145,7 @@ test_that("it says what is wrong, and tries the other studies too", {
 
 test_that("a problem is shown as it is, also with braces", {
   study <- local_study(code = with_number("stop('no {n}\\nsecond line')"))
-  said <- says(run_simulations(study, mode = "smoke"))
+  said <- says(run_study(study, mode = "smoke"))
   expect_match(said, "fake: number_n1: no {n} second line", fixed = TRUE)
 })
 
@@ -158,7 +157,7 @@ test_that("a dataset that is not the same again is a problem", {
     fixed = TRUE
   )
   expect_match(
-    says(run_simulations(local_study(code = code), mode = "smoke")),
+    says(run_study(local_study(code = code), mode = "smoke")),
     "does not give the same results"
   )
 })
@@ -178,7 +177,7 @@ test_that("a dry run and a smoke test warn about them, and are no error", {
   study <- local_study(code = paste0(fake_code, table))
   good <- local_study(name = "good")
   expect_warning(
-    said <- says(progress <- run_simulations(good, study, mode = "smoke")),
+    said <- says(progress <- run_study(good, study, mode = "smoke")),
     "fake: the table has NaN in `bias` [(]1 of 2 rows[)]"
   )
   expect_identical(progress$status, rep("done", 4))
@@ -212,7 +211,7 @@ test_that("a mode says what runs, how far, and which checks there are", {
 
 test_that("a smoke test has every method, in a batch of two and a batch of one", {
   study <- local_compare(design = "n = c(5, 6)")
-  said <- says(progress <- run_simulations(study, mode = "smoke"))
+  said <- says(progress <- run_study(study, mode = "smoke"))
   expect_identical(progress$setting, rep("sample_of_n5", 2))
   expect_identical(progress$method, c("mean", "the median"))
   batches <- saved_batches(tried_study(said))

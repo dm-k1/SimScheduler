@@ -68,7 +68,7 @@ one number, the least precise decides. For two means:
 \})
 }\if{html}{\out{</div>}}
 
-Give it a name, as here, in the study's file: a plan has only that name and
+Give it a name, as here: a plan has only that name and
 the number.
 
 Its \code{results} has the columns of \code{measured}, with \code{setting}, \code{method}, \code{dataset}
@@ -122,8 +122,6 @@ Other running:
 \code{\link[=mcse_of_means]{mcse_of_means()}},
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
-\code{\link[=read_study]{read_study()}},
-\code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
 \code{\link{studies}},
 \code{\link[=watch_progress]{watch_progress()}}

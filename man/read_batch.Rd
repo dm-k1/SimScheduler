@@ -7,8 +7,12 @@
 read_batch(study, setting, number, method = NULL)
 }
 \arguments{
-\item{study}{The study's name, when the working folder is its project or the
-folder around it, or else its file.}
+\item{study}{The name of the study, seen from the folder where it ran: it is
+then as in its last run, such as \code{"t_interval"}. Or the path of its CSV file:
+then the plan and the R file are used as they are now. From another folder:
+the path of its folder in \verb{batches/}, such as
+\code{"~/project/batches/t_interval"}. A function that came from your session is
+used as it is there now, and otherwise as it was in the last run.}
 
 \item{setting}{The name of one setting, as in the column \code{setting} of the
 results.}
@@ -28,10 +32,11 @@ Gives a batch as it was saved. Its \code{datasets} say which ones it had: with
 \code{\link[=rerun_datasets]{rerun_datasets()}} they run again.
 }
 \examples{
-study <- example_study()
-run_simulations(study, workers = 0)
-batch <- read_batch(study, "sample_of_skewed_n10_mean1", 1)
+old <- setwd(example_study())
+simulation("plan/t_interval.csv", workers = 0)
+batch <- read_batch("t_interval", "sample_of_skewed_n10_mean1", 1)
 batch$datasets
+setwd(old)
 }
 \seealso{
 Other results:

@@ -86,7 +86,7 @@ test_that("a run and reading say once that another version of rlang can be the r
   }
   # in the error and the warning, and not in messages of their own
   messages <- capture_messages(
-    said <- expect_error(run_simulations(study, workers = 0, budget = 1))
+    said <- expect_error(run_study(study, workers = 0, budget = 1))
   )
   expect_no_match(messages, "rlang")
   expect_match(conditionMessage(said), "fake/number_n1.*fake/number_n2")
@@ -108,7 +108,7 @@ test_that("a change that is ignored keeps the batches, and does not have to be n
     "fake/number_n1: draw"
   )
   expect_message(
-    run_simulations(
+    run_study(
       study,
       ignore_changed_code = "draw",
       workers = 0,

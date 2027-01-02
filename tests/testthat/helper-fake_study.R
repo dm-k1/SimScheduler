@@ -16,7 +16,8 @@ summarise_study <- function(results) aggregate(value ~ n, results, mean)
 own_measure <- "measure_own <- create_measure(mcse)"
 
 ## The arguments are code, as text: `design` has the tasks, or the values of one.
-## The study's file ends with simulation(), after `code`
+## The study's file, its `rfile`, ends with simulation(), after `code`. Gives its
+## folder in batches/, by which its results are read once it has run
 local_study <- function(
   design = "tasks = data.frame(n = c(1, 2), .target = c(0.15, 0.3))",
   stopping = "precision_measure = measure_own(0.15), first_datasets = 10, batch = 5",
@@ -29,6 +30,21 @@ local_study <- function(
 ) {
   if (!grepl("^(tasks =.*)?$", gsub("\n", " ", design))) {
     design <- paste0("tasks = create_task(", design, ")")
+  }
+  methods <- methods %||% "NULL"
+  # what a plan names must have a name in the file
+  if (!grepl("^[A-Za-z_.]+$", methods)) {
+    code <- c(code, paste("its_methods <-", methods))
+    methods <- "its_methods"
+  }
+  made <- regexpr(
+    "create_measure\\(.+\\)(?=\\([0-9.]+\\))",
+    stopping,
+    perl = TRUE
+  )
+  if (made > 0) {
+    code <- c(code, paste("its_measure <-", regmatches(stopping, made)))
+    regmatches(stopping, made) <- "its_measure"
   }
   folder <- withr::local_tempdir("project-", .local_envir = env)
   dir.create(file.path(folder, "studies"))
@@ -54,23 +70,98 @@ local_study <- function(
     ),
     file
   )
-  file
+  file.path(folder, "batches", name)
+}
+
+project_of <- function(study) dirname(dirname(study))
+study_name <- function(study) basename(study)
+code_file <- function(study) {
+  file.path(project_of(study), "studies", paste0(study_name(study), ".R"))
+}
+its_plan <- function(study) {
+  file.path(project_of(study), "plan", paste0(study_name(study), ".csv"))
 }
 
 ## Changes the text of a study's file, as its author would
 change_study <- function(study, from, to) {
-  text <- paste(readLines(study), collapse = "\n")
+  text <- paste(readLines(code_file(study)), collapse = "\n")
   stopifnot(grepl(from, text, fixed = TRUE))
-  writeLines(sub(from, to, text, fixed = TRUE), study)
+  writeLines(sub(from, to, text, fixed = TRUE), code_file(study))
 }
 
+## What simulation() gets for it: its CSV when it has one, and otherwise the
+## plan that the simulation() in its file describes
+plan_of <- function(study) {
+  if (file.exists(its_plan(study))) {
+    return(file.path("plan", basename(its_plan(study))))
+  }
+  call <- simulation_in(code_file(study))
+  call$code[[1]] <- quote(SimScheduler::create_plan)
+  call$code$study <- study_name(study)
+  call$code$rfile <- file.path("studies", basename(code_file(study)))
+  eval(call$code, call$env)
+}
+
+## Runs it, from its project folder. Several studies, without a name, run from
+## that of the first one, and so everything is saved there
+run_study <- function(...) {
+  given <- list(...)
+  are_studies <- !nzchar(names(given) %||% rep("", length(given)))
+  studies <- unlist(given[are_studies])
+  plans <- lapply(studies, plan_of)
+  if (length(plans) == 1) {
+    plans <- plans[[1]]
+  } else {
+    plans <- Map(
+      function(plan, study) {
+        plan$rfile <- code_file(study)
+        plan
+      },
+      plans,
+      studies
+    )
+  }
+  withr::local_dir(project_of(studies[[1]]))
+  do.call("simulation", c(list(plans), given[!are_studies]), quote = TRUE)
+}
 quiet_run <- function(study, ..., workers = 0, budget = 100) {
-  suppressMessages(run_simulations(
-    study,
-    ...,
-    workers = workers,
-    budget = budget
-  ))
+  suppressMessages(run_study(study, ..., workers = workers, budget = budget))
+}
+
+## The study as it is now, to read it after a change without a run, or before the
+## first one. As when its CSV file is read
+as_it_is_now <- function(study) {
+  given <- given_of(study)
+  write_whole(file.path(study, "study.rds"), function(partial) {
+    saveRDS(given[c("plan", "rfile")], partial)
+  })
+  study
+}
+
+## The same as the package has it inside
+given_of <- function(study) {
+  plan <- plan_of(study)
+  given <- withr::with_dir(
+    project_of(study),
+    project_given(plan, env = globalenv())
+  )
+  given$project <- project_of(study)
+  given
+}
+loaded_study <- function(study, seed = 0) load_study(given_of(study), seed)
+opened_study <- function(study, seed = NULL) open_study(given_of(study), seed)
+
+## What simulation() would run, without running it. `...`: its arguments
+simulation_described <- function(...) {
+  call <- sys.call()
+  call[[1]] <- quote(SimScheduler::simulation)
+  studies <- NULL
+  testthat::local_mocked_bindings(
+    schedule = function(arguments) studies <<- arguments$studies,
+    .package = "SimScheduler"
+  )
+  eval(call, parent.frame())
+  load_study(studies[[1]])
 }
 
 quiet_rerun <- function(...) suppressMessages(rerun_datasets(...))
@@ -106,7 +197,7 @@ snapshot <- function(study) {
   )
   c(
     vapply(saved_batches(study), rlang::hash, ""),
-    tools::md5sum(files[basename(files) != "batches.rds"])
+    tools::md5sum(files[!basename(files) %in% c("batches.rds", "study.rds")])
   )
 }
 
@@ -177,6 +268,7 @@ part_of_a_run <- function(
     group = "g"
   )
   list(
+    settings = list(only_first_round = FALSE, max_failed_datasets = 5),
     tasks = list(a = task),
     status = list(g = list(state = state)),
     cores_per_worker = cores
@@ -187,7 +279,6 @@ part_of_a_run <- function(
 ## order that the test chooses. `first`: gets the batches at the workers, as
 ## <task>/batch_<number>, and gives the one that is back
 run_in_order <- function(study, first, ...) {
-  folder <- file.path(project_of(study), "batches", study_name(study))
   workers <- function(...) {
     back <- list()
     list(
@@ -200,7 +291,7 @@ run_in_order <- function(study, first, ...) {
         back[[batch$id]] <<- list(id = batch$id, result = result)
       },
       next_back = function(wait) {
-        id <- names(back)[first(substring(names(back), nchar(folder) + 2))]
+        id <- names(back)[first(sub(".*batches/[^/]+/", "", names(back)))]
         one <- back[[id]]
         back[[id]] <<- NULL
         one

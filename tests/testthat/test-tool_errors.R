@@ -4,11 +4,11 @@ test_that("an error names the function that the user called, however deep it is 
   }
   study <- local_study("n = 1", "1.5")
   expect_identical(
-    called(run_simulations(study, workers = 0, budget = 1)),
-    "run_simulations"
+    called(run_study(study, workers = 0)),
+    "create_plan"
   )
+  expect_identical(called(simulation(5)), "simulation")
   expect_identical(called(read_results(study)), "read_results")
-  expect_identical(called(read_study(study)), "read_study")
   expect_identical(called(mcse_proportion(2)), "mcse_proportion")
   # an exported function that uses another one
   study <- local_study(

@@ -11,7 +11,7 @@ test_that("only a study of which every task is done gets its results, also in an
     name = "more"
   )
   progress <- suppressMessages(
-    run_simulations(done, more, mode = "estimate", workers = 0, budget = 1)
+    run_study(done, more, mode = "estimate", workers = 0, budget = 1)
   )
   expect_identical(progress$status, c("done", "needs more"))
   expect_true(file.exists(file.path(
@@ -35,7 +35,7 @@ test_that("a run says how many datasets failed, and what `summarise` gets of the
   told <- function(...) {
     study <- local_study("n = 1", paste0(stopping, ...), code)
     said <- testthat::capture_messages(
-      run_simulations(study, workers = 0, budget = 1)
+      run_study(study, workers = 0, budget = 1)
     )
     list(said = paste(said, collapse = ""), table = summarise_results(study))
   }

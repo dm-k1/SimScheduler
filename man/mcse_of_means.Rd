@@ -14,7 +14,7 @@ mcse_of_means(
 \code{dataset}.}
 
 \item{measured}{The name of the column that the analysis put in \code{measured}.
-\code{\link[=run_simulations]{run_simulations()}} fills this in.}
+\code{\link[=simulation]{simulation()}} fills this in.}
 }
 \value{
 One number.
@@ -44,8 +44,6 @@ Other running:
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
-\code{\link[=read_study]{read_study()}},
-\code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
 \code{\link{studies}},
 \code{\link[=watch_progress]{watch_progress()}}

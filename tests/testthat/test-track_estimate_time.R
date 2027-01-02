@@ -18,7 +18,7 @@ test_that("an estimate goes on when the whole run is over the budget, not when i
     with_number("Sys.sleep(0.02)")
   )
   expect_message(
-    progress <- run_simulations(
+    progress <- run_study(
       study,
       mode = "estimate",
       workers = 0,

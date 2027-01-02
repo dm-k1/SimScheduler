@@ -4,10 +4,8 @@
 \alias{studies}
 \title{How to write a study}
 \description{
-A study is an R file, \verb{studies/<study>.R} in a project folder. It has the
-functions of the study, and ends with \code{\link[=simulation]{simulation()}}, which says what to run
-and until when. That can be in the file itself, as here, or in a plan of its
-own: see below. \code{\link[=example_study]{example_study()}} makes a small one to look at and change.
+A study is a function that makes one dataset, a function that analyses it, and
+what varies. \code{\link[=simulation]{simulation()}} runs it until it is precise enough:
 }
 \details{
 \if{html}{\out{<div class="sourceCode">}}\preformatted{library(SimScheduler)
@@ -21,7 +19,8 @@ simulation(
   analyse = create_analysis(t_interval, .from_generate = c(truth = "mean")),
   tasks = create_task(n = c(10, 50), mean = 1),
   precision_measure = measure_mcse(0.015),
-  summarise = coverage_table
+  summarise = coverage_table,
+  study = "intervals"
 )
 }\if{html}{\out{</div>}}
 
@@ -29,30 +28,53 @@ The analysis needs the true mean to see if the interval contains it, so it gets
 \code{mean} as \code{truth}. When it needs only the data, \code{analyse = t_interval} is
 enough.
 
-\code{\link[=run_simulations]{run_simulations()}} runs it. The folders \verb{batches/}, \verb{progress/} and
-\verb{results/} come next to \verb{studies/}.
+The folders \verb{batches/}, \verb{progress/}, \verb{logs/} and \verb{results/} come in the
+working folder. From there the results are read by the name of the study:
+\code{read_results("intervals")}.
 }
-\section{The plan}{
+\section{Three ways to write it}{
 
-What runs and until when can be apart from the functions, in a table with a
-row per setting. It has the arguments, the options, and the names of the
-functions. The functions themselves stay in the study,
-because a table has no code. There are three ways to give it, and they give
-the same results:
+They give the same results, and a change from one to another keeps the saved
+batches, as long as the code of the functions and the name of the study stay the
+same.
 \itemize{
-\item \strong{Inside \code{simulation()}}, with \code{tasks} and \code{precision_measure}, for a
-small study in one file.
-\item \strong{In a CSV file}, for a study that lasts. \verb{plan/<study>.R} makes it with
-\code{\link[=create_plan]{create_plan()}} and \code{\link[=write_plan]{write_plan()}}. A study without \code{generate} and \code{tasks}
-uses that file; for another place, give its path: \code{simulation(plan = "...")}. Git then shows which rows changed, and a new target leaves the
-study's file as it was. Only the CSV counts, so run the R file again after a
-change in it.
-\item \strong{As a table in R:} \code{simulation(plan = create_plan(...))}.
+\item \strong{Everything in the call}, as above: for a small study.
+\item \strong{A plan in R}: \code{\link[=create_plan]{create_plan()}} makes a table with what runs and until when,
+with a row per setting, and \code{simulation(plan)} runs it. So you can look at
+every row first.
+\item \strong{A CSV file and an R file}, for a study that lasts. \code{\link[=write_plan]{write_plan()}} saves
+the plan as a CSV file, which has the names of the functions, and of the R file
+that has the functions themselves (\code{rfile}). \code{simulation("plan/intervals.csv")}
+is then enough. Git shows which rows changed, and a new target leaves the
+functions as they were. Only the CSV counts, so make it again after a change in
+the plan. \code{\link[=example_study]{example_study()}} makes a small one to look at and change.
 }
 
-A change from one to another keeps the saved batches. The plan that the
-results were made with is saved next to them, in
+The plan that the results were made with is saved next to them, in
 \verb{results/versions/<study>_plan.csv}.
+}
+
+\section{Where the functions come from}{
+
+\strong{Without \code{rfile}} they come from your session: from where you call
+\code{simulation()}. What they use goes along to the workers: your other functions
+and your variables, with the value that they have at that moment. A message says
+which, because a variable that is still there from an hour ago is easily missed:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{intervals: taken from your session: `cut_off` = 0.05 and draw()
+}\if{html}{\out{</div>}}
+
+They are saved in \verb{batches/}, so the results can also be read in a new
+session. A name that is made from text while it runs, as in \code{get("cut_off")}, is
+not seen: name it in the code. A connection or a compiled model that lives only
+in this session cannot go along: make it inside the function that uses it.
+
+\strong{With \code{rfile}} all of them come from that file, by their name, and nothing of
+your session is used. So a study gives the same results tomorrow, and for
+someone else. The file can also call \code{simulation()} or \code{\link[=write_plan]{write_plan()}} itself:
+they do nothing while it is read. It can use another file with
+\code{source("shared.R", local = TRUE)}. The path of \code{rfile} is seen from the working
+folder; if it is not there, the folder of the CSV file is tried.
 }
 
 \section{Tasks and settings}{
@@ -85,7 +107,7 @@ the number of the dataset, if it has an argument with that name.
 \item What differs only in the analysis, such as the \code{alpha} of a test, is a method:
 see below. One value for all goes in \code{\link[=create_analysis]{create_analysis()}}.
 \item An argument holds only text, numbers, \code{TRUE} and \code{FALSE}. A formula, a model
-or a function is an error: make it in the study's file, and give its name.
+or a function is an error: make it in the function, and give its name.
 So is a number that is almost whole, because a calculation such as \code{0.29 * 100} gives 28.999999999999996, and \code{\link[=rnorm]{rnorm()}} then makes 28 numbers: use
 \code{round(0.29 * 100)}.
 }
@@ -114,13 +136,8 @@ the arguments of the methods (with \code{methods}), \code{setting}, \code{datase
 those from the plan and from SimScheduler. A name that is taken is an
 error, unless it is of a column that is \code{NA} in that row.
 
-\code{generate}, \code{analyse} and the methods find only what is in the study's file
-and in packages, not the global variables of the session that starts the run.
-So put everything they use in the file. For a shared file that is
-\code{source("shared.R", local = TRUE)}.
-
 \strong{\code{summarise}} makes the results tables: a data frame, or a list of them
-with names. \code{\link[=run_simulations]{run_simulations()}} saves them when the study is done, and
+with names. \code{\link[=simulation]{simulation()}} saves them when the study is done, and
 \code{\link[=summarise_results]{summarise_results()}} gives them. It gets the rows of all datasets, with
 \code{measured}, \code{other}, \code{dataset}, \code{setting}, the arguments and the labels, and
 also the datasets that failed: see below.
@@ -137,7 +154,7 @@ others.
 \code{summarise} gets these rows too, so a plain \code{mean()} gives \code{NA} and you
 notice. Not everything does: \code{aggregate()} with a formula leaves out an \code{NA}
 silently, and \code{nrow()} counts the row. A run says how many datasets failed.
-With \code{drop_failed = TRUE} in the plan or \code{\link[=simulation]{simulation()}}, \code{summarise} gets only the
+With \code{drop_failed = TRUE}, \code{summarise} gets only the
 datasets that count, without the column \code{error}.
 
 A model that ran but did not converge has not failed. Return that as a column
@@ -150,7 +167,7 @@ To compare methods fairly, everything must be the same except the method: the
 same settings, the same data and as many datasets. That is why
 methods have an argument of their own, and are not an argument of a task.
 
-\code{methods} in \code{\link[=simulation]{simulation()}} is a list with a function per method, and
+\code{methods} is a list with a function per method, and
 \code{analyse} gets one of them as \code{method}:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{compared <- list(mean = function(x) mean(x), median = function(x) median(x))
@@ -174,7 +191,7 @@ for all of them, without waiting for the others.
 either. They do run it, so the results show what they gave there.
 \code{drop_failed = TRUE} leaves it out for all of them.
 \item \strong{A method that fails too often} sets the whole setting aside, with all its
-methods: see \code{max_failed_datasets} in \code{\link[=run_simulations]{run_simulations()}}.
+methods: see \code{max_failed_datasets} in \code{\link[=simulation]{simulation()}}.
 \item \strong{A method can be added or changed} later, and only that one has to run.
 Every setting is saved for each method apart, so a change in one method leaves
 the others as they are. When \code{generate} or \code{analyse} changes, everything has
@@ -228,7 +245,7 @@ is worked out how many a setting needs, and those run in batches.
 
 \section{Seeds}{
 
-Every dataset has one seed, made from the master seed of \code{\link[=run_simulations]{run_simulations()}},
+Every dataset has one seed, made from the master seed (\code{seed} in \code{\link[=simulation]{simulation()}}),
 the name of the \code{generate} function, the arguments that it gets with their
 values, and the dataset's number. R's generator starts there, so
 everything random in the dataset follows from it, whatever the size of the
@@ -243,7 +260,7 @@ numbers.
 
 Two studies with the same \code{generate} function, arguments and master seed get
 the same data, which is good to compare them, but they are not independent. For
-independent data, give \code{\link[=run_simulations]{run_simulations()}} another \code{seed}. The methods of a
+independent data, give \code{\link[=simulation]{simulation()}} another \code{seed}. The methods of a
 setting get the same data too.
 
 The analysis starts at a seed of its own, made from the dataset's seed and
@@ -274,8 +291,6 @@ Other running:
 \code{\link[=mcse_proportion]{mcse_proportion()}},
 \code{\link[=measure_mcse]{measure_mcse()}},
 \code{\link[=needed_for_mcse]{needed_for_mcse()}},
-\code{\link[=read_study]{read_study()}},
-\code{\link[=run_simulations]{run_simulations()}},
 \code{\link[=simulation]{simulation()}},
 \code{\link[=watch_progress]{watch_progress()}}
 }

@@ -30,12 +30,12 @@ test_that("a run shows the dashboard in a terminal, and messages elsewhere", {
 test_that("a run draws the dashboard, and the last message comes after it", {
   local_terminal()
   said <- capture_messages(capture.output(
-    run_simulations(local_study(), workers = 0, progress = "dashboard")
+    run_study(local_study(), workers = 0, progress = "dashboard")
   ))
   expect_match(said, "2 of 2 tasks done", all = FALSE)
   expect_no_match(said, "number_n1: done")
   drawn <- capture.output(suppressMessages(
-    run_simulations(local_study(), workers = 0, progress = "dashboard")
+    run_study(local_study(), workers = 0, progress = "dashboard")
   ))
   drawn <- paste(drawn, collapse = "\n")
   expect_match(drawn, "^\033\\[[?]1049h.*Run: running.*\033\\[[?]1049l$")
@@ -74,7 +74,7 @@ test_that("the console of RStudio gets one line", {
   local_mocked_bindings(is_rstudio_console = function() TRUE)
   said <- capture_messages(
     drawn <- capture.output(
-      run_simulations(local_study(), workers = 0, progress = "dashboard")
+      run_study(local_study(), workers = 0, progress = "dashboard")
     )
   )
   drawn <- paste(drawn, collapse = "\n")
@@ -84,7 +84,7 @@ test_that("the console of RStudio gets one line", {
 })
 
 test_that("nothing is shown when that is asked", {
-  expect_silent(run_simulations(local_study(), progress = "nothing"))
+  expect_silent(run_study(local_study(), progress = "nothing"))
 })
 
 test_that("it says once that more workers can be faster", {
@@ -94,7 +94,7 @@ test_that("it says once that more workers can be faster", {
   expect_no_message(tell_about_workers(1, cores = 2))
   local_mocked_bindings(cores_here = function() 8)
   expect_message(
-    suppressWarnings(run_simulations(local_study())),
+    suppressWarnings(run_study(local_study())),
     "8 cores: `workers = 7`"
   ) |>
     suppressMessages()
@@ -103,7 +103,7 @@ test_that("it says once that more workers can be faster", {
 test_that("core hours are only there with a budget, or to choose one", {
   said <- function(...) {
     paste(
-      capture_messages(run_simulations(local_study(), workers = 0, ...)),
+      capture_messages(run_study(local_study(), workers = 0, ...)),
       collapse = ""
     )
   }
@@ -122,7 +122,7 @@ test_that("after Ctrl+C it says that what is back is saved", {
   )
   expect_message(
     tryCatch(
-      run_simulations(study, workers = 0),
+      run_study(study, workers = 0),
       interrupt = function(e) NULL
     ),
     "Stopped after .* What was back is saved"

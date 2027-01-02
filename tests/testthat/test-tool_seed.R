@@ -193,10 +193,9 @@ test_that("a study can be renamed with its saved batches, and goes on", {
     "precision_measure = measure_count(2), batch = 1"
   )
   quiet_run(study)
-  renamed <- file.path(dirname(study), "renamed.R")
+  renamed <- file.path(dirname(study), "renamed")
+  file.rename(code_file(study), code_file(renamed))
   file.rename(study, renamed)
-  batches <- file.path(project_of(study), "batches")
-  file.rename(file.path(batches, "fake"), file.path(batches, "renamed"))
   before <- snapshot(renamed)
   change_study(
     renamed,
@@ -223,9 +222,8 @@ test_that("every argument of a task is one of `generate`, so each task has data 
     "precision_measure = measure_count(2)",
     code
   )
-  said <- expect_error(quiet_run(study))
-  expect_match(
-    conditionMessage(said$parent),
+  expect_error(
+    quiet_run(study),
     "`number\\(\\)` has no argument `alpha`.*create_analysis\\(\\)"
   )
 })
@@ -259,11 +257,18 @@ test_that("the seed of `summarise` follows from the name of its function", {
       name = "one"
     )
     change_study(study, "summarise = summarise_study", summarise)
-    open_study(study)$simulation$names$summarise
+    opened_study(study)$simulation$names$summarise
   }
   expect_identical(named("summarise = summarise_study"), "summarise_study")
   expect_identical(named("summarise = stats::median"), "median")
-  expect_identical(named("summarise = function(results) 1"), "summarise")
+  nameless <- simulation_described(
+    generate = rnorm,
+    tasks = create_task(n = 1),
+    analyse = function(data) NULL,
+    precision_measure = measure_count(1),
+    summarise = function(results) 1
+  )
+  expect_identical(nameless$names$summarise, "summarise")
 })
 
 test_that("only the functions for the seeds make one", {

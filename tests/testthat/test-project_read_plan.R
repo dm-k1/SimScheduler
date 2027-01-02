@@ -2,10 +2,11 @@ number <- function(n) 1
 same <- function(data) NULL
 
 test_that("a study with a plan is the same as one with everything inside", {
-  inside <- load_study(local_study())
-  planned <- load_study(planned_study())
+  inside <- loaded_study(local_study())
+  planned <- loaded_study(planned_study())
   expect_identical(planned$names, inside$names)
-  expect_identical(planned$plan, inside$plan)
+  both <- setdiff(names(planned$plan), c("study", "rfile"))
+  expect_identical(planned$plan[both], inside$plan[both])
   expect_identical(make_plan(planned), make_plan(inside))
 })
 
@@ -16,7 +17,7 @@ test_that("a plan can be passed as a table", {
     precision_measure = measure_count(5),
     batch = 2
   )
-  inside <- simulation(
+  inside <- simulation_described(
     generate = number,
     tasks = create_task(n = 1:2),
     analyse = same,
@@ -24,31 +25,34 @@ test_that("a plan can be passed as a table", {
     batch = 2
   )
   expect_identical(
-    make_plan(simulation(plan = plan, analyse = same)),
+    make_plan(simulation_described(plan = plan, analyse = same)),
     make_plan(inside)
   )
   # also with its analysis
   plan$analyse <- "same"
-  expect_identical(make_plan(simulation(plan = plan)), make_plan(inside))
+  expect_identical(
+    make_plan(simulation_described(plan = plan)),
+    make_plan(inside)
+  )
   # an empty cell or column is the default
   plan <- plan[setdiff(names(plan), c("batch", "first_datasets", "analyse"))]
   plan$precision_measure[2] <- "measure_mcse"
   plan$first_datasets <- NA
-  made <- make_plan(simulation(plan = plan, analyse = same))
+  made <- make_plan(simulation_described(plan = plan, analyse = same))
   expect_identical(made$first, c(0, 100))
   expect_identical(made$batch, c(50, 50))
 })
 
 test_that("a mistake in the plan is found when the study is read", {
   refused <- function(why, ..., analyse = same) {
-    expect_error(simulation(..., analyse = analyse), why)
+    expect_error(simulation_described(..., analyse = analyse), why)
   }
   plan <- create_plan(
     generate = number,
     tasks = create_task(n = 1),
     precision_measure = measure_count(5)
   )
-  refused("Give `generate` and `tasks`")
+  refused("`generate` is missing")
   refused(
     "cannot have `tasks` and `batch` too",
     plan = plan,
@@ -93,9 +97,22 @@ test_that("a mistake in the plan is found when the study is read", {
   two <- rbind(plan, plan)
   two$drop_failed <- c(TRUE, FALSE)
   refused("same in every row", plan = two)
+  for (name in c("study", "rfile", "methods", "summarise")) {
+    two <- rbind(plan, plan)
+    two[[name]] <- c("one", NA)
+    refused("must be the same in every row", plan = two)
+    refused(
+      "is in the plan, so",
+      plan = cbind(plan, stats::setNames(list("one"), name)),
+      study = if (name == "study") "one",
+      rfile = if (name == "rfile") "one",
+      methods = if (name == "methods") "one",
+      summarise = if (name == "summarise") "one"
+    )
+  }
   plan$generate <- "numbr"
   names(plan)[names(plan) == "arg_number_n"] <- "arg_numbr_n"
-  refused("no function `numbr\\(\\)`, which the plan names", plan = plan)
+  refused("no function `numbr\\(\\)` for `generate`", plan = plan)
 })
 
 test_that("tasks can have different functions, each with its own columns", {
@@ -137,22 +154,22 @@ test_that("a long name that can mean two things is refused", {
     target = 5
   )
   expect_error(
-    simulation(plan = plan, analyse = same),
+    simulation_described(plan = plan, analyse = same),
     "can be an argument of `make\\(\\)` or `make_data\\(\\)`"
   )
   # with one of them it is clear
-  one <- simulation(plan = plan[2, ], analyse = same)
+  one <- simulation_described(plan = plan[2, ], analyse = same)
   expect_identical(arguments_of(make_plan(one), 1), list(n = 1))
   # a value in the row of another function
   other <- function(k) NULL
   plan$generate <- c("other", "make_data")
   expect_error(
-    simulation(plan = plan, analyse = same),
+    simulation_described(plan = plan, analyse = same),
     "in row 1, but `generate` is another function"
   )
 })
 
-test_that("a function of the plan is not taken from the session", {
+test_that("with an R file a function of the plan is not taken from the session", {
   withr::defer(rm(list = "only_in_session", envir = globalenv()))
   assign("only_in_session", function(n) 1, globalenv())
   study <- planned_study(create_plan(
@@ -160,13 +177,12 @@ test_that("a function of the plan is not taken from the session", {
     tasks = create_task(n = 1),
     precision_measure = measure_count(5)
   ))
-  said <- expect_error(load_study(study))
-  expect_match(conditionMessage(said$parent), "no function `only_in_session")
+  expect_error(loaded_study(study), "no function `only_in_session")
 })
 
 test_that("a new target needs only the plan, and the saved batches stay", {
   study <- planned_study()
-  code <- readLines(study)
+  code <- readLines(code_file(study))
   quiet_run(study)
   before <- snapshot(study)
   used <- file.path(project_of(study), "results", "versions", "fake_plan.csv")
@@ -179,7 +195,7 @@ test_that("a new target needs only the plan, and the saved batches stay", {
   expect_identical(after$target, c(0.1, 0.4))
   expect_identical(after$status, c("done", "done"))
   expect_true(all(names(before) %in% names(snapshot(study))))
-  expect_identical(readLines(study), code)
+  expect_identical(readLines(code_file(study)), code)
   expect_identical(read_plan(used)$target, c(0.1, 0.4))
 })
 
@@ -188,45 +204,9 @@ test_that("batches of a study in one file go on with a plan", {
   quiet_run(study)
   before <- saved_batches(study)
   planned <- planned_study()
-  file.copy(planned, study, overwrite = TRUE)
+  file.copy(code_file(planned), code_file(study), overwrite = TRUE)
   dir.create(dirname(its_plan(study)))
   file.copy(its_plan(planned), its_plan(study))
   expect_no_warning(quiet_run(study))
   expect_identical(saved_batches(study), before)
-})
-
-test_that("without a path it is the plan with the study's name, wherever you are", {
-  study <- planned_study()
-  elsewhere <- withr::local_tempdir()
-  dir.create(file.path(elsewhere, "plan"))
-  writeLines("wrong", file.path(elsewhere, "plan", "fake.csv"))
-  withr::local_dir(elsewhere)
-  expect_identical(nrow(load_study(study)$plan), 2L)
-  smoke <- suppressMessages(run_simulations(study, mode = "smoke"))
-  expect_identical(smoke$setting, c("number_n1", "number_n2"))
-  expect_identical(smoke$status, c("done", "done"))
-  expect_equal(smoke$asked_for, c(3, 3))
-
-  unlink(its_plan(study))
-  expect_error(load_study(study), "plan/fake.csv.* is not there")
-})
-
-test_that("a path is that file and no other, seen from the working folder", {
-  study <- planned_study()
-  change_study(study, "simulation(", "simulation(plan = 'other/mine.csv',")
-  elsewhere <- withr::local_tempdir()
-  withr::local_dir(elsewhere)
-  expect_error(load_study(study), "other/mine.csv.* is not there")
-  write_plan(
-    create_plan(
-      generate = number,
-      tasks = create_task(n = 5),
-      precision_measure = measure_own(1),
-      first_datasets = 4
-    ),
-    "other/mine.csv"
-  )
-  expect_identical(load_study(study)$plan$arg_number_n, 5)
-  smoke <- suppressMessages(run_simulations(study, mode = "smoke"))
-  expect_identical(smoke$setting, "number_n5")
 })

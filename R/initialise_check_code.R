@@ -53,7 +53,7 @@ ignore_changes <- function(tasks, changed, extra) {
 }
 
 ## For results that are only read. The study says nothing about
-## `stop_if_changed`, an argument of run_simulations(), so that is not compared
+## `stop_if_changed`, an argument of simulation(), so that is not compared
 warn_about_old_code <- function(opened) {
   compared <- compare_tasks(opened$tasks)
   changed <- lapply(compared$changed, setdiff, "stop_if_changed")
@@ -122,11 +122,11 @@ save_code <- function(task, extra, ...) {
   invisible()
 }
 
-## `extra`: `stop_if_changed` of run_simulations().
+## `extra`: `stop_if_changed` of simulation().
 ## `with`: cached() to save the code, cached_changed() to compare with it. They
 ## read what the functions call; the block itself computes nothing. When it
 ## changes, what is saved of every study is no longer accepted. Only what is in
-## the study's file counts, and not the global variables of this session
+## the study itself counts, and not the global variables of this session
 compare_with_saved <- function(with, fns, arguments, folder, extra, ...) {
   generate <- fns$generate
   analyse <- fns$analyse

@@ -1,4 +1,6 @@
-## How often does the 95% t interval of a mean contain the true mean?
+## How often does the 95% t interval of a mean contain the true mean? These are
+## the functions of the study; plan/t_interval.csv says what runs, and with which
+## of them
 
 library(SimScheduler)
 
@@ -34,5 +36,3 @@ coverage_table <- function(results) {
     })
   )
 }
-
-simulation(summarise = coverage_table)

@@ -40,7 +40,7 @@ mcse_proportion <- function(x) {
 #' about the same. So half the MCSE takes four times the datasets.
 #'
 #' It is an estimate, because the spread is one too. That is why
-#' [run_simulations()] measures again when the new datasets are back. A
+#' [simulation()] measures again when the new datasets are back. A
 #' precision that shrinks in another way needs a calculation of its own.
 #'
 #' @param mcse_now The Monte Carlo standard error now. One number per quantity.
@@ -72,7 +72,7 @@ needed_for_mcse <- function(mcse_now, mcse_target, datasets_now) {
 #' @param results A data frame with the results of one analysis, and a column
 #'   `dataset`.
 #' @param measured The name of the column that the analysis put in `measured`.
-#'   [run_simulations()] fills this in.
+#'   [simulation()] fills this in.
 #' @returns One number.
 #' @family running
 #' @export

@@ -1,7 +1,6 @@
 test_that("the functions must take the arguments of the plan", {
   refused <- function(why, ...) {
-    said <- expect_error(open_study(local_study(...)), "fake cannot be read")
-    expect_match(conditionMessage(said$parent), why)
+    expect_error(opened_study(local_study(...)), why)
   }
   refused(
     "has no argument `m`",
@@ -54,74 +53,35 @@ test_that("a function gets the arguments that it takes, and with dots all but th
   )
 })
 
-test_that("a file must have one simulation()", {
+test_that("simulation() and write_plan() in the file of a study do nothing while it is read", {
   study <- local_study()
-  lines <- readLines(study)
-  writeLines(fake_code, study)
-  expect_error(read_study(study), "one `simulation\\(\\)`, not 0")
-  writeLines(c(lines, lines), study)
-  expect_error(read_study(study), "one `simulation\\(\\)`, not 2")
-  # one that is made outside a study's file does not count
-  simulation(
-    generate = Sys.time,
-    analyse = function(data) NULL,
-    precision_measure = measure_count(1),
-    batch = 1
+  quiet_run(study)
+  # the whole study in one file, which also starts it
+  lines <- c(
+    readLines(code_file(study)),
+    "write_plan('no plan', 'no_plan.csv')",
+    "simulation('plan/nowhere.csv')"
   )
-  writeLines(lines, study)
-  expect_length(read_study(study)$arguments, 2)
-  # nothing is kept of what was made or read
-  expect_null(being_loaded$found)
+  writeLines(lines, code_file(study))
+  withr::local_dir(project_of(study))
+  expect_no_warning(read_results("fake"))
+  expect_false(file.exists(file.path(project_of(study), "no_plan.csv")))
+  # afterwards they work again, also when the file has an error
+  writeLines("stop('a mistake')", code_file(study))
+  said <- expect_error(read_results(study), "fake.R.* of the study fake cannot")
+  expect_match(conditionMessage(said$parent), "a mistake")
+  expect_error(simulation("plan/nowhere.csv"), "is not there")
 })
 
 test_that("the functions find the master seed, and only the study's own objects", {
-  study <- local_study(code = paste(fake_code, "own_seed <- master_seed + 1L"))
-  expect_identical(read_study(study, seed = 3)$functions$own_seed, 4L)
+  study <- planned_study()
+  write("own_seed <- master_seed + 1L", code_file(study), append = TRUE)
+  expect_identical(loaded_study(study, seed = 3)$functions$own_seed, 4L)
   expect_false(exists("own_seed", globalenv()))
 })
 
-test_that("a study can be named from its project folder and from the folder around it", {
-  study <- example_study(file.path(withr::local_tempdir(), "project"))
-  project <- project_of(study)
-  dir.create(file.path(project, "t_interval")) # not taken for the study
-  same <- quiet_rerun(study, "sample_of_normal_n10_mean1", 1)
-  for (folder in c(project, dirname(project))) {
-    withr::with_dir(
-      folder,
-      expect_identical(
-        quiet_rerun("t_interval", "sample_of_normal_n10_mean1", 1)$data,
-        same$data
-      )
-    )
-  }
-  withr::with_dir(
-    project,
-    expect_error(rerun_datasets("no_study", "a", 1), "0 studies are called")
-  )
-  expect_error(
-    rerun_datasets(read_study(study), "a", 1),
-    "its name or its file"
-  )
-})
-
-test_that("the file must be in a folder studies/, because all is saved next to it", {
-  study <- local_study()
-  project <- project_of(study)
-  dir.create(file.path(project, "mine"))
-  mine <- file.path(project, "mine", "fake.R")
-  text <- file.path(project, "studies", "fake.txt")
-  file.copy(study, c(mine, text))
-  for (file in c(mine, text)) {
-    for (mode in c("full", "smoke")) {
-      expect_error(
-        quiet_run(file, mode = mode),
-        "must be in a folder .*studies"
-      )
-    }
-  }
-  expect_false(dir.exists(file.path(project, "batches")))
-  # from inside that folder, where the path does not name it
-  withr::local_dir(file.path(project, "studies"))
-  expect_identical(quiet_run("fake.R")$status, c("done", "done"))
-  expect_true(dir.exists(file.path(project, "batches", "fake")))
+test_that("a study's settings and their arguments follow from its plan", {
+  tasks <- opened_study(local_study())$tasks
+  expect_named(tasks, c("fake/number_n1", "fake/number_n2"))
+  expect_identical(tasks[[2]]$arguments, list(n = 2))
 })

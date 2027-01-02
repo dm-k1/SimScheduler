@@ -4,12 +4,8 @@
 ##  tool_lock_file.R
 ## =====================================================================
 
-lock_file <- function(study_file) {
-  file.path(
-    project_of(study_file),
-    "batches",
-    paste0(study_name(study_file), ".running")
-  )
+lock_file <- function(given) {
+  in_project(given$project, "batches", paste0(given$name, ".running"))
 }
 
 lock_study <- function(file) {

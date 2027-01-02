@@ -11,7 +11,7 @@ test_that("a results table with random numbers in it is the same every time", {
 test_that("it says so when a study has no function for its tables", {
   code <- sub("summarise_study", "other_name", fake_code)
   expect_error(
-    summarise_results(local_study(code = code)),
+    summarise_results(as_it_is_now(local_study(code = code))),
     "has no `summarise`"
   )
 })
@@ -46,7 +46,7 @@ test_that("a study that is done gets its results tables as files", {
   quiet_run(study, mode = "estimate")
   expect_false(dir.exists(tables_of(study)))
   expect_message(
-    run_simulations(study, workers = 0, budget = 1),
+    run_study(study, workers = 0, budget = 1),
     "fake: results tables in .*: table.csv"
   )
   expect_equal(
@@ -61,7 +61,7 @@ test_that("a mistake in summarise_study() keeps the results, and can be correcte
   good <- local_study(name = "good")
   progress <- NULL
   expect_warning(
-    progress <- quiet_run(c(study, good)),
+    progress <- quiet_run(study, good),
     "all results are saved.*no such column"
   )
   expect_identical(progress$status, rep("done", 4))
@@ -72,7 +72,7 @@ test_that("a mistake in summarise_study() keeps the results, and can be correcte
     "fake.csv"
   )))
   expect_true(file.exists(file.path(
-    project_of(good),
+    project_of(study),
     "results",
     "tables",
     "good",
@@ -126,11 +126,14 @@ test_that("after a change of the target, reading follows the study as it is now"
   study <- local_study()
   asked <- quiet_run(study)$asked_for
   change_study(study, "c(0.15, 0.3)", "c(2, 4)")
+  as_it_is_now(study)
   expect_equal(as.vector(table(read_results(study)$n)), c(10, 10))
   change_study(study, "c(2, 4)", "c(0.05, 0.1)")
+  as_it_is_now(study)
   expect_warning(more <- read_results(study), "do not have all their datasets")
   expect_equal(as.vector(table(more$n)), asked) # all there is
   change_study(study, "c(0.05, 0.1)", "c(0.15, 0.3)")
+  as_it_is_now(study)
   expect_equal(as.vector(table(read_results(study)$n)), asked)
 })
 
@@ -185,6 +188,7 @@ test_that("a label that is new does not replace a result, and the other way arou
   quiet_run(study)
   change_study(study, "n = c(1, 2)", "n = c(1, 2), .label_value = 'a'")
   change_study(study, "c(0.15, 0.3)", "0.2")
+  as_it_is_now(study)
   expect_error(
     suppressWarnings(read_results(study)),
     "a column `value`, but that comes from the plan"
@@ -281,6 +285,7 @@ test_that("datasets without rows in `measured` are counted, and not silently lef
     "n = c(1, 2), .target = c(5, 3), .batch = c(5, 3)",
     "n = 1, .target = 9, .batch = 5"
   )
+  as_it_is_now(study)
   warnings <- capture_warnings(read_results(study))
   expect_match(warnings[2], "2 datasets gave no rows")
   expect_warning(
