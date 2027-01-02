@@ -272,10 +272,14 @@ is_aside <- function(run, task) {
 
 ## The datasets a task lacks and that may run. With `only_first_round` those of
 ## its first round (with a fixed number of datasets: one batch), however many it
-## must have
+## must have. A method that failed too often asks for no more before the round
+## is back. Those early failures do not count yet, so nothing else would stop it
 to_run_now <- function(task, run) {
   if (run$settings$only_first_round) {
     task$wanted <- min(task$wanted, task$target$first_round(task$row))
+  }
+  if (length(failed_datasets(task)) > run$settings$max_failed_datasets) {
+    task <- in_this_round(task)
   }
   datasets_missing(task, run$tasks)
 }

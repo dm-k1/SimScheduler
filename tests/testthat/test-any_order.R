@@ -47,6 +47,44 @@ test_that("a dataset that failed but was not needed does not set a task aside", 
   expect_identical(other[[1]]$failed, c(0L, 1L))
 })
 
+test_that("a method that always fails early does not go on while another is busy", {
+  # the mean has its first ten, is not precise enough, and then only fails
+  code <- sub(
+    "mean(x),",
+    "if (attr(x, 'late')) stop('no fit') else mean(x),",
+    compare_code,
+    fixed = TRUE
+  )
+  code <- sub(
+    "(n) rnorm(n)",
+    "(n, dataset) structure(rnorm(n), late = dataset > 10)",
+    code,
+    fixed = TRUE
+  )
+  # `last`: the method whose first ten come back after everything else
+  run <- function(last) {
+    came_back <- 0
+    progress <- run_in_order(
+      local_compare(code),
+      function(batches) {
+        came_back <<- came_back + 1
+        if (came_back > 40) {
+          stop("it goes on without end")
+        }
+        which.min(grepl(paste0(last, "/batch_00[12]"), batches))
+      },
+      max_failed_datasets = 3
+    )
+    list(status = progress$status, came_back = came_back)
+  }
+  busy <- run("the-median")
+  expect_lt(busy$came_back, 15)
+  expect_match(busy$status[1], "^set aside: too many datasets failed")
+  expect_identical(busy$status[2], "set aside with mean")
+  # the same decision in another order, with another number in the message
+  expect_match(run("mean")$status[1], "^set aside: too many datasets failed")
+})
+
 ## Each method fails sometimes, and the first round is not always enough
 some_fail <- function() {
   code <- sub(

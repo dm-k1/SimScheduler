@@ -115,6 +115,9 @@
   with <method>`.
 * The dashboard keeps the names of long methods apart. It leaves out what they
   share, uses the room there is, and names the method that set a task aside.
+* A method that keeps failing while another one is still busy no longer runs on
+  without end. Once it has more failures than `max_failed_datasets`, it waits for
+  the others. Then it is decided as before.
 * A `generate` with `...` no longer gets the name of the method. A dataset could
   be another one for each method if the function used it.
 
