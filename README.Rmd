@@ -77,13 +77,18 @@ own.
 
 ```{r study}
 library(SimScheduler)
-study <- example_study("t_interval_example")
+setwd(example_study("t_interval_example"))
+```
+
+```{r, include = FALSE}
+# knitr goes back to its own folder after each chunk
+knitr::opts_knit$set(root.dir = file.path(example_home, "t_interval_example"))
 ```
 
 The plan says what runs, and until when. This is `plan/t_interval.R`:
 
 ```{r, echo = FALSE, comment = ""}
-cat(readLines("t_interval_example/plan/t_interval.R"), sep = "\n")
+cat(readLines("plan/t_interval.R"), sep = "\n")
 ```
 
 `create_task()` has the values to vary. Every combination of them is a setting,
@@ -93,18 +98,17 @@ here the mean that the data were made with, as `truth`.
 This makes `plan/t_interval.csv`, with a row per setting:
 
 ```{r, echo = FALSE, comment = ""}
-cat(readLines("t_interval_example/plan/t_interval.csv"), sep = "\n")
+cat(readLines("plan/t_interval.csv"), sep = "\n")
 ```
 
-The study, `studies/t_interval.R`, has your functions, and ends with
-`simulation()`. It finds the plan by its name. Of what the analysis
-returns, `measured` must become precise enough, and `other` is only saved:
+Your functions are in `studies/t_interval.R`, which the plan names as `rfile`. Of
+what the analysis returns, `measured` must become precise enough, and `other` is only saved:
 
 ```{r, echo = FALSE, comment = ""}
-cat(readLines(study), sep = "\n")
+cat(readLines("studies/t_interval.R"), sep = "\n")
 ```
 
-So a new target changes the plan, and not the study. For a small study you can
+So a new target changes the plan, and not the functions. For a small study you can
 leave out the plan, and give the same to `simulation()` itself, as below. For a
 fixed number of datasets, use `precision_measure = measure_count(500)`.
 
@@ -112,9 +116,9 @@ Run it, and look at how many datasets each setting needed. The column `setting` 
 its name:
 
 ```{r run}
-progress <- run_simulations(study, workers = 2)
+progress <- simulation("plan/t_interval.csv", workers = 2)
 progress[c("setting", "status", "asked_for", "precision", "target")]
-summarise_results(study)
+summarise_results("t_interval")
 ```
 
 In a terminal you see every setting while it runs, and the time that is left. In a
@@ -128,14 +132,14 @@ watch_progress()
 
 When a study is done, `results/` in the project folder has everything: all
 results in `per_dataset/` and the tables of `summarise` in `tables/`, as CSV
-files, and the plan and the versions of R and the packages in `versions/`. What
-the workers print is in `logs/`: after a crash, look there first.
+files, and a receipt in `receipts/`, with the plan, the seed and the versions of R
+and the packages. What the workers print is in `logs/`: after a crash, look there first.
 
 Coverage near 95% is known sooner than lower coverage, so those settings
 stop earlier. Any dataset can run again, with its data and its results:
 
 ```{r one}
-again <- rerun_datasets(study, "sample_of_skewed_n10_mean1", 7)
+again <- rerun_datasets("t_interval", "sample_of_skewed_n10_mean1", 7)
 again$data
 again$results
 ```
@@ -198,13 +202,13 @@ columns `prior` and `scale`. So you can plot an estimate by all of them.
   run goes on from there.
 
 ```{r dry, message = FALSE}
-run_simulations(study, mode = "dry", dry_replacements = list(
+simulation("plan/t_interval.csv", mode = "dry", dry_replacements = list(
   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 ))
 ```
 
 ```{r estimate, eval = FALSE}
-run_simulations(study, mode = "estimate", workers = 2)
+simulation("plan/t_interval.csv", mode = "estimate", workers = 2)
 ```
 
 `?studies` explains tasks and settings, what the functions get and return, and how the

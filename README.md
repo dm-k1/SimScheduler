@@ -70,7 +70,7 @@ folder of its own.
 
 ``` r
 library(SimScheduler)
-study <- example_study("t_interval_example")
+setwd(example_study("t_interval_example"))
 ```
 
 The plan says what runs, and until when. This is `plan/t_interval.R`:
@@ -85,10 +85,14 @@ The plan says what runs, and until when. This is `plan/t_interval.R`:
       analyse = create_analysis("t_interval", .from_generate = c(truth = "mean")),
       tasks = create_task(shape = c("normal", "skewed"), n = c(10, 50), mean = 1),
       precision_measure = measure_mcse(0.015),
+      summarise = "coverage_table",
       first_datasets = 100,
-      batch = 50
+      batch = 50,
+      rfile = "studies/t_interval.R"
     )
     write_plan(plan, "plan/t_interval.csv")
+
+    ## Then: simulation("plan/t_interval.csv", workers = 2)
 
 `create_task()` has the values to vary. Every combination of them is a
 setting, with data of its own. The analysis gets only the data, and what
@@ -96,18 +100,19 @@ the plan says: here the mean that the data were made with, as `truth`.
 
 This makes `plan/t_interval.csv`, with a row per setting:
 
-    task,generate,arg_sample_of_shape,arg_sample_of_n,arg_sample_of_mean,analyse,from_generate,precision_measure,target,first_datasets,batch
-    1,sample_of,normal,10,1,t_interval,truth = mean,measure_mcse,0.015,100,50
-    1,sample_of,normal,50,1,t_interval,truth = mean,measure_mcse,0.015,100,50
-    1,sample_of,skewed,10,1,t_interval,truth = mean,measure_mcse,0.015,100,50
-    1,sample_of,skewed,50,1,t_interval,truth = mean,measure_mcse,0.015,100,50
+    rfile,task,generate,arg_sample_of_shape,arg_sample_of_n,arg_sample_of_mean,analyse,from_generate,precision_measure,target,first_datasets,batch,summarise
+    studies/t_interval.R,1,sample_of,normal,10,1,t_interval,truth = mean,measure_mcse,0.015,100,50,coverage_table
+    studies/t_interval.R,1,sample_of,normal,50,1,t_interval,truth = mean,measure_mcse,0.015,100,50,coverage_table
+    studies/t_interval.R,1,sample_of,skewed,10,1,t_interval,truth = mean,measure_mcse,0.015,100,50,coverage_table
+    studies/t_interval.R,1,sample_of,skewed,50,1,t_interval,truth = mean,measure_mcse,0.015,100,50,coverage_table
 
-The study, `studies/t_interval.R`, has your functions, and ends with
-`simulation()`. It finds the plan by its name. Of what the analysis
-returns, `measured` must become precise enough, and `other` is only
-saved:
+Your functions are in `studies/t_interval.R`, which the plan names as
+`rfile`. Of what the analysis returns, `measured` must become precise
+enough, and `other` is only saved:
 
-    ## How often does the 95% t interval of a mean contain the true mean?
+    ## How often does the 95% t interval of a mean contain the true mean? These are
+    ## the functions of the study; plan/t_interval.csv says what runs, and with which
+    ## of them
 
     library(SimScheduler)
 
@@ -144,42 +149,38 @@ saved:
       )
     }
 
-    simulation(summarise = coverage_table)
-
-So a new target changes the plan, and not the study. For a small study
-you can leave out the plan, and give the same to `simulation()` itself,
-as below. For a fixed number of datasets, use
+So a new target changes the plan, and not the functions. For a small
+study you can leave out the plan, and give the same to `simulation()`
+itself, as below. For a fixed number of datasets, use
 `precision_measure = measure_count(500)`.
 
 Run it, and look at how many datasets each setting needed. The column
 `setting` has its name:
 
 ``` r
-progress <- run_simulations(study, workers = 2)
+progress <- simulation("plan/t_interval.csv", workers = 2)
 #> Initialising SimScheduler
 #> Loading study t_interval
 #> Running 4 tasks on 2 workers. To see how far it is: watch_progress()
-#> 01:32:45 t_interval/sample_of_skewed_n50_mean1: not precise enough yet, 350
+#> 04:36:50 t_interval/sample_of_skewed_n50_mean1: not precise enough yet, 350
 #> more datasets
-#> 01:32:45 t_interval/sample_of_normal_n10_mean1: not precise enough yet, 150
+#> 04:36:50 t_interval/sample_of_normal_n10_mean1: not precise enough yet, 150
 #> more datasets
-#> 01:32:46 t_interval/sample_of_skewed_n10_mean1: not precise enough yet, 350
+#> 04:36:50 t_interval/sample_of_skewed_n10_mean1: not precise enough yet, 350
 #> more datasets
-#> 01:32:46 t_interval/sample_of_normal_n50_mean1: not precise enough yet, 150
+#> 04:36:50 t_interval/sample_of_normal_n50_mean1: not precise enough yet, 150
 #> more datasets
-#> 01:32:46 t_interval/sample_of_skewed_n50_mean1: done, 450 datasets, precise
+#> 04:36:50 t_interval/sample_of_skewed_n50_mean1: done, 450 datasets, precise
 #> enough
-#> 01:32:46 t_interval/sample_of_normal_n10_mean1: done, 250 datasets, precise
+#> 04:36:50 t_interval/sample_of_normal_n10_mean1: done, 250 datasets, precise
 #> enough
-#> 01:32:47 t_interval/sample_of_skewed_n10_mean1: done, 450 datasets, precise
+#> 04:36:50 t_interval/sample_of_skewed_n10_mean1: done, 450 datasets, precise
 #> enough
-#> 01:32:47 t_interval/sample_of_normal_n50_mean1: done, 250 datasets, precise
+#> 04:36:50 t_interval/sample_of_normal_n50_mean1: done, 250 datasets, precise
 #> enough
-#> t_interval: all results in
-#> 't_interval_example/results/per_dataset/t_interval.csv'
-#> t_interval: results tables in 't_interval_example/results/tables/t_interval':
-#> table.csv
-#> 01:32:47 Finished after 0:00:05. 4 of 4 tasks done, 0 set aside. Datasets: 1400
+#> t_interval: all results in 'results/per_dataset/t_interval.csv'
+#> t_interval: results tables in 'results/tables/t_interval': table.csv
+#> 04:36:50 Finished after 0:00:02. 4 of 4 tasks done, 0 set aside. Datasets: 1400
 #> of 1400.
 #>   Nothing more is needed.
 progress[c("setting", "status", "asked_for", "precision", "target")]
@@ -188,7 +189,7 @@ progress[c("setting", "status", "asked_for", "precision", "target")]
 #> 2 sample_of_normal_n50_mean1   done       250 0.01331214  0.015
 #> 3 sample_of_skewed_n10_mean1   done       450 0.01416202  0.015
 #> 4 sample_of_skewed_n50_mean1   done       450 0.01268106  0.015
-summarise_results(study)
+summarise_results("t_interval")
 #>    shape  n datasets  coverage       mcse
 #> 1 normal 10      250 0.9520000 0.01431921
 #> 2 normal 50      250 0.9600000 0.01331214
@@ -207,15 +208,15 @@ watch_progress()
 
 When a study is done, `results/` in the project folder has everything:
 all results in `per_dataset/` and the tables of `summarise` in
-`tables/`, as CSV files, and the plan and the versions of R and the
-packages in `versions/`. What the workers print is in `logs/`: after a
-crash, look there first.
+`tables/`, as CSV files, and a receipt in `receipts/`, with the plan,
+the seed and the versions of R and the packages. What the workers print
+is in `logs/`: after a crash, look there first.
 
 Coverage near 95% is known sooner than lower coverage, so those settings
 stop earlier. Any dataset can run again, with its data and its results:
 
 ``` r
-again <- rerun_datasets(study, "sample_of_skewed_n10_mean1", 7)
+again <- rerun_datasets("t_interval", "sample_of_skewed_n10_mean1", 7)
 #> Compared with what is saved: 1 the same, 0 different and 0 not saved. See
 #> `$compared`.
 again$data
@@ -290,13 +291,13 @@ them.
   batches take. The full run goes on from there.
 
 ``` r
-run_simulations(study, mode = "dry", dry_replacements = list(
+simulation("plan/t_interval.csv", mode = "dry", dry_replacements = list(
   t.test = function(x) list(conf.int = mean(x) + c(-1, 1) * runif(1))
 ))
 ```
 
 ``` r
-run_simulations(study, mode = "estimate", workers = 2)
+simulation("plan/t_interval.csv", mode = "estimate", workers = 2)
 ```
 
 `?studies` explains tasks and settings, what the functions get and
